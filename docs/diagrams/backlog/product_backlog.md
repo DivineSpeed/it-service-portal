@@ -70,7 +70,7 @@
 
 ---
 
-### Sprint 3 — "Onboarding & Workstation Verification"
+### Sprint 3 — "Notifications & Workstation Verification"
 
 | User Story | Task | Estimation | Complexity |
 |---|---|:---:|:---:|

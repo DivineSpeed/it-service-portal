@@ -1,0 +1,54 @@
+.admin-dash-home {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-dash-home__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.admin-dash-home__card {
+  background:    var(--color-surface-card);
+  border:        1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow:    var(--shadow-sm);
+  padding:       24px 20px;
+  display:       flex;
+  align-items:   center;
+  gap:           16px;
+}
+
+.admin-dash-home__card-icon {
+  font-size:   28px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.admin-dash-home__card-body {
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+}
+
+.admin-dash-home__card-value {
+  font-size:   var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color:       var(--color-text-primary);
+  line-height: 1;
+}
+
+.admin-dash-home__card-label {
+  font-size:  var(--font-size-sm);
+  color:      var(--color-text-secondary);
+  margin-top: 4px;
+}
+
+.admin-dash-home__hint {
+  font-size:  var(--font-size-sm);
+  color:      var(--color-text-muted);
+  font-style: italic;
+}

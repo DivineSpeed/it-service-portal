@@ -1,0 +1,148 @@
+/* ─── Page shell ──────────────────────────────────────────────────────────── */
+
+.admin-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 32px;
+  min-height: 100%;
+}
+
+/* ─── Toolbar ─────────────────────────────────────────────────────────────── */
+
+.admin-dashboard__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-dashboard__search {
+  max-width: 340px;
+  flex: 1 1 200px;
+}
+
+.adt__search-icon {
+  color: var(--color-text-placeholder);
+}
+
+.admin-dashboard__filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ─── Table wrapper ───────────────────────────────────────────────────────── */
+
+.admin-dashboard__table-wrap {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* ─── User cell ───────────────────────────────────────────────────────────── */
+
+.adt__user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adt__user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.adt__user-name {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adt__user-email {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Misc cell types ─────────────────────────────────────────────────────── */
+
+.adt__mono {
+  font-family: 'Courier New', monospace;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  letter-spacing: 0.3px;
+}
+
+.adt__muted {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.adt__date {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.adt__never {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-placeholder);
+  font-style: italic;
+}
+
+/* ─── Actions column ──────────────────────────────────────────────────────── */
+
+.adt__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Plain icon button — same visual as Ant Design text button */
+.adt__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.adt__icon-btn:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+}
+
+/* ─── Self row (current admin's own account) ──────────────────────────────── */
+
+.admin-dashboard__table-wrap .ant-table-row.adt__row--self>td {
+  background: #f8f8f8;
+}
+
+.admin-dashboard__table-wrap .ant-table-row.adt__row--self:hover>td {
+  background: #f2f2f2 !important;
+}
+
+.adt__actions--locked {
+  justify-content: left;
+}
+
+.adt__lock-icon {
+  color: var(--color-text-placeholder);
+  font-size: 13px;
+}

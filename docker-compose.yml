@@ -1,0 +1,89 @@
+services:
+
+  # ─── PostgreSQL + pgvector ───────────────────────────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: itportal_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: itportal
+      POSTGRES_USER: itportal
+      POSTGRES_PASSWORD: itportal_dev_2024
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itportal -d itportal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── OpenLDAP (Mock Active Directory) ────────────────────────────────────────
+  openldap:
+    image: osixia/openldap:1.5.0
+    container_name: itportal_ldap
+    restart: unless-stopped
+    environment:
+      LDAP_ORGANISATION: "Poulina Group Holding"
+      LDAP_DOMAIN: "poulina.local"
+      LDAP_BASE_DN: "dc=poulina,dc=local"
+      LDAP_ADMIN_PASSWORD: "admin_ldap_2024"
+      LDAP_CONFIG_PASSWORD: "config_ldap_2024"
+      LDAP_READONLY_USER: "false"
+      LDAP_TLS: "false"
+      LDAP_TLS_VERIFY_CLIENT: "never"
+    ports:
+      - "389:389"
+      - "636:636"
+    volumes:
+      - ldap_data:/var/lib/ldap
+      - ldap_config:/etc/ldap/slapd.d
+      # Seed file is auto-imported on first container start
+      - ./infra/ldap/seed.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-seed.ldif:ro
+    command: ["--copy-service", "--loglevel", "warning"]
+    healthcheck:
+      test: ["CMD-SHELL", "ldapsearch -x -H ldap://localhost -b 'dc=poulina,dc=local' -D 'cn=admin,dc=poulina,dc=local' -w admin_ldap_2024 '(objectClass=*)' dn 2>&1 | grep -q 'dn:'"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+
+  # ─── phpLDAPadmin (LDAP Web UI) ──────────────────────────────────────────────
+  phpldapadmin:
+    image: osixia/phpldapadmin:0.9.0
+    container_name: itportal_phpldapadmin
+    restart: unless-stopped
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: "openldap"
+      PHPLDAPADMIN_HTTPS: "false"
+    ports:
+      - "8090:80"
+    depends_on:
+      openldap:
+        condition: service_healthy
+
+  # ─── pgAdmin (Database Web UI) ───────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: itportal_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: pgadmin_dev_2024
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+# ─── Named Volumes ────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  ldap_data:
+  ldap_config:
+  pgadmin_data:

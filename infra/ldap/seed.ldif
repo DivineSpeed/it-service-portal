@@ -1,0 +1,95 @@
+# =============================================================================
+# Mock Active Directory — OpenLDAP Seed Data
+# Domain  : poulina.local  →  dc=poulina,dc=local
+# Admin DN: cn=admin,dc=poulina,dc=local  |  Password: admin_ldap_2024
+#
+# This file is auto-imported on the first start of the OpenLDAP container.
+# To manually re-import, run: infra/ldap/init.sh
+# =============================================================================
+
+# ─── Organizational Units ────────────────────────────────────────────────────
+
+dn: ou=Users,dc=poulina,dc=local
+objectClass: organizationalUnit
+ou: Users
+
+dn: ou=Groups,dc=poulina,dc=local
+objectClass: organizationalUnit
+ou: Groups
+
+# ─── Users ───────────────────────────────────────────────────────────────────
+#
+# Attribute mapping vs Active Directory:
+#   uid             → sAMAccountName  (login username)
+#   cn              → displayName     (full name)
+#   mail            → mail
+#   title           → title           (job title)
+#   departmentNumber→ department
+#
+# In ldapjs search filter: (uid=<username>)  →  on real AD: (sAMAccountName=<username>)
+
+# Employee — Ahmed Ben Ali
+dn: uid=ahmed.benali,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: ahmed.benali
+cn: Ahmed Ben Ali
+sn: Ben Ali
+givenName: Ahmed
+mail: ahmed.benali@poulina.local
+title: Software Developer
+departmentNumber: Information Technology
+employeeNumber: 12345678
+manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+userPassword: Employee@123
+
+# Manager — Sana Chaabane
+dn: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: sana.chaabane
+cn: Sana Chaabane
+sn: Chaabane
+givenName: Sana
+mail: sana.chaabane@poulina.local
+title: IT Manager
+departmentNumber: Information Technology
+employeeNumber: 87654321
+userPassword: Manager@123
+
+# IT Administrator — Mohamed Trabelsi
+dn: uid=admin.it,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: admin.it
+cn: Mohamed Trabelsi
+sn: Trabelsi
+givenName: Mohamed
+mail: admin.it@poulina.local
+title: IT Administrator
+departmentNumber: Information Technology
+employeeNumber: 11223344
+userPassword: ITAdmin@123
+
+# ─── Groups ──────────────────────────────────────────────────────────────────
+
+dn: cn=Employees,ou=Groups,dc=poulina,dc=local
+objectClass: groupOfNames
+cn: Employees
+member: uid=ahmed.benali,ou=Users,dc=poulina,dc=local
+
+dn: cn=Managers,ou=Groups,dc=poulina,dc=local
+objectClass: groupOfNames
+cn: Managers
+member: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+
+dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
+objectClass: groupOfNames
+cn: ITAdmins
+member: uid=admin.it,ou=Users,dc=poulina,dc=local

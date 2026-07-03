@@ -1,0 +1,26 @@
+/* ─── Root layout grid ───────────────────────────────────────────────────────── */
+
+.admin-layout {
+  display:     flex;
+  min-height:  100vh;
+  background:  var(--color-surface-page);
+}
+
+/* ─── Body (topbar + content) ────────────────────────────────────────────────── */
+
+.admin-layout__body {
+  display:        flex;
+  flex-direction: column;
+  flex:           1;
+  min-width:      0;   /* prevent flex blowout on long content */
+  overflow:       hidden;
+}
+
+/* ─── Scrollable content area ────────────────────────────────────────────────── */
+
+.admin-layout__content {
+  flex:       1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Content pages (AdminDashboard etc.) control their own padding */
+}

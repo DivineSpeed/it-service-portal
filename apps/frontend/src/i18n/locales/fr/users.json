@@ -1,0 +1,76 @@
+{
+  "pageTitle": "Gestion des utilisateurs",
+  "totalUsers_one": "{{count}} utilisateur",
+  "totalUsers_other": "{{count}} utilisateurs",
+  "search": "Rechercher par nom, email ou CIN…",
+  "filterRole": "Tous les rôles",
+  "filterStatus": "Tous les statuts",
+  "statusActive": "Actif",
+  "statusInactive": "Inactif",
+  "neverLoggedIn": "Jamais",
+  "noDepartment": "—",
+  "youLabel": "(Vous)",
+  "columns": {
+    "user": "Utilisateur",
+    "cin": "CIN",
+    "department": "Département",
+    "role": "Rôle",
+    "status": "Statut",
+    "lastLogin": "Dernière connexion",
+    "actions": "Actions"
+  },
+  "roles": {
+    "EMPLOYEE": "Employé",
+    "MANAGER": "Responsable",
+    "IT_ADMINISTRATOR": "Administrateur IT"
+  },
+  "actions": {
+    "changeRole": "Changer le rôle",
+    "forceLogout": "Déconnecter",
+    "delete": "Supprimer",
+    "viewDetails": "Voir les détails"
+  },
+  "confirm": {
+    "activate":   "Activer {{name}} ? Il/Elle pourra de nouveau accéder au portail.",
+    "deactivate": "Désactiver {{name}} ? Il/Elle sera déconnecté(e) et perdra l'accès.",
+    "forceLogout": "Déconnecter {{name}} ? Sa session active sera immédiatement invalidée.",
+    "delete": "Supprimer {{name}} ? Il/Elle sera retiré(e) du portail. Cette action est irréversible.",
+    "yes": "Oui, confirmer",
+    "cancel": "Annuler"
+  },
+  "roleModal": {
+    "title": "Changer le rôle",
+    "currentRole": "Rôle actuel",
+    "newRole": "Nouveau rôle",
+    "selectRole": "Sélectionner un rôle",
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
+  },
+  "drawer": {
+    "title": "Détails de l'utilisateur",
+    "tabActivity": "Journal d'activité",
+    "tabManager": "Responsable",
+    "noActivity": "Aucune activité enregistrée.",
+    "noManager": "Aucun responsable assigné",
+    "currentManager": "Responsable actuel",
+    "assignManager": "Assigner un responsable",
+    "selectManager": "Sélectionner un responsable…",
+    "removeManager": "Retirer le responsable",
+    "changeManager": "Changer le responsable",
+    "confirmRemove": "Retirer ce responsable ?",
+    "saveManager": "Enregistrer",
+    "cancelEdit": "Annuler",
+    "loadingAudit": "Chargement du journal…"
+  },
+  "success": {
+    "roleChanged": "Rôle mis à jour avec succès",
+    "statusChanged": "Statut mis à jour avec succès",
+    "forceLogout": "L'utilisateur a été déconnecté de toutes ses sessions",
+    "deleted": "L'utilisateur a été retiré du portail",
+    "managerSaved": "Responsable mis à jour avec succès"
+  },
+  "error": {
+    "loadFailed": "Échec du chargement des utilisateurs. Veuillez réessayer.",
+    "updateFailed": "Échec de la mise à jour de l'utilisateur."
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "requests": "Demandes",
+    "users": "Utilisateurs",
+    "knowledge": "Base de connaissances",
+    "notifications": "Notifications",
+    "settings": "Paramètres",
+    "workstations": "Postes de travail",
+    "access": "Gestion des accès",
+    "logout": "Déconnexion",
+    "logoutConfirm": "Se déconnecter de votre compte ?",
+    "logoutYes": "Se déconnecter"
+  },
+  "sidebar": {
+    "collapse": "Réduire",
+    "expand":   "Développer"
+  },
+  "actions": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "create": "Créer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "export": "Exporter",
+    "refresh": "Actualiser"
+  },
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "pending": "En attente",
+    "approved": "Approuvé",
+    "rejected": "Rejeté",
+    "inProgress": "En cours",
+    "resolved": "Résolu"
+  },
+  "table": {
+    "noData": "Aucune donnée disponible",
+    "total": "{{count}} enregistrements au total"
+  },
+  "errors": {
+    "generic":                    "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "serverError":                "Erreur serveur. Veuillez contacter le support informatique.",
+    "notFound":                   "La ressource demandée est introuvable.",
+    "forbidden":                  "Vous n'avez pas les droits pour accéder à cette ressource.",
+    "INVALID_CREDENTIALS":        "CIN ou mot de passe incorrect.",
+    "ACCOUNT_INACTIVE":           "Votre compte a été désactivé. Veuillez contacter le support IT.",
+    "ACCOUNT_DELETED":            "Votre compte a été supprimé. Veuillez contacter le support IT.",
+    "SESSION_EXPIRED":            "Votre session a expiré. Veuillez vous reconnecter.",
+    "SELF_DEACTIVATION_FORBIDDEN": "Vous ne pouvez pas désactiver votre propre compte.",
+    "SELF_DELETION_FORBIDDEN":    "Vous ne pouvez pas supprimer votre propre compte.",
+    "SELF_LOGOUT_FORBIDDEN":      "Utilisez le bouton de déconnexion habituel pour vous déconnecter.",
+    "USER_NOT_FOUND":             "Utilisateur introuvable.",
+    "USER_ALREADY_DELETED":       "Cet utilisateur a déjà été supprimé.",
+    "USER_NOT_DELETED":           "Cet utilisateur n'est pas supprimé et ne peut pas être restauré.",
+    "MANAGER_NOT_FOUND":          "Le responsable sélectionné est introuvable.",
+    "INVALID_MANAGER_ROLE":       "L'utilisateur sélectionné n'a pas le rôle Responsable."
+  },
+  "serverError": {
+    "title": "Erreur serveur",
+    "message": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter le support IT."
+  },
+  "roles": {
+    "EMPLOYEE": "Employé",
+    "MANAGER": "Manager",
+    "IT_ADMINISTRATOR": "Administrateur IT"
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "message": "Une erreur inattendue s'est produite. Veuillez actualiser la page ou contacter le support IT si le problème persiste.",
+    "refresh": "Actualiser la page"
+  },
+  "errorPage": {
+    "back": "Retour",
+    "notFound": {
+      "title": "Page introuvable",
+      "message": "La page que vous recherchez n'existe pas."
+    },
+    "forbidden": {
+      "title": "Accès refusé",
+      "message": "Vous n'avez pas les droits pour accéder à cette page."
+    }
+  }
+}

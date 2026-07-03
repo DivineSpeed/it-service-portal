@@ -1,0 +1,121 @@
+/**
+ * Users Controller — HTTP layer for user management.
+ * Thin handlers: parse request, call service, send response.
+ */
+
+import { sendSuccess, sendPaginated } from '../../lib/respond.js';
+import * as usersService from './users.service.js';
+
+// ─── GET /users ───────────────────────────────────────────────────────────────
+
+export async function listUsers(req, res, next) {
+  try {
+    const { users, total, page, limit } = await usersService.listUsers(req.query);
+    sendPaginated(res, users, { total, page, limit });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── GET /users/:id ───────────────────────────────────────────────────────────
+
+export async function getUser(req, res, next) {
+  try {
+    const user = await usersService.getUserById(req.params.id);
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── PATCH /users/:id/role ────────────────────────────────────────────────────
+
+export async function updateRole(req, res, next) {
+  try {
+    const user = await usersService.changeUserRole(
+      req.user.id,        // admin performing the change
+      req.params.id,      // target user
+      req.body.role,
+    );
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── PATCH /users/:id/status ──────────────────────────────────────────────────
+
+export async function updateStatus(req, res, next) {
+  try {
+    const user = await usersService.changeUserStatus(
+      req.user.id,
+      req.params.id,
+      req.body.isActive,
+    );
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── DELETE /users/:id ────────────────────────────────────────────────────────
+
+export async function deleteUser(req, res, next) {
+  try {
+    const user = await usersService.deleteUser(req.user.id, req.params.id);
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── PATCH /users/:id/force-logout ───────────────────────────────────────────
+
+export async function forceLogout(req, res, next) {
+  try {
+    const result = await usersService.forceLogoutUser(req.user.id, req.params.id);
+    sendSuccess(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── GET /users/:id/audit ─────────────────────────────────────────────────────
+
+export async function getAuditLog(req, res, next) {
+  try {
+    const { logs, total, page, limit } = await usersService.getUserAuditLog(
+      req.params.id,
+      req.query,
+    );
+    sendPaginated(res, logs, { total, page, limit });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── PATCH /users/:id/restore ────────────────────────────────────────────────
+
+export async function restoreUser(req, res, next) {
+  try {
+    const user = await usersService.restoreUser(req.user.id, req.params.id);
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── PATCH /users/:id/manager ─────────────────────────────────────────────────
+
+export async function updateManager(req, res, next) {
+  try {
+    const user = await usersService.reassignManager(
+      req.user.id,
+      req.params.id,
+      req.body.managerId,
+    );
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}

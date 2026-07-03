@@ -1,0 +1,76 @@
+{
+  "pageTitle": "User Management",
+  "totalUsers_one": "{{count}} user",
+  "totalUsers_other": "{{count}} users",
+  "search": "Search by name, email or CIN…",
+  "filterRole": "All Roles",
+  "filterStatus": "All Statuses",
+  "statusActive": "Active",
+  "statusInactive": "Inactive",
+  "neverLoggedIn": "Never",
+  "noDepartment": "—",
+  "youLabel": "(You)",
+  "columns": {
+    "user": "User",
+    "cin": "CIN",
+    "department": "Department",
+    "role": "Role",
+    "status": "Status",
+    "lastLogin": "Last Login",
+    "actions": "Actions"
+  },
+  "roles": {
+    "EMPLOYEE": "Employee",
+    "MANAGER": "Manager",
+    "IT_ADMINISTRATOR": "IT Administrator"
+  },
+  "actions": {
+    "changeRole": "Change Role",
+    "forceLogout": "Force Logout",
+    "delete": "Delete",
+    "viewDetails": "View Details"
+  },
+  "confirm": {
+    "activate":   "Activate {{name}}? They will regain access to the portal.",
+    "deactivate": "Deactivate {{name}}? They will be logged out and lose access.",
+    "forceLogout": "Force logout {{name}}? Their active session will be immediately invalidated.",
+    "delete": "Delete {{name}}? They will be removed from the portal. This cannot be undone.",
+    "yes": "Yes, proceed",
+    "cancel": "Cancel"
+  },
+  "roleModal": {
+    "title": "Change Role",
+    "currentRole": "Current role",
+    "newRole": "New role",
+    "selectRole": "Select a role",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  },
+  "drawer": {
+    "title": "User Details",
+    "tabActivity": "Activity Log",
+    "tabManager": "Manager",
+    "noActivity": "No activity recorded yet.",
+    "noManager": "No manager assigned",
+    "currentManager": "Current manager",
+    "assignManager": "Assign manager",
+    "selectManager": "Select a manager…",
+    "removeManager": "Remove manager",
+    "changeManager": "Change manager",
+    "confirmRemove": "Remove this manager assignment?",
+    "saveManager": "Save",
+    "cancelEdit": "Cancel",
+    "loadingAudit": "Loading activity…"
+  },
+  "success": {
+    "roleChanged": "Role updated successfully",
+    "statusChanged": "Status updated successfully",
+    "forceLogout": "User has been logged out from all sessions",
+    "deleted": "User has been removed from the portal",
+    "managerSaved": "Manager updated successfully"
+  },
+  "error": {
+    "loadFailed": "Failed to load users. Please try again.",
+    "updateFailed": "Failed to update user."
+  }
+}

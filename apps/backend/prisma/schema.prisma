@@ -1,0 +1,121 @@
+// This is your Prisma schema file.
+// Learn more about it at: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enumerations ─────────────────────────────────────────────────────────────
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  IT_ADMINISTRATOR
+}
+
+// ─── Sprint 1 Models ──────────────────────────────────────────────────────────
+
+model User {
+  id          String    @id @default(uuid())
+  cin         String?   @unique
+  username    String    @unique
+  email       String    @unique
+  fullName    String
+  department  String?
+  jobTitle    String?
+  role        Role      @default(EMPLOYEE)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?                   // null = active, set = soft-deleted
+
+  // Incremented on logout — old JWTs carrying a lower version are rejected.
+  // Also allows admin to force-logout any user by bumping this field directly.
+  sessionVersion Int @default(1)
+
+  // Self-referential: manager → subordinates
+  managerId    String?
+  manager      User?   @relation("ManagerSubordinates", fields: [managerId], references: [id])
+  subordinates User[]  @relation("ManagerSubordinates")
+
+  // Relations
+  authoredArticles Article[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  articles Article[]
+
+  @@map("categories")
+}
+
+model Article {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  tags        String[]
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  @@map("articles")
+}
+
+model ChecklistTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  targetRole  Role
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items ChecklistItem[]
+
+  @@map("checklist_templates")
+}
+
+model ChecklistItem {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?
+  isAutoVerifiable Boolean  @default(false)
+  order            Int
+  createdAt        DateTime @default(now())
+
+  templateId String
+  template   ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@map("checklist_items")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  action     String
+  entityType String
+  entityId   String
+  details    String?
+  timestamp  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}

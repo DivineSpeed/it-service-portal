@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "requests": "Requests",
+    "users": "Users",
+    "knowledge": "Knowledge Base",
+    "notifications": "Notifications",
+    "settings": "Settings",
+    "workstations": "Workstations",
+    "access": "Access Management",
+    "logout": "Sign Out",
+    "logoutConfirm": "Sign out of your account?",
+    "logoutYes": "Sign Out"
+  },
+  "sidebar": {
+    "collapse": "Collapse",
+    "expand":   "Expand"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "refresh": "Refresh"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "inProgress": "In Progress",
+    "resolved": "Resolved"
+  },
+  "table": {
+    "noData": "No data available",
+    "total": "{{count}} total records"
+  },
+  "errors": {
+    "generic":                    "An unexpected error occurred. Please try again.",
+    "serverError":                "Server error. Please contact IT support.",
+    "notFound":                   "The requested resource was not found.",
+    "forbidden":                  "You do not have permission to access this resource.",
+    "INVALID_CREDENTIALS":        "Incorrect CIN or password.",
+    "ACCOUNT_INACTIVE":           "Your account has been deactivated. Please contact IT support.",
+    "ACCOUNT_DELETED":            "Your account has been removed. Please contact IT support.",
+    "SESSION_EXPIRED":            "Your session has expired. Please log in again.",
+    "SELF_DEACTIVATION_FORBIDDEN": "You cannot deactivate your own account.",
+    "SELF_DELETION_FORBIDDEN":    "You cannot delete your own account.",
+    "SELF_LOGOUT_FORBIDDEN":      "Use the normal sign-out button to log yourself out.",
+    "USER_NOT_FOUND":             "User not found.",
+    "USER_ALREADY_DELETED":       "This user has already been deleted.",
+    "USER_NOT_DELETED":           "This user is not deleted and cannot be restored.",
+    "MANAGER_NOT_FOUND":          "The selected manager was not found.",
+    "INVALID_MANAGER_ROLE":       "The selected user does not have the Manager role."
+  },
+  "serverError": {
+    "title": "Server Error",
+    "message": "An unexpected error occurred. Please try again or contact IT support."
+  },
+  "roles": {
+    "EMPLOYEE": "Employee",
+    "MANAGER": "Manager",
+    "IT_ADMINISTRATOR": "IT Administrator"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "message": "An unexpected error occurred. Please refresh the page or contact IT support if the problem persists.",
+    "refresh": "Refresh page"
+  },
+  "errorPage": {
+    "back": "Go back",
+    "notFound": {
+      "title": "Page not found",
+      "message": "The page you're looking for doesn't exist."
+    },
+    "forbidden": {
+      "title": "Access denied",
+      "message": "You don't have permission to access this page."
+    }
+  }
+}

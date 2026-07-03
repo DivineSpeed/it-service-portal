@@ -1,0 +1,123 @@
+/**
+ * Design Tokens — Single source of truth for the entire application.
+ *
+ * Rules:
+ *   - Never use a raw color, shadow, or spacing value anywhere in the codebase.
+ *   - Always reference a token from this file.
+ *   - Ant Design's ConfigProvider in App.jsx mirrors these values for AntD components.
+ *   - Adding a new module? Use existing tokens — don't add new colors ad-hoc.
+ */
+
+:root {
+  /* ─── Brand Colors (Poulina Identity) ─────────────────────────────────────── */
+  --color-brand-navy:        #014c73;   /* primary — CTAs, active states, sidebar accent */
+  --color-brand-navy-dark:   #012d47;   /* darker — hover, sidebar header, gradient end   */
+  --color-brand-navy-medium: #015f8e;   /* medium  — focus rings, secondary actions       */
+  --color-brand-slate:       #33596c;   /* secondary text, section labels, dividers        */
+  --color-brand-warm:        #7c6e65;   /* warm neutral — captions, muted icons            */
+
+  /* ─── Primary Tints (generated from brand navy) ───────────────────────────── */
+  --color-primary-50:  #e8f4fb;   /* very light tint — hover backgrounds, selected rows */
+  --color-primary-100: #c5e2f2;   /* light — active table rows, subtle highlights        */
+  --color-primary-600: #014c73;   /* alias of brand-navy — use for buttons, links        */
+  --color-primary-700: #013d5c;   /* darker — button hover state                         */
+  --color-primary-900: #012d47;   /* darkest — gradient end, sidebar header              */
+
+  /* ─── Surface Colors ──────────────────────────────────────────────────────── */
+  --color-surface-page:   #f5f7f9;   /* application background                      */
+  --color-surface-card:   #ffffff;   /* cards, modals, panels                       */
+  --color-surface-subtle: #eef2f6;   /* table stripes, hover, inactive tabs         */
+  --color-surface-raised: #ffffff;   /* elevated cards (same as card, add shadow)   */
+
+  /* ─── Text Colors ─────────────────────────────────────────────────────────── */
+  --color-text-primary:   #0d1b2a;   /* headings, labels, primary body text         */
+  --color-text-secondary: #33596c;   /* secondary — maps to brand-slate             */
+  --color-text-muted:     #7c6e65;   /* captions, helper text — maps to brand-warm  */
+  --color-text-disabled:  #b0bec5;   /* disabled states                             */
+  --color-text-inverse:   #ffffff;   /* text on dark/navy backgrounds               */
+  --color-text-link:      #014c73;   /* inline links                                */
+
+  /* ─── Border Colors ───────────────────────────────────────────────────────── */
+  --color-border:        #dce4ec;   /* default border (inputs, cards, dividers)    */
+  --color-border-subtle: #eef2f6;   /* very subtle separator                       */
+  --color-border-strong: #b0c4d4;   /* stronger border — focus, active             */
+
+  /* ─── Status / Semantic Colors ────────────────────────────────────────────── */
+  --color-success:        #22c55e;
+  --color-success-light:  #dcfce7;
+  --color-warning:        #f59e0b;
+  --color-warning-light:  #fef3c7;
+  --color-error:          #ef4444;
+  --color-error-light:    #fee2e2;
+  --color-info:           #014c73;   /* brand navy = info color in this system     */
+  --color-info-light:     #e8f4fb;
+
+  /* ─── Shadows ─────────────────────────────────────────────────────────────── */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10), 0 4px 8px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.06);
+  /* Navy-tinted shadow — for primary buttons and brand elements */
+  --shadow-primary-sm: 0 2px 8px rgba(1, 76, 115, 0.25);
+  --shadow-primary-md: 0 4px 16px rgba(1, 76, 115, 0.30);
+
+  /* ─── Border Radius ───────────────────────────────────────────────────────── */
+  --radius-xs:   4px;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-full: 9999px;
+
+  /* ─── Spacing Scale (4px base) ────────────────────────────────────────────── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* ─── Typography ─────────────────────────────────────────────────────────── */
+  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --font-size-xs:   11px;
+  --font-size-sm:   13px;
+  --font-size-base: 14px;
+  --font-size-md:   15px;
+  --font-size-lg:   18px;
+  --font-size-xl:   22px;
+  --font-size-2xl:  28px;
+  --font-size-3xl:  36px;
+  --font-size-4xl:  48px;
+
+  --font-weight-regular:  400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+
+  --line-height-tight:  1.2;
+  --line-height-snug:   1.375;
+  --line-height-base:   1.5;
+  --line-height-relaxed: 1.65;
+
+  /* ─── Transitions ─────────────────────────────────────────────────────────── */
+  --transition-fast:   150ms ease;
+  --transition-base:   250ms ease;
+  --transition-slow:   400ms ease;
+  --transition-spring: 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ─── Z-index Scale ──────────────────────────────────────────────────────── */
+  --z-base:    0;
+  --z-raised:  10;
+  --z-overlay: 100;
+  --z-modal:   200;
+  --z-toast:   300;
+  --z-top:     400;
+}

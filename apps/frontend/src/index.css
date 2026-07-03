@@ -1,0 +1,4 @@
+/* Entry point for all styles.
+   Import order matters — tokens first, then globals. */
+@import './styles/tokens.css';
+@import './styles/global.css';
