@@ -1,20 +1,12 @@
 /**
  * ConfirmAction — Tooltip + Popconfirm + trigger composable.
  *
- * Every action column in every table uses this pattern.
- * Centralised here so we never repeat Tooltip/Popconfirm boilerplate.
- *
- * For icon buttons (default):
- *   <ConfirmAction tooltip="Delete" confirm="Are you sure?" icon={<DeleteOutlined />}
- *     onConfirm={handler} danger />
- *
- * For custom children (e.g. Switch):
- *   <ConfirmAction confirm="Toggle status?" onConfirm={handler}>
- *     <Switch checked={active} />
- *   </ConfirmAction>
+ * okText / cancelText default to users:confirm.yes / users:confirm.cancel
+ * when not provided explicitly.
  */
 
 import { Button, Popconfirm, Tooltip } from 'antd';
+import { useTranslation } from 'react-i18next';
 
 export default function ConfirmAction({
   tooltip,
@@ -27,11 +19,14 @@ export default function ConfirmAction({
   placement = 'topRight',
   children,
 }) {
+  const { t } = useTranslation('users');
+  const resolvedOkText     = okText     ?? t('confirm.yes');
+  const resolvedCancelText = cancelText ?? t('confirm.cancel');
+
   const trigger = children ?? (
     <Button type="text" size="small" danger={danger} icon={icon} />
   );
 
-  // No confirmation needed — just wrap in tooltip (e.g. buttons that open modals)
   if (!confirm) {
     return tooltip ? <Tooltip title={tooltip}>{trigger}</Tooltip> : trigger;
   }
@@ -41,8 +36,8 @@ export default function ConfirmAction({
       title={confirm}
       onConfirm={onConfirm}
       okType={danger ? 'danger' : 'primary'}
-      okText={okText}
-      cancelText={cancelText}
+      okText={resolvedOkText}
+      cancelText={resolvedCancelText}
       placement={placement}
     >
       {trigger}

@@ -2,12 +2,15 @@
  * AppSidebar — shared navigation sidebar primitive.
  *
  * Props:
- *   navItems  — array of { key, label, icon, path } | { type: 'separator', key }
- *   collapsed — boolean
- *   onToggle  — () => void
- *   user      — { fullName, role } from authStore
+ *   navItems   — array of { key, label, icon, path } | { type: 'separator', key }
+ *   user       — { fullName, role } from authStore
+ *   storageKey — localStorage key for collapse preference (uncontrolled mode)
+ *
+ * Collapse state is kept inside the sidebar so parent layouts (and <Outlet />)
+ * do not re-render when the user toggles expand/collapse.
  */
 
+import { useState, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Tooltip }              from 'antd';
 import {
@@ -125,8 +128,25 @@ function SidebarUser({ user, collapsed, t }) {
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
-export default function AppSidebar({ navItems = [], collapsed, onToggle, user }) {
+export default function AppSidebar({
+  navItems = [],
+  user,
+  storageKey = 'app-sidebar-collapsed',
+}) {
   const { t } = useTranslation('common');
+
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey)) ?? false; }
+    catch { return false; }
+  });
+
+  const onToggle = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, [storageKey]);
 
   return (
     <aside className={['sidebar', collapsed ? 'sidebar--collapsed' : ''].join(' ')}>

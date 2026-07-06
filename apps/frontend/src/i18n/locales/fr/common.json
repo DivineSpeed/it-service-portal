@@ -62,11 +62,6 @@
     "title": "Erreur serveur",
     "message": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter le support IT."
   },
-  "roles": {
-    "EMPLOYEE": "Employé",
-    "MANAGER": "Manager",
-    "IT_ADMINISTRATOR": "Administrateur IT"
-  },
   "errorBoundary": {
     "title": "Une erreur est survenue",
     "message": "Une erreur inattendue s'est produite. Veuillez actualiser la page ou contacter le support IT si le problème persiste.",

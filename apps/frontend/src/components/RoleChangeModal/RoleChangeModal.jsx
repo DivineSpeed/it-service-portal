@@ -3,40 +3,31 @@ import { Modal, Select, Typography, message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import RoleBadge from '../RoleBadge/RoleBadge';
 import { updateUserRole } from '../../services/usersService';
-import { ROLES } from '../../constants/roles';
+import { useApiAction } from '../../hooks/useApiAction';
+import { useRoleOptions } from '../../hooks/useRoleOptions';
 
 const { Text } = Typography;
 
-/**
- * RoleChangeModal — confirmation modal for changing a user's role.
- *
- * @param {{ open: boolean, user: object|null, onClose: function, onSuccess: function }} props
- */
 export default function RoleChangeModal({ open, user, onClose, onSuccess }) {
   const { t } = useTranslation('users');
-  const [messageApi, contextHolder] = message.useMessage();
+  const [msgApi, contextHolder] = message.useMessage();
+  const run = useApiAction(msgApi);
   const [newRole, setNewRole] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const roleOptions = [
-    { value: ROLES.EMPLOYEE,         label: t('roles.EMPLOYEE') },
-    { value: ROLES.MANAGER,          label: t('roles.MANAGER') },
-    { value: ROLES.IT_ADMINISTRATOR, label: t('roles.IT_ADMINISTRATOR') },
-  ].filter((opt) => opt.value !== user?.role); // exclude current role
+  const roleOptions = useRoleOptions({ excludeRole: user?.role });
 
   async function handleConfirm() {
     if (!newRole || !user) return;
     setLoading(true);
-    try {
-      await updateUserRole(user.id, newRole);
-      messageApi.success(t('success.roleChanged'));
-      setNewRole(null);
-      onSuccess();
-    } catch (err) {
-      messageApi.error(err.response?.data?.error?.message ?? t('error.updateFailed'));
-    } finally {
-      setLoading(false);
-    }
+    await run(
+      () => updateUserRole(user.id, newRole),
+      {
+        successMsg: t('success.roleChanged'),
+        onSuccess: () => { setNewRole(null); onSuccess(); },
+      },
+    );
+    setLoading(false);
   }
 
   function handleClose() {

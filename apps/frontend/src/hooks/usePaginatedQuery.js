@@ -1,65 +1,74 @@
 /**
- * usePaginatedQuery — generic paginated data fetching hook.
+ * usePaginatedQuery — paginated list hook backed by TanStack React Query.
  *
- * Every list page (users, requests, articles…) has the same pattern:
- * query state, fetch on change, debounced search, loading flag, refetch.
- * This hook owns that pattern so it's never duplicated.
+ * Same API as before; fetch/cache/refetch now delegate to React Query.
  *
  * Usage:
  *   const { data, meta, loading, search, setSearch, setQuery, refetch } =
- *     usePaginatedQuery(getUsers, { msgApi, errorMsg: t('error.loadFailed') });
+ *     usePaginatedQuery(getUsers, {
+ *       queryKey: queryKeys.users.root,
+ *       msgApi,
+ *       errorMsg: t('error.loadFailed'),
+ *     });
  *
- * @param {Function} fetchFn   — service function: (params) → Promise<{ data, meta }>
+ * @param {Function} fetchFn   — (params) → Promise<{ data, meta }>
  * @param {object}   options
- * @param {object}   [options.msgApi]    — Ant Design message API for error display
- * @param {string}   [options.errorMsg]  — fallback error string
- * @param {object}   [options.defaults]  — extra default query params
+ * @param {string[]} options.queryKey   — root cache key (required)
+ * @param {object}   [options.msgApi]
+ * @param {string}   [options.errorMsg]
+ * @param {object}   [options.defaults]
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-export function usePaginatedQuery(fetchFn, { msgApi, errorMsg, defaults = {} } = {}) {
-  const [query,   setQuery]   = useState({ page: 1, limit: 20, ...defaults });
-  const [data,    setData]    = useState([]);
-  const [meta,    setMeta]    = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
-  const [loading, setLoading] = useState(false);
-  const [search,  setSearch]  = useState('');
-  const [tick,    setTick]    = useState(0);   // F3: dedicated refetch trigger
-  const searchTimer = useRef(null);
-  const gen         = useRef(0);   // generation counter — stale responses are dropped
+const SEARCH_DEBOUNCE_MS = 380;
+const EMPTY_META = { total: 0, page: 1, limit: 20, totalPages: 1 };
 
-  // Main fetch effect — runs whenever query or tick changes
+export function usePaginatedQuery(fetchFn, { queryKey, msgApi, errorMsg, defaults = {} } = {}) {
+  if (!queryKey?.length) {
+    throw new Error('usePaginatedQuery requires options.queryKey (see constants/queryKeys.js)');
+  }
+
+  const queryClient = useQueryClient();
+  const [query, setQuery]   = useState({ page: 1, limit: 20, ...defaults });
+  const [search, setSearch]   = useState('');
+  const lastErrorRef        = useRef(null);
+
+  // Debounced search → resets to page 1
   useEffect(() => {
-    const current = ++gen.current;
-    setLoading(true);
-
-    fetchFn(query)
-      .then(({ data: d, meta: m }) => {
-        if (current !== gen.current) return;   // stale — discard
-        setData(d);
-        setMeta(m);
-      })
-      .catch((err) => {
-        if (current !== gen.current) return;
-        const msg = err?.response?.data?.error?.message ?? errorMsg ?? 'Failed to load data';
-        msgApi?.error(msg);
-      })
-      .finally(() => {
-        if (current === gen.current) setLoading(false);
-      });
-  }, [query, tick]);   // fetchFn is stable (imported from service module)
-
-  // Debounced search → updates query.search after 380ms idle
-  useEffect(() => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => {
+    const timer = setTimeout(() => {
       setQuery((q) => ({ ...q, page: 1, search: search.trim() || undefined }));
-    }, 380);
-    return () => clearTimeout(searchTimer.current);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [search]);
 
-  // F3: explicit tick increment instead of object-spread hack
-  function refetch() { setTick((t) => t + 1); }
+  const { data: result, isFetching, isLoading, isPending, error } = useQuery({
+    queryKey: [...queryKey, query],
+    queryFn:  () => fetchFn(query),
+    placeholderData: (previous) => previous,
+  });
 
-  return { data, meta, loading, search, setSearch, setQuery, refetch };
+  useEffect(() => {
+    if (!error || error === lastErrorRef.current) return;
+    lastErrorRef.current = error;
+    const msg = error?.response?.data?.error?.message ?? errorMsg ?? 'Failed to load data';
+    msgApi?.error(msg);
+  }, [error, msgApi, errorMsg]);
+
+  function refetch() {
+    return queryClient.invalidateQueries({ queryKey });
+  }
+
+  return {
+    data:    result?.data ?? [],
+    meta:    result?.meta ?? { ...EMPTY_META, page: query.page, limit: query.limit },
+    // isLoading: first load only — avoids table spinner flash on pagination/filter refetch
+    loading: isLoading || (isPending && !result),
+    fetching: isFetching,
+    search,
+    setSearch,
+    setQuery,
+    refetch,
+  };
 }

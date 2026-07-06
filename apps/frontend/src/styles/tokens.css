@@ -27,13 +27,16 @@
   --color-surface-page:   #f5f7f9;   /* application background                      */
   --color-surface-card:   #ffffff;   /* cards, modals, panels                       */
   --color-surface-subtle: #eef2f6;   /* table stripes, hover, inactive tabs         */
+  --color-surface-sunken: #eef2f6;   /* alias — badges, sunken panels               */
   --color-surface-raised: #ffffff;   /* elevated cards (same as card, add shadow)   */
+  --color-surface-glass:  rgba(255, 255, 255, 0.88); /* glassmorphism overlays    */
 
   /* ─── Text Colors ─────────────────────────────────────────────────────────── */
   --color-text-primary:   #0d1b2a;   /* headings, labels, primary body text         */
   --color-text-secondary: #33596c;   /* secondary — maps to brand-slate             */
   --color-text-muted:     #7c6e65;   /* captions, helper text — maps to brand-warm  */
   --color-text-disabled:  #b0bec5;   /* disabled states                             */
+  --color-text-placeholder: #b0bec5; /* input placeholders, empty states            */
   --color-text-inverse:   #ffffff;   /* text on dark/navy backgrounds               */
   --color-text-link:      #014c73;   /* inline links                                */
 
@@ -51,6 +54,30 @@
   --color-error-light:    #fee2e2;
   --color-info:           #014c73;   /* brand navy = info color in this system     */
   --color-info-light:     #e8f4fb;
+  --color-warning-dark:   #92400e;   /* dark amber — admin role badge text         */
+
+  /* ─── Alpha Tints (for borders, hovers, glass effects) ───────────────────── */
+  --color-brand-navy-alpha-025: rgba(1, 76, 115, 0.025);
+  --color-brand-navy-alpha-03:  rgba(1, 76, 115, 0.03);
+  --color-brand-navy-alpha-06:  rgba(1, 76, 115, 0.06);
+  --color-brand-navy-alpha-07:  rgba(1, 76, 115, 0.07);
+  --color-brand-navy-alpha-08:  rgba(1, 76, 115, 0.08);
+  --color-brand-navy-alpha-10:  rgba(1, 76, 115, 0.10);
+  --color-brand-navy-alpha-12:  rgba(1, 76, 115, 0.12);
+  --color-brand-navy-alpha-15:  rgba(1, 76, 115, 0.15);
+  --color-brand-navy-alpha-18:  rgba(1, 76, 115, 0.18);
+  --color-brand-navy-alpha-20:  rgba(1, 76, 115, 0.20);
+  --color-brand-navy-alpha-30:  rgba(1, 76, 115, 0.30);
+  --color-success-alpha-08:     rgba(34, 197, 94, 0.08);
+  --color-success-alpha-15:     rgba(34, 197, 94, 0.15);
+  --color-success-alpha-25:     rgba(34, 197, 94, 0.25);
+  --color-success-alpha-40:     rgba(34, 197, 94, 0.40);
+  --color-error-alpha-08:       rgba(239, 68, 68, 0.08);
+  --color-error-alpha-14:       rgba(239, 68, 68, 0.14);
+  --color-error-alpha-25:       rgba(239, 68, 68, 0.25);
+  --color-error-alpha-40:       rgba(239, 68, 68, 0.40);
+  --color-warning-alpha-10:     rgba(245, 158, 11, 0.10);
+  --color-warning-alpha-30:     rgba(245, 158, 11, 0.30);
 
   /* ─── Shadows ─────────────────────────────────────────────────────────────── */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);

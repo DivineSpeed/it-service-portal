@@ -80,3 +80,22 @@ export async function reassignManager(id, managerId) {
   const { data } = await api.patch(`/users/${id}/manager`, { managerId });
   return data.data;
 }
+
+/**
+ * Fetch admin dashboard aggregate statistics.
+ * Cached on the backend (60s TTL) — typically returns in <5ms on cache hit.
+ * @returns {Promise<{ users: { total, active, inactive, addedThisWeek, byRole, byDepartment } }>}
+ */
+export async function getAdminStats() {
+  const { data } = await api.get('/stats');
+  return data.data;
+}
+
+/**
+ * Fetch all distinct department names for the filter dropdown.
+ * @returns {Promise<string[]>}
+ */
+export async function getDepartments() {
+  const { data } = await api.get('/users/departments');
+  return data.data.departments;
+}

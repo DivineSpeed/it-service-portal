@@ -9,6 +9,7 @@ import { login as apiLogin } from '../../../services/authService';
 import { zodValidator } from '../../../lib/zodValidator';
 import LanguageToggle from '../../../components/LanguageToggle/LanguageToggle';
 import { ROLE_HOME_ROUTES } from '../../../constants/roles';
+import { ERROR_CODES, isApiErrorCode } from '../../../utils/errors';
 import pghLogo from '../../../assets/pgh.svg';
 import dickLogo from '../../../assets/dick.png';
 import bgWatermark from '../../../assets/background.png';
@@ -41,10 +42,9 @@ export default function LoginPage() {
       navigate(ROLE_HOME_ROUTES[user.role] || '/');
     } catch (err) {
       const status = err.response?.status;
-      const code   = err.response?.data?.error?.code;
-      if      (code === 'ACCOUNT_INACTIVE')    setError(t('login.errors.accountInactive'));
-      else if (code === 'ACCOUNT_DELETED')     setError(t('login.errors.accountDeleted'));
-      else if (code === 'INVALID_CREDENTIALS') setError(t('login.errors.invalidCredentials'));
+      if      (isApiErrorCode(err, ERROR_CODES.ACCOUNT_INACTIVE))    setError(t('login.errors.accountInactive'));
+      else if (isApiErrorCode(err, ERROR_CODES.ACCOUNT_DELETED))     setError(t('login.errors.accountDeleted'));
+      else if (isApiErrorCode(err, ERROR_CODES.INVALID_CREDENTIALS)) setError(t('login.errors.invalidCredentials'));
       else if (status === 429)                 setError(t('login.errors.rateLimited'));
       else if (status === 401)                 setError(t('login.errors.invalidCredentials'));
       else                                     setError(t('login.errors.generic'));

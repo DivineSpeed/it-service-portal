@@ -1,7 +1,4 @@
 {
-  "pageTitle": "Gestion des utilisateurs",
-  "totalUsers_one": "{{count}} utilisateur",
-  "totalUsers_other": "{{count}} utilisateurs",
   "search": "Rechercher par nom, email ou CIN…",
   "filterRole": "Tous les rôles",
   "filterStatus": "Tous les statuts",
@@ -16,7 +13,7 @@
     "department": "Département",
     "role": "Rôle",
     "status": "Statut",
-    "lastLogin": "Dernière connexion",
+    "lastLogin": "Dernière visite",
     "actions": "Actions"
   },
   "roles": {
@@ -31,7 +28,7 @@
     "viewDetails": "Voir les détails"
   },
   "confirm": {
-    "activate":   "Activer {{name}} ? Il/Elle pourra de nouveau accéder au portail.",
+    "activate": "Activer {{name}} ? Il/Elle pourra de nouveau accéder au portail.",
     "deactivate": "Désactiver {{name}} ? Il/Elle sera déconnecté(e) et perdra l'accès.",
     "forceLogout": "Déconnecter {{name}} ? Sa session active sera immédiatement invalidée.",
     "delete": "Supprimer {{name}} ? Il/Elle sera retiré(e) du portail. Cette action est irréversible.",
@@ -51,7 +48,6 @@
     "tabActivity": "Journal d'activité",
     "tabManager": "Responsable",
     "noActivity": "Aucune activité enregistrée.",
-    "noManager": "Aucun responsable assigné",
     "currentManager": "Responsable actuel",
     "assignManager": "Assigner un responsable",
     "selectManager": "Sélectionner un responsable…",
@@ -59,8 +55,21 @@
     "changeManager": "Changer le responsable",
     "confirmRemove": "Retirer ce responsable ?",
     "saveManager": "Enregistrer",
-    "cancelEdit": "Annuler",
-    "loadingAudit": "Chargement du journal…"
+    "cancelEdit": "Annuler"
+  },
+  "audit": {
+    "actions": {
+      "LOGIN": "Connexion",
+      "LOGOUT": "Déconnexion",
+      "ROLE_CHANGED": "Rôle modifié",
+      "USER_ACTIVATED": "Activé",
+      "USER_DEACTIVATED": "Désactivé",
+      "USER_DELETED": "Supprimé",
+      "USER_RESTORED": "Restauré",
+      "FORCE_LOGOUT": "Déconnexion forcée",
+      "MANAGER_ASSIGNED": "Responsable assigné",
+      "MANAGER_REMOVED": "Responsable retiré"
+    }
   },
   "success": {
     "roleChanged": "Rôle mis à jour avec succès",
@@ -72,5 +81,54 @@
   "error": {
     "loadFailed": "Échec du chargement des utilisateurs. Veuillez réessayer.",
     "updateFailed": "Échec de la mise à jour de l'utilisateur."
+  },
+  "stats": {
+    "total": "Utilisateurs totaux",
+    "active": "Actifs",
+    "inactive": "Inactifs",
+    "addedThisWeek": "Ajoutés cette semaine",
+    "byDepartment": "Utilisateurs par département",
+    "byRole": "Utilisateurs par rôle",
+    "noDeptData": "Aucune donnée de département disponible",
+    "noData": "Aucune donnée disponible",
+    "usersLabel": "utilisateurs"
+  },
+  "bulkSelected_one": "{{count}} utilisateur sélectionné",
+  "bulkSelected_other": "{{count}} utilisateurs sélectionnés",
+  "sort": {
+    "fullName": "Nom",
+    "department": "Département",
+    "role": "Rôle",
+    "isActive": "Statut",
+    "lastLoginAt": "Dernière connexion",
+    "createdAt": "Date d'entrée",
+    "asc": "Croissant",
+    "desc": "Décroissant"
+  },
+  "filter": {
+    "departments": "Tous les départements"
+  },
+  "bulk": {
+    "ariaToolbar": "Actions groupées sur les utilisateurs",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "changeRole": "Changer le rôle",
+    "selectRole": "Sélectionner un rôle…",
+    "apply": "Appliquer",
+    "logout": "Déconnexion forcée",
+    "delete": "Supprimer",
+    "clearSelection": "Effacer la sélection",
+    "confirmActivate": "Activer {{count}} utilisateur(s) sélectionné(s) ?",
+    "confirmDeactivate": "Désactiver {{count}} utilisateur(s) sélectionné(s) ?",
+    "confirmLogout": "Forcer la déconnexion de {{count}} utilisateur(s) ?",
+    "confirmDelete": "Supprimer définitivement {{count}} utilisateur(s) ? Cette action est irréversible.",
+    "assignManager": "Assigner un responsable",
+    "assignManagerTitle": "Assigner un responsable à {{count}} utilisateur(s)",
+    "selectManager": "Sélectionner un responsable…",
+    "confirmAssignManager": "{{manager}} sera assigné comme responsable pour {{count}} utilisateur(s).",
+    "noEligibleUsers": "Aucun utilisateur éligible dans la sélection (le responsable choisi fait partie de la sélection).",
+    "managerSuccess": "Responsable assigné à {{count}} utilisateur(s) avec succès",
+    "success": "{{count}} utilisateur(s) mis à jour avec succès",
+    "partialSuccess": "{{succeeded}} réussis, {{failed}} échoués"
   }
 }

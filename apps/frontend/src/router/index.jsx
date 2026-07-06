@@ -1,19 +1,25 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { ROLES, ROLE_HOME_ROUTES } from '../constants/roles';
+import PageLoader from '../components/PageLoader/PageLoader';
+import { NotFoundPage, ForbiddenPage } from '../pages/ErrorPages';
 
 import LoginPage from '../features/auth/pages/LoginPage';
 
-import EmployeeLayout   from '../features/users/employee/layouts/EmployeeLayout';
-import ManagerLayout    from '../features/users/manager/layouts/ManagerLayout';
-import AdminLayout      from '../features/users/admin/layouts/AdminLayout';
+// ─── Lazy-loaded shells & pages (code-split per role / feature) ───────────────
 
-import DashboardPage from '../features/users/admin/pages/DashboardPage';
-import UsersPage     from '../features/users/admin/pages/UsersPage';
-import EmployeeDashboard from '../features/users/employee/pages/EmployeeDashboard';
-import ManagerDashboard  from '../features/users/manager/pages/ManagerDashboard';
+const EmployeeLayout    = lazy(() => import('../features/users/employee/layouts/EmployeeLayout'));
+const ManagerLayout     = lazy(() => import('../features/users/manager/layouts/ManagerLayout'));
+const AdminLayout       = lazy(() => import('../features/users/admin/layouts/AdminLayout'));
+const EmployeeDashboard = lazy(() => import('../features/users/employee/pages/EmployeeDashboard'));
+const ManagerDashboard  = lazy(() => import('../features/users/manager/pages/ManagerDashboard'));
+const DashboardPage     = lazy(() => import('../features/users/admin/pages/DashboardPage'));
+const UsersPage         = lazy(() => import('../features/users/admin/pages/UsersPage'));
 
-import { NotFoundPage, ForbiddenPage } from '../pages/ErrorPages';
+function Lazy({ children }) {
+  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
+}
 
 // ─── Guards ──────────────────────────────────────────────────────────────────
 
@@ -25,12 +31,10 @@ function RequireAuth({ children }) {
 function RequireRole({ role, children }) {
   const user = useAuthStore((s) => s.user);
   if (!user) return <Navigate to="/login" replace />;
-  // Wrong role → 403, not login (user IS authenticated, just unauthorised)
   if (user.role !== role) return <Navigate to="/403" replace />;
   return children;
 }
 
-// ─── Root redirect ────────────────────────────────────────────────────────────
 function RootRedirect() {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -39,6 +43,7 @@ function RootRedirect() {
 }
 
 // ─── Router ──────────────────────────────────────────────────────────────────
+
 const router = createBrowserRouter([
   { path: '/',      element: <RootRedirect /> },
   { path: '/login', element: <LoginPage /> },
@@ -49,49 +54,49 @@ const router = createBrowserRouter([
     path: '/employee',
     element: (
       <RequireAuth>
-        <RequireRole role="EMPLOYEE">
-          <EmployeeLayout />
+        <RequireRole role={ROLES.EMPLOYEE}>
+          <Lazy><EmployeeLayout /></Lazy>
         </RequireRole>
       </RequireAuth>
     ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <EmployeeDashboard /> },
+      { path: 'dashboard', element: <Lazy><EmployeeDashboard /></Lazy> },
     ],
   },
   {
     path: '/manager',
     element: (
       <RequireAuth>
-        <RequireRole role="MANAGER">
-          <ManagerLayout />
+        <RequireRole role={ROLES.MANAGER}>
+          <Lazy><ManagerLayout /></Lazy>
         </RequireRole>
       </RequireAuth>
     ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <ManagerDashboard /> },
+      { path: 'dashboard', element: <Lazy><ManagerDashboard /></Lazy> },
     ],
   },
   {
     path: '/admin',
     element: (
       <RequireAuth>
-        <RequireRole role="IT_ADMINISTRATOR">
-          <AdminLayout />
+        <RequireRole role={ROLES.IT_ADMINISTRATOR}>
+          <Lazy><AdminLayout /></Lazy>
         </RequireRole>
       </RequireAuth>
     ),
     children: [
-      { index: true,              element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard',        element: <DashboardPage /> },
-      { path: 'users',            element: <UsersPage /> },
-      { path: 'requests',         element: <DashboardPage /> },
-      { path: 'workstations',     element: <DashboardPage /> },
-      { path: 'access',           element: <DashboardPage /> },
-      { path: 'knowledge',        element: <DashboardPage /> },
-      { path: 'notifications',    element: <DashboardPage /> },
-      { path: 'settings',         element: <DashboardPage /> },
+      { index: true,           element: <Navigate to="dashboard" replace /> },
+      { path: 'dashboard',     element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'users',         element: <Lazy><UsersPage /></Lazy> },
+      { path: 'requests',      element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'workstations',  element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'access',        element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'knowledge',     element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'notifications', element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'settings',      element: <Lazy><DashboardPage /></Lazy> },
     ],
   },
 ]);

@@ -86,7 +86,7 @@ console.log('\n── Bootstrap: logging in as IT Admin and Employee');
 // Get the admin's own user ID from /me
 {
   const { json } = await req('GET', '/api/v1/auth/me', { cookie: adminCookie });
-  adminId = json?.data?.id ?? null;
+  adminId = json?.data?.user?.id ?? null;
   console.log(`  ✓ Admin user ID: ${adminId}`);
 }
 
@@ -309,6 +309,17 @@ await test('Force logout employee → 200 + message', async () => {
   };
 });
 
+// Force-logout increments sessionVersion — refresh employee cookie for later tests
+{
+  const { res, json } = await req('POST', '/api/v1/auth/login', {
+    body: { cin: '12345678', password: 'Employee@123' },
+  });
+  const cookie = res.headers.get('set-cookie') ?? '';
+  if (cookie && json?.success === true) {
+    employeeCookie = cookie.split(';')[0];
+  }
+}
+
 // ─── Section 7 — Audit Log ────────────────────────────────────────────────────
 section('7. Audit Log — GET /api/v1/users/:id/audit');
 
@@ -384,6 +395,65 @@ await test('Restored employee reappears in list', async () => {
   return { pass: ids.includes(employeeId), detail: `in list: ${ids.includes(employeeId)}` };
 });
 
+// ─── Section 9 — Stats, Departments, Sort & Filters ──────────────────────────
+section('9. Stats, Departments, Sort & Filters');
+
+await test('GET /stats with Admin cookie → 200 + users aggregate shape', async () => {
+  const { json, status } = await req('GET', '/api/v1/stats', { cookie: adminCookie });
+  const u = json?.data?.users;
+  const valid = status === 200
+    && typeof u?.total         === 'number'
+    && typeof u?.active        === 'number'
+    && typeof u?.inactive      === 'number'
+    && typeof u?.addedThisWeek === 'number'
+    && typeof u?.byRole        === 'object'
+    && Array.isArray(u?.byDepartment);
+  return { pass: valid, detail: valid ? '' : JSON.stringify(json?.data) };
+});
+
+await test('GET /stats with Employee cookie → 403', async () => {
+  const { status } = await req('GET', '/api/v1/stats', { cookie: employeeCookie });
+  return { pass: status === 403, detail: `Got ${status}` };
+});
+
+await test('GET /users/departments → 200 + departments array', async () => {
+  const { json, status } = await req('GET', '/api/v1/users/departments', { cookie: adminCookie });
+  const depts = json?.data?.departments;
+  return {
+    pass: status === 200 && Array.isArray(depts) && depts.length > 0,
+    detail: `departments=${JSON.stringify(depts)}`,
+  };
+});
+
+await test('?sortBy=department&sortOrder=desc → 200', async () => {
+  const { status, json } = await req(
+    'GET', '/api/v1/users?sortBy=department&sortOrder=desc&limit=5', { cookie: adminCookie },
+  );
+  return { pass: status === 200 && Array.isArray(json?.data), detail: `Got ${status}` };
+});
+
+await test('?isActive=true returns only active users', async () => {
+  const { json, status } = await req('GET', '/api/v1/users?isActive=true', { cookie: adminCookie });
+  const users = json?.data ?? [];
+  const allActive = users.length > 0 && users.every((u) => u.isActive === true);
+  return { pass: status === 200 && allActive, detail: `count=${users.length}` };
+});
+
+await test('?department=Information Technology filters by dept', async () => {
+  const dept = 'Information Technology';
+  const { json, status } = await req(
+    'GET', `/api/v1/users?department=${encodeURIComponent(dept)}`, { cookie: adminCookie },
+  );
+  const users = json?.data ?? [];
+  const allMatch = users.length > 0 && users.every((u) => u.department === dept);
+  return { pass: status === 200 && allMatch, detail: `found ${users.length} users` };
+});
+
+await test('Invalid UUID in /users/:id → 400', async () => {
+  const { status } = await req('GET', '/api/v1/users/not-a-uuid', { cookie: adminCookie });
+  return { pass: status === 400, detail: `Got ${status}` };
+});
+
 // ─── Section 10 — Manager Reassignment ───────────────────────────────────────
 section('10. Manager Reassignment — PATCH /api/v1/users/:id/manager');
 
@@ -403,6 +473,35 @@ await test('Remove manager (managerId: null) → 200', async () => {
     body: { managerId: null },
   });
   return { pass: status === 200, detail: `managerId=${json?.data?.user?.managerId}` };
+});
+
+await test('Assign valid manager → 200 + managerId set', async () => {
+  if (!employeeId) return { pass: false, detail: 'No employee ID' };
+
+  const { json: listJson } = await req('GET', '/api/v1/users?role=MANAGER&limit=1', { cookie: adminCookie });
+  const managerId = listJson?.data?.[0]?.id;
+  if (!managerId) return { pass: false, detail: 'No manager user in seed data' };
+
+  const { json, status } = await req('PATCH', `/api/v1/users/${employeeId}/manager`, {
+    cookie: adminCookie,
+    body: { managerId },
+  });
+  return {
+    pass: status === 200 && json?.data?.user?.managerId === managerId,
+    detail: `managerId=${json?.data?.user?.managerId}`,
+  };
+});
+
+await test('Assign non-manager user as manager → 400', async () => {
+  if (!employeeId) return { pass: false, detail: 'No employee ID' };
+  const { json, status } = await req('PATCH', `/api/v1/users/${employeeId}/manager`, {
+    cookie: adminCookie,
+    body: { managerId: employeeId },
+  });
+  return {
+    pass: status === 400 && json?.error?.code === 'INVALID_MANAGER_ROLE',
+    detail: `Got ${status}, code=${json?.error?.code ?? 'missing'}`,
+  };
 });
 
 // ─── Summary ──────────────────────────────────────────────────────────────────

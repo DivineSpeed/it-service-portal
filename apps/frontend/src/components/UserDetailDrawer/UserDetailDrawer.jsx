@@ -17,9 +17,11 @@ import RoleBadge             from '../RoleBadge/RoleBadge';
 import UserAvatar             from '../UserAvatar/UserAvatar';
 import { useApiAction }      from '../../hooks/useApiAction';
 import { usePaginatedQuery } from '../../hooks/usePaginatedQuery';
+import { useManagers }       from '../../hooks/useManagers';
+import { queryKeys }         from '../../constants/queryKeys';
+import { ROLES }             from '../../constants/roles';
 import { formatDate, formatRelativeTime } from '../../utils/format';
-import { getUserAuditLog, getUsers, reassignManager } from '../../services/usersService';
-import { ROLES } from '../../constants/roles';
+import { getUserAuditLog, reassignManager } from '../../services/usersService';
 import './UserDetailDrawer.css';
 
 const { Text } = Typography;
@@ -47,7 +49,12 @@ function ActivityTab({ userId, msgApi }) {
 
   const { data: logs, meta, loading, setQuery } = usePaginatedQuery(
     (params) => getUserAuditLog(userId, params),
-    { msgApi, errorMsg: t('error.loadFailed'), defaults: { limit: 8 } },
+    {
+      queryKey: queryKeys.users.audit(userId),
+      msgApi,
+      errorMsg: t('error.loadFailed'),
+      defaults: { limit: 8 },
+    },
   );
 
   if (loading) return <div className="udd__empty"><Spin /></div>;
@@ -59,7 +66,7 @@ function ActivityTab({ userId, msgApi }) {
         {logs.map((entry) => (
           <div key={entry.id} className="udd__log-entry">
             <Tag color={ACTION_COLOR[entry.action] ?? 'default'} style={{ margin: 0, fontSize: 11 }}>
-              {entry.action}
+              {t(`audit.actions.${entry.action}`, entry.action)}
             </Tag>
             <div className="udd__log-body">
               <span className="udd__log-details">{entry.details}</span>
@@ -93,17 +100,13 @@ function ManagerTab({ user, msgApi, onSuccess }) {
   const [editing,    setEditing]    = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
-  // Load all managers for the select options
-  const { data: managers, loading: loadingManagers } = usePaginatedQuery(
-    (p) => getUsers({ ...p, role: ROLES.MANAGER }),
-    { msgApi, defaults: { limit: 100 } },
-  );
+  const { managers, options: managerOptions, loading: loadingManagers } =
+    useManagers({ enabled: !!user, msgApi });
 
   // Reset to view mode when the drawer opens a different user
   useEffect(() => { setEditing(false); }, [user?.id]);
 
   const currentManager = managers.find((m) => m.id === user?.managerId);
-  const managerOptions  = managers.map((m) => ({ value: m.id, label: m.fullName }));
 
   async function handleSave() {
     await run(
@@ -206,7 +209,7 @@ export default function UserDetailDrawer({ open, user, onClose, onManagerSaved }
         open={open}
         onClose={onClose}
         title={t('drawer.title')}
-        width={480}
+        styles={{ wrapper: { width: 480 } }}
         destroyOnHidden
       >
         {user && (

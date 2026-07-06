@@ -6,7 +6,7 @@
  *   2. Add a nav item to navItems below
  */
 
-import { useState }    from 'react';
+import { useMemo }     from 'react';
 import { Outlet }      from 'react-router-dom';
 import {
   DashboardOutlined,
@@ -38,23 +38,10 @@ const ROUTE_TITLES = {
 };
 
 export default function AdminLayout() {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const user  = useAuthStore((s) => s.user);
 
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) ?? false; }
-    catch { return false; }
-  });
-
-  function handleToggle() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  }
-
-  const navItems = [
+  const navItems = useMemo(() => [
     { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: '/admin/dashboard'    },
     { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: '/admin/users'        },
     { type: 'separator',   key: 'sep1' },
@@ -64,15 +51,14 @@ export default function AdminLayout() {
     { type: 'separator',   key: 'sep2' },
     { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: '/admin/knowledge'    },
     { key: 'notifications',label: t('nav.notifications'),icon: <BellOutlined />,      path: '/admin/notifications'},
-  ];
+  ], [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={['admin-layout', collapsed ? 'admin-layout--collapsed' : ''].join(' ')}>
+    <div className="admin-layout">
       <AppSidebar
         navItems={navItems}
-        collapsed={collapsed}
-        onToggle={handleToggle}
         user={user}
+        storageKey={COLLAPSE_KEY}
       />
       <div className="admin-layout__body">
         <AppTopbar routeTitles={ROUTE_TITLES} />

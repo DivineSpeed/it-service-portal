@@ -1,5 +1,20 @@
 import jwt from 'jsonwebtoken';
-import prisma from '../lib/prisma.js';
+import { UserModel } from '../models/user.model.js';
+import { COOKIE_NAME } from '../lib/constants.js';
+import { ERROR_CODES } from '../lib/error-codes.js';
+
+/**
+ * Sends a consistent 401 JSON body with an optional machine-readable code.
+ */
+function sendAuthError(res, message, code) {
+  return res.status(401).json({
+    success: false,
+    error: {
+      message,
+      ...(code && { code }),
+    },
+  });
+}
 
 /**
  * Reads the JWT from the httpOnly cookie, verifies its signature,
@@ -11,44 +26,55 @@ import prisma from '../lib/prisma.js';
  *   Any token with a lower sv is immediately rejected — no blacklist needed.
  */
 export async function authenticate(req, res, next) {
-  const token = req.cookies?.token;
+  const token = req.cookies?.[COOKIE_NAME];
 
   if (!token) {
-    return res.status(401).json({
-      success: false,
-      error: { message: 'Authentication required' },
-    });
+    return sendAuthError(res, 'Authentication required');
   }
 
   let payload;
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
-  } catch {
-    return res.status(401).json({
-      success: false,
-      error: { message: 'Invalid or expired session. Please log in again.' },
-    });
+  } catch (err) {
+    const expired = err.name === 'TokenExpiredError';
+    return sendAuthError(
+      res,
+      expired
+        ? 'Your session has expired. Please log in again.'
+        : 'Invalid or expired session. Please log in again.',
+      expired ? ERROR_CODES.SESSION_EXPIRED : undefined,
+    );
   }
 
-  const user = await prisma.user.findUnique({
-    where:  { id: payload.sub },
-    select: { id: true, role: true, isActive: true, deletedAt: true, sessionVersion: true },
-  });
+  const user = await UserModel.findForSession(payload.sub);
 
-  if (!user || !user.isActive || user.deletedAt !== null) {
-    return res.status(401).json({
-      success: false,
-      error: { message: 'User not found, inactive, or deleted' },
-    });
+  if (!user) {
+    return sendAuthError(res, 'User not found, inactive, or deleted', ERROR_CODES.USER_NOT_FOUND);
+  }
+
+  if (!user.isActive) {
+    return sendAuthError(
+      res,
+      'Your account has been deactivated. Please contact IT support.',
+      ERROR_CODES.ACCOUNT_INACTIVE,
+    );
+  }
+
+  if (user.deletedAt !== null) {
+    return sendAuthError(
+      res,
+      'Your account has been removed. Please contact IT support.',
+      ERROR_CODES.ACCOUNT_DELETED,
+    );
   }
 
   // Session version check — rejects any token issued before the last logout.
-  // payload.sv is the version embedded at login; user.sessionVersion is current.
   if (payload.sv !== user.sessionVersion) {
-    return res.status(401).json({
-      success: false,
-      error: { message: 'Session has been invalidated. Please log in again.' },
-    });
+    return sendAuthError(
+      res,
+      'Session has been invalidated. Please log in again.',
+      ERROR_CODES.SESSION_EXPIRED,
+    );
   }
 
   req.user = user;

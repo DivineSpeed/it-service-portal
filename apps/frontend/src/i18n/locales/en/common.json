@@ -62,11 +62,6 @@
     "title": "Server Error",
     "message": "An unexpected error occurred. Please try again or contact IT support."
   },
-  "roles": {
-    "EMPLOYEE": "Employee",
-    "MANAGER": "Manager",
-    "IT_ADMINISTRATOR": "IT Administrator"
-  },
   "errorBoundary": {
     "title": "Something went wrong",
     "message": "An unexpected error occurred. Please refresh the page or contact IT support if the problem persists.",

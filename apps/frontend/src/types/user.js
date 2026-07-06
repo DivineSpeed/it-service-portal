@@ -5,11 +5,10 @@
  * These JSDoc typedefs give VSCode autocomplete and inline docs across
  * the entire frontend without requiring TypeScript.
  *
- * Usage:
- *   Import the typedef file in any JS file where you want type hints:
- *   import '../types/user';    // side-effect import — no runtime cost
+ * Documentation only — no runtime exports. See also types/pagination.js.
  *
- *   Or annotate inline:
+ * Usage:
+ *   import '../types/user';    // side-effect import — no runtime cost
  *   @param {import('../types/user').User} user
  */
 

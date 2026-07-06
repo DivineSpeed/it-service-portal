@@ -1,258 +1,181 @@
 /**
- * AdminDashboard — User Management page (Sprint 1, Module 3).
+ * UsersPage — User Management (Sprint 1, Module 3).
  *
- * Infrastructure used (no manual try/catch, no inline fetch logic):
- *   usePaginatedQuery → handles fetch, debounced search, refetch
- *   useApiAction      → handles all mutations with notifications
- *   ConfirmAction     → handles Tooltip + Popconfirm + trigger
- *   formatDate/maskId → from shared utils (never duplicated)
+ * Orchestrates data fetching, filters, bulk actions, and modals.
+ * Presentation is split into UsersToolbar, UsersTable, and useUsersColumns.
  */
 
-import { useState, useMemo }  from 'react';
-import { message, Table, Input, Select, Switch, Typography, Tag } from 'antd';
-import { SearchOutlined, EditOutlined, LogoutOutlined, DeleteOutlined, EyeOutlined, LockOutlined } from '@ant-design/icons';
-import { useTranslation }     from 'react-i18next';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { message } from 'antd';
+import { useTranslation } from 'react-i18next';
 
-import RoleBadge         from '../../../../components/RoleBadge/RoleBadge';
-import RoleChangeModal   from '../../../../components/RoleChangeModal/RoleChangeModal';
-import ConfirmAction     from '../../../../components/ConfirmAction/ConfirmAction';
-import UserDetailDrawer  from '../../../../components/UserDetailDrawer/UserDetailDrawer';
-import UserAvatar        from '../../../../components/UserAvatar/UserAvatar';
+import RoleChangeModal  from '../../../../components/RoleChangeModal/RoleChangeModal';
+import UserDetailDrawer from '../../../../components/UserDetailDrawer/UserDetailDrawer';
+import BulkActionBar    from '../components/BulkActionBar';
+import UsersToolbar     from '../components/UsersToolbar';
+import UsersTable       from '../components/UsersTable';
+import { useBulkUserActions } from '../hooks/useBulkUserActions';
+import { useUsersColumns }    from '../hooks/useUsersColumns';
 
 import { useApiAction }      from '../../../../hooks/useApiAction';
 import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
+import { useRoleOptions }    from '../../../../hooks/useRoleOptions';
 import useAuthStore          from '../../../../store/authStore';
+import { queryKeys }         from '../../../../constants/queryKeys';
+import { useInvalidateUserCaches } from '../../../../hooks/useInvalidateUserCaches';
 
-import { getUsers, updateUserStatus, forceLogoutUser, deleteUser } from '../../../../services/usersService';
-import { ROLES }                    from '../../../../constants/roles';
-import { formatDate, maskId }       from '../../../../utils/format';
+import { getUsers, getDepartments } from '../../../../services/usersService';
+import { SORT_BY, SORT_ORDER, DEFAULT_SORT } from '../../../../constants/sortFields';
+import { excludeSelf } from '../../../../utils/selection';
 
 import './UsersPage.css';
-
-const { Text, Title } = Typography;
-
-// ─── Hoisted style constants (F4) ────────────────────────────────────────────
-const youTagStyle    = { fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 };
-const userInfoStyle  = { display: 'flex', alignItems: 'center', gap: 4 };
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function UsersPage() {
   const { t } = useTranslation('users');
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const currentUserId = useAuthStore((s) => s.user?.id);
+  const roleFilterOptions = useRoleOptions();
+  const invalidateUserCaches = useInvalidateUserCaches();
 
-  const { data: rawUsers, meta, loading, search, setSearch, setQuery, refetch } =
-    usePaginatedQuery(getUsers, { msgApi, errorMsg: t('error.loadFailed') });
+  const { data: rawUsers, meta, loading, search, setSearch, setQuery } =
+    usePaginatedQuery(getUsers, {
+      queryKey: queryKeys.users.root,
+      msgApi,
+      errorMsg: t('error.loadFailed'),
+    });
 
-  // Pin the current user's row to the top of the list
+  const refreshUsers = useCallback(() => {
+    invalidateUserCaches();
+  }, [invalidateUserCaches]);
+
+  const [sortBy,    setSortBy]    = useState(DEFAULT_SORT.sortBy);
+  const [sortOrder, setSortOrder] = useState(DEFAULT_SORT.sortOrder);
+
   const users = useMemo(() => {
-    if (!rawUsers.length) return rawUsers;
-    const self  = rawUsers.find((u) => u.id === currentUserId);
-    const rest  = rawUsers.filter((u) => u.id !== currentUserId);
+    if (!rawUsers.length || sortBy !== SORT_BY.FULL_NAME) return rawUsers;
+    const self = rawUsers.find((u) => u.id === currentUserId);
+    const rest = rawUsers.filter((u) => u.id !== currentUserId);
     return self ? [self, ...rest] : rest;
-  }, [rawUsers, currentUserId]);
+  }, [rawUsers, currentUserId, sortBy]);
+
+  const [deptOptions,   setDeptOptions]   = useState([]);
+  const [selectedDepts, setSelectedDepts] = useState([]);
+
+  useEffect(() => {
+    getDepartments()
+      .then((depts) => setDeptOptions(depts.map((d) => ({ label: d, value: d }))))
+      .catch(() => {});
+  }, []);
 
   const [roleModal, setRoleModal] = useState({ open: false, user: null });
   const [drawer,    setDrawer]    = useState({ open: false, user: null });
 
-  // ── Columns ──────────────────────────────────────────────────────────────────
+  const [selectedKeys, setSelectedKeys] = useState([]);
+  const bulkSelectedIds = useMemo(
+    () => excludeSelf(selectedKeys, currentUserId),
+    [selectedKeys, currentUserId],
+  );
 
-  const columns = [
-    {
-      title: t('columns.user'), key: 'user', fixed: 'left', width: 260,
-      render: (_, r) => {
-        const isSelf = r.id === currentUserId;
-        return (
-          <div className="adt__user-cell">
-            <UserAvatar name={r.fullName} role={r.role} size="lg" />
-            <div className="adt__user-info">
-              <div style={userInfoStyle}>
-                <span className="adt__user-name">{r.fullName}</span>
-                {isSelf && (
-                  <Tag color="default" style={youTagStyle}>
-                    {t('youLabel')}
-                  </Tag>
-                )}
-              </div>
-              <span className="adt__user-email">{r.email}</span>
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      title: t('columns.cin'), dataIndex: 'cin', key: 'cin', width: 110,
-      render: (v) => <span className="adt__mono">{maskId(v, 3)}</span>,
-    },
-    {
-      title: t('columns.department'), dataIndex: 'department', key: 'department', width: 165,
-      render: (v) => <span className="adt__muted">{v ?? t('noDepartment')}</span>,
-    },
-    {
-      title: t('columns.role'), dataIndex: 'role', key: 'role', width: 155,
-      render: (role) => <RoleBadge role={role} />,
-    },
-    {
-      title: t('columns.status'), dataIndex: 'isActive', key: 'isActive', width: 90,
-      render: (active, r) => (
-        <ConfirmAction
-          confirm={t(active ? 'confirm.deactivate' : 'confirm.activate', { name: r.fullName })}
-          onConfirm={() => run(
-            () => updateUserStatus(r.id, !active),
-            { successMsg: t('success.statusChanged'), onSuccess: refetch },
-          )}
-          okText={t('confirm.yes')}
-          cancelText={t('confirm.cancel')}
-        >
-          <Switch
-            checked={active}
-            size="small"
-            style={{ backgroundColor: active ? '#22c55e' : undefined }}
-          />
-        </ConfirmAction>
-      ),
-    },
-    {
-      title: t('columns.lastLogin'), dataIndex: 'lastLoginAt', key: 'lastLoginAt', width: 135,
-      render: (d) => d
-        ? <span className="adt__date">{formatDate(d)}</span>
-        : <span className="adt__never">{t('neverLoggedIn')}</span>,
-    },
-    {
-      title: t('columns.actions'), key: 'actions', fixed: 'right', width: 130,
-      render: (_, r) => {
-        const isSelf = r.id === currentUserId;
+  const handleBulkAction = useBulkUserActions({
+    selectedKeys,
+    currentUserId,
+    msgApi,
+    t,
+    onClear: () => setSelectedKeys([]),
+  });
 
-        // Self row — actions locked to prevent self-operation
-        if (isSelf) return (
-          <div className="adt__actions adt__actions--locked">
-            <LockOutlined className="adt__lock-icon" />
-          </div>
-        );
+  const handleRoleFilter = useCallback((val) => {
+    setQuery((q) => ({ ...q, page: 1, role: val }));
+  }, [setQuery]);
 
-        return (
-          <div className="adt__actions">
-            <ConfirmAction
-              tooltip={t('actions.viewDetails')}
-            >
-              <button
-                className="adt__icon-btn"
-                onClick={() => setDrawer({ open: true, user: r })}
-                aria-label={t('actions.viewDetails')}
-              >
-                <EyeOutlined />
-              </button>
-            </ConfirmAction>
+  const handleStatusFilter = useCallback((val) => {
+    setQuery((q) => ({ ...q, page: 1, isActive: val }));
+  }, [setQuery]);
 
-            <ConfirmAction
-              tooltip={t('actions.changeRole')}
-            >
-              <button
-                className="adt__icon-btn"
-                onClick={() => setRoleModal({ open: true, user: r })}
-                aria-label={t('actions.changeRole')}
-              >
-                <EditOutlined />
-              </button>
-            </ConfirmAction>
+  const handleDeptFilter = useCallback((depts) => {
+    setSelectedDepts(depts);
+    setQuery((q) => ({ ...q, page: 1, department: depts.length ? depts : undefined }));
+  }, [setQuery]);
 
-            <ConfirmAction
-              tooltip={t('actions.forceLogout')}
-              icon={<LogoutOutlined />}
-              confirm={t('confirm.forceLogout', { name: r.fullName })}
-              onConfirm={() => run(
-                () => forceLogoutUser(r.id),
-                { successMsg: t('success.forceLogout') },
-              )}
-              okText={t('confirm.yes')}
-              cancelText={t('confirm.cancel')}
-            />
+  const handleSortBy = useCallback((val) => {
+    setSortBy(val);
+    setQuery((q) => ({ ...q, page: 1, sortBy: val, sortOrder }));
+  }, [setQuery, sortOrder]);
 
-            <ConfirmAction
-              tooltip={t('actions.delete')}
-              icon={<DeleteOutlined />}
-              confirm={t('confirm.delete', { name: r.fullName })}
-              onConfirm={() => run(
-                () => deleteUser(r.id),
-                { successMsg: t('success.deleted'), onSuccess: refetch },
-              )}
-              danger
-              okText={t('confirm.yes')}
-              cancelText={t('confirm.cancel')}
-            />
-          </div>
-        );
-      },
-    },
-  ];
+  const toggleSortOrder = useCallback(() => {
+    const next = sortOrder === SORT_ORDER.ASC ? SORT_ORDER.DESC : SORT_ORDER.ASC;
+    setSortOrder(next);
+    setQuery((q) => ({ ...q, page: 1, sortOrder: next }));
+  }, [setQuery, sortOrder]);
 
-  // ── Render ───────────────────────────────────────────────────────────────────
+  const handleViewUser = useCallback((user) => {
+    setDrawer({ open: true, user });
+  }, []);
+
+  const handleChangeRole = useCallback((user) => {
+    setRoleModal({ open: true, user });
+  }, []);
+
+  const columns = useUsersColumns({
+    currentUserId,
+    run,
+    refreshUsers,
+    onViewUser:   handleViewUser,
+    onChangeRole: handleChangeRole,
+  });
+
+  const rowSelection = useMemo(() => ({
+    selectedRowKeys: selectedKeys,
+    onChange:        setSelectedKeys,
+    getCheckboxProps: (r) => ({ disabled: r.id === currentUserId }),
+  }), [selectedKeys, currentUserId]);
+
+  const handlePageChange = useCallback((p) => {
+    setQuery((q) => ({ ...q, page: p }));
+  }, [setQuery]);
 
   return (
     <div className="admin-dashboard">
       {ctxHolder}
 
-      <div className="admin-dashboard__toolbar">
-        <Input
-          id="user-search"
-          prefix={<SearchOutlined className="adt__search-icon" />}
-          placeholder={t('search')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          allowClear
-          className="admin-dashboard__search"
-        />
-        <div className="admin-dashboard__filters">
-          <Select
-            id="filter-role"
-            placeholder={t('filterRole')}
-            allowClear
-            style={{ width: 165 }}
-            onChange={(val) => setQuery((q) => ({ ...q, page: 1, role: val }))}
-            options={[
-              { value: ROLES.EMPLOYEE,         label: t('roles.EMPLOYEE') },
-              { value: ROLES.MANAGER,          label: t('roles.MANAGER') },
-              { value: ROLES.IT_ADMINISTRATOR, label: t('roles.IT_ADMINISTRATOR') },
-            ]}
-          />
-          <Select
-            id="filter-status"
-            placeholder={t('filterStatus')}
-            allowClear
-            style={{ width: 145 }}
-            onChange={(val) => setQuery((q) => ({ ...q, page: 1, isActive: val }))}
-            options={[
-              { value: 'true',  label: t('statusActive') },
-              { value: 'false', label: t('statusInactive') },
-            ]}
-          />
-        </div>
-      </div>
+      <UsersToolbar
+        search={search}
+        onSearchChange={setSearch}
+        roleFilterOptions={roleFilterOptions}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        selectedDepts={selectedDepts}
+        deptOptions={deptOptions}
+        onRoleFilter={handleRoleFilter}
+        onStatusFilter={handleStatusFilter}
+        onDeptFilter={handleDeptFilter}
+        onSortBy={handleSortBy}
+        onToggleSortOrder={toggleSortOrder}
+      />
 
-      <div className="admin-dashboard__table-wrap">
-        <Table
-          id="users-table"
-          rowKey="id"
-          columns={columns}
-          dataSource={users}
-          loading={loading}
-          scroll={{ x: 1100 }}
-          rowClassName={(r) => r.id === currentUserId ? 'adt__row--self' : ''}
-          pagination={{
-            current: meta.page, pageSize: meta.limit, total: meta.total,
-            showSizeChanger: false,
-            onChange: (p) => setQuery((q) => ({ ...q, page: p })),
-          }}
-        />
-      </div>
+      <BulkActionBar
+        count={bulkSelectedIds.length}
+        selectedIds={bulkSelectedIds}
+        onClear={() => setSelectedKeys([])}
+        onBulkAction={handleBulkAction}
+      />
+
+      <UsersTable
+        users={users}
+        columns={columns}
+        loading={loading}
+        currentUserId={currentUserId}
+        rowSelection={rowSelection}
+        meta={meta}
+        onPageChange={handlePageChange}
+      />
 
       <RoleChangeModal
         open={roleModal.open}
         user={roleModal.user}
         onClose={() => setRoleModal({ open: false, user: null })}
-        onSuccess={() => { setRoleModal({ open: false, user: null }); refetch(); }}
+        onSuccess={() => { setRoleModal({ open: false, user: null }); refreshUsers(); }}
       />
 
       <UserDetailDrawer
@@ -260,9 +183,8 @@ export default function UsersPage() {
         user={drawer.user}
         onClose={() => setDrawer({ open: false, user: null })}
         onManagerSaved={(updatedUser) => {
-          // Update the stale drawer user so ManagerTab reflects the new state
           if (updatedUser) setDrawer((d) => ({ ...d, user: updatedUser }));
-          refetch();
+          refreshUsers();
         }}
       />
     </div>

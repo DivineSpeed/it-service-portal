@@ -32,7 +32,7 @@ export default function SessionGuard({ children }) {
     }
 
     api.get('/auth/me')
-      .then(({ data }) => updateUser(data.data))  // refresh profile from server
+      .then(({ data }) => updateUser(data.data.user))
       .catch(() => logout())                       // expired/revoked → clear state
       .finally(() => setChecking(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps — mount-only

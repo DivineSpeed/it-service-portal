@@ -7,9 +7,7 @@
  *   - We perform exactly ONE successful login and reuse the cookie + response
  *     for all subsequent tests. This avoids hitting the rate limit (10/15min)
  *     during the test run itself.
- *   - Logout does NOT invalidate the JWT server-side (stateless JWT design).
- *     The cookie is cleared client-side (browser deletes it). This is correct
- *     behaviour; a token blacklist would be needed for server-side revocation.
+ *   - Logout increments sessionVersion in the DB — old cookies are rejected on the next request.
  */
 
 const BASE = 'http://localhost:3000';
@@ -190,7 +188,7 @@ await test('GET /me with valid cookie → 200', async () => {
 
 await test('GET /me response has full user profile', async () => {
   const { json } = await req('GET', '/api/v1/auth/me', { cookie: sessionCookie });
-  const d = json?.data;
+  const d = json?.data?.user;
   return {
     pass: !!d?.id && !!d?.role && !!d?.fullName,
     detail: JSON.stringify(d),
@@ -210,10 +208,12 @@ await test('POST /logout → 200 + sends expired Set-Cookie to clear browser coo
 await test('GET /me after logout → 401 (sessionVersion incremented — true server-side invalidation)', async () => {
   // After logout, sessionVersion was incremented in the DB.
   // The old cookie still has the JWT with the old sv — middleware rejects it.
-  const { status } = await req('GET', '/api/v1/auth/me', { cookie: sessionCookie });
+  const { status, json } = await req('GET', '/api/v1/auth/me', { cookie: sessionCookie });
   return {
-    pass: status === 401,
-    detail: status !== 401 ? `Got ${status} — sessionVersion check may not be working` : '',
+    pass: status === 401 && json?.error?.code === 'SESSION_EXPIRED',
+    detail: status !== 401
+      ? `Got ${status} — sessionVersion check may not be working`
+      : `error.code=${json?.error?.code ?? 'missing'}`,
   };
 });
 

@@ -15,6 +15,7 @@
 
 import prisma from '../lib/prisma.js';
 import { toPrismaPage } from '../lib/pagination.js';
+import { USER_SORT_FIELDS } from '../lib/constants.js';
 
 // ─── Select Shapes ────────────────────────────────────────────────────────────
 
@@ -47,6 +48,17 @@ export const userProfileSelect = {
   sessionVersion: true,   // needed for force-logout checks
 };
 
+/**
+ * Minimal select for JWT session validation in auth middleware.
+ */
+export const userSessionSelect = {
+  id:             true,
+  role:           true,
+  isActive:       true,
+  deletedAt:      true,
+  sessionVersion: true,
+};
+
 // ─── Query Helpers ────────────────────────────────────────────────────────────
 
 export const UserModel = {
@@ -59,6 +71,16 @@ export const UserModel = {
     prisma.user.findUnique({
       where:  { id },
       select: userProfileSelect,
+    }),
+
+  /**
+   * Load only the fields needed to validate an active JWT session.
+   * @param {string} id
+   */
+  findForSession: (id) =>
+    prisma.user.findUnique({
+      where:  { id },
+      select: userSessionSelect,
     }),
 
   /**
@@ -103,24 +125,24 @@ export const UserModel = {
   // ─── Management queries (Sprint 1, Module 3) ────────────────────────────────
 
   /**
-   * Paginated user list with optional search + filters.
-   * @param {{ search?: string, role?: string, isActive?: boolean, page: number, limit: number }} filters
+   * Paginated user list with optional search + filters + sort.
+   * @param {{ search?, role?, isActive?, department?, sortBy?, sortOrder?, page, limit }} filters
    */
-  findMany: ({ search, role, isActive, page, limit }) =>
+  findMany: ({ search, role, isActive, department, sortBy = 'fullName', sortOrder = 'asc', page, limit }) =>
     prisma.user.findMany({
-      where:   buildUserWhere({ search, role, isActive }),
+      where:   buildUserWhere({ search, role, isActive, department }),
       select:  userProfileSelect,
-      orderBy: { fullName: 'asc' },
+      orderBy: buildOrderBy(sortBy, sortOrder),
       ...toPrismaPage({ page, limit }),
     }),
 
   /**
    * Total count matching the same filters — used for pagination metadata.
-   * @param {{ search?: string, role?: string, isActive?: boolean }} filters
+   * @param {{ search?, role?, isActive?, department? }} filters
    */
-  count: ({ search, role, isActive }) =>
+  count: ({ search, role, isActive, department }) =>
     prisma.user.count({
-      where: buildUserWhere({ search, role, isActive }),
+      where: buildUserWhere({ search, role, isActive, department }),
     }),
 
   /**
@@ -195,15 +217,24 @@ export const UserModel = {
     }),
 };
 
+// ─── Shared filters ───────────────────────────────────────────────────────────
+
+/**
+ * Base Prisma filter for non-deleted users.
+ * Shared by list queries, department lookups, and stats aggregation.
+ * @param {object} [extra] — additional where conditions
+ */
+export function nonDeletedUserWhere(extra = {}) {
+  return { deletedAt: null, ...extra };
+}
+
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
 /**
  * Builds the Prisma `where` clause shared by findMany and count.
- * Kept private — callers use UserModel methods, not raw where objects.
  */
-function buildUserWhere({ search, role, isActive }) {
-  return {
-    deletedAt: null,
+function buildUserWhere({ search, role, isActive, department }) {
+  return nonDeletedUserWhere({
     ...(search ? {
       OR: [
         { fullName:   { contains: search, mode: 'insensitive' } },
@@ -212,8 +243,32 @@ function buildUserWhere({ search, role, isActive }) {
         { department: { contains: search, mode: 'insensitive' } },
       ],
     } : {}),
-    ...(role     !== undefined ? { role }     : {}),
-    ...(isActive !== undefined ? { isActive } : {}),
-  };
+    ...(role       !== undefined ? { role }     : {}),
+    ...(isActive   !== undefined ? { isActive } : {}),
+    ...(department !== undefined ? {
+      department: Array.isArray(department)
+        ? { in: department }
+        : department,
+    } : {}),
+  });
 }
 
+/**
+ * Maps a sortBy key + direction to a Prisma orderBy clause.
+ * sortBy is validated upstream (ListUsersQuerySchema / USER_SORT_FIELDS).
+ * Nullable fields (lastLoginAt, department) sort nulls last.
+ */
+function buildOrderBy(sortBy, sortOrder) {
+  const field = USER_SORT_FIELDS.includes(sortBy) ? sortBy : 'fullName';
+  const dir   = sortOrder === 'desc' ? 'desc' : 'asc';
+
+  switch (field) {
+    case 'lastLoginAt':
+      return { lastLoginAt: { sort: dir, nulls: 'last' } };
+    case 'department':
+      // Secondary sort by name so users within a dept are alphabetical
+      return [{ department: { sort: dir, nulls: 'last' } }, { fullName: 'asc' }];
+    default:
+      return { [field]: dir };
+  }
+}

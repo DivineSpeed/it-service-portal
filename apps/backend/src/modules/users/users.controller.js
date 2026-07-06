@@ -119,3 +119,14 @@ export async function updateManager(req, res, next) {
     next(err);
   }
 }
+
+// ─── GET /users/departments ───────────────────────────────────────────────────
+
+export async function getDepartments(req, res, next) {
+  try {
+    const departments = await usersService.getDistinctDepartments();
+    sendSuccess(res, { departments });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -29,7 +29,7 @@ export async function login({ cin, password }) {
  */
 export async function getMe() {
   const { data: body } = await api.get('/auth/me');
-  return body.data;
+  return body.data.user;
 }
 
 /**

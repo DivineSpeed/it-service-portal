@@ -19,14 +19,14 @@
 
 /* MANAGER — brand navy tint */
 .role-badge--manager {
-  background: rgba(1, 76, 115, 0.08);
+  background: var(--color-brand-navy-alpha-08);
   color: var(--color-brand-navy);
-  border: 1px solid rgba(1, 76, 115, 0.20);
+  border: 1px solid var(--color-brand-navy-alpha-20);
 }
 
 /* IT_ADMINISTRATOR — amber/gold */
 .role-badge--admin {
-  background: rgba(245, 158, 11, 0.10);
-  color: #92400e;
-  border: 1px solid rgba(245, 158, 11, 0.30);
+  background: var(--color-warning-alpha-10);
+  color: var(--color-warning-dark);
+  border: 1px solid var(--color-warning-alpha-30);
 }

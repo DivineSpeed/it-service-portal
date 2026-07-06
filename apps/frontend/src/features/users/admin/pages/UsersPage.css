@@ -1,76 +1,82 @@
 /* ─── Page shell ──────────────────────────────────────────────────────────── */
 
 .admin-dashboard {
-  display: flex;
+  display:        flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 28px 32px;
-  min-height: 100%;
+  gap:            16px;
+  padding:        24px 28px;
+  min-height:     100%;
 }
 
 /* ─── Toolbar ─────────────────────────────────────────────────────────────── */
 
 .admin-dashboard__toolbar {
-  display: flex;
-  align-items: center;
+  display:         flex;
+  align-items:     center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap:             12px;
+  flex-wrap:       wrap;
 }
 
 .admin-dashboard__search {
-  max-width: 340px;
-  flex: 1 1 200px;
+  max-width: 320px;
+  flex:      1 1 180px;
 }
 
-.adt__search-icon {
-  color: var(--color-text-placeholder);
-}
+.adt__search-icon { color: var(--color-text-placeholder); }
 
 .admin-dashboard__filters {
-  display: flex;
+  display:     flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap:         8px;
+  flex-wrap:   wrap;
+}
+
+.adt__sort-order-btn {
+  width:  36px !important;
+  padding: 0 !important;
 }
 
 /* ─── Table wrapper ───────────────────────────────────────────────────────── */
 
 .admin-dashboard__table-wrap {
-  background: #fff;
+  background:    var(--color-surface-card);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  box-shadow:    var(--shadow-sm);
+  border:        1px solid var(--color-border-subtle);
+  overflow:      hidden;
 }
 
 /* ─── User cell ───────────────────────────────────────────────────────────── */
 
 .adt__user-cell {
-  display: flex;
+  display:     flex;
   align-items: center;
-  gap: 10px;
+  gap:         12px;
+  padding:     2px 0;
 }
 
 .adt__user-info {
-  display: flex;
+  display:        flex;
   flex-direction: column;
-  min-width: 0;
+  min-width:      0;
+  gap:            2px;
 }
 
 .adt__user-name {
   font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
+  font-size:   var(--font-size-sm);
+  color:       var(--color-text-primary);
   white-space: nowrap;
-  overflow: hidden;
+  overflow:    hidden;
   text-overflow: ellipsis;
 }
 
 .adt__user-email {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  font-size:  var(--font-size-xs);
+  color:      var(--color-text-secondary);
   white-space: nowrap;
-  overflow: hidden;
+  overflow:    hidden;
   text-overflow: ellipsis;
 }
 
@@ -78,71 +84,81 @@
 
 .adt__mono {
   font-family: 'Courier New', monospace;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
+  font-size:   var(--font-size-sm);
+  color:       var(--color-text-primary);
   letter-spacing: 0.3px;
 }
 
 .adt__muted {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color:     var(--color-text-secondary);
 }
 
 .adt__date {
   font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
+  color:     var(--color-text-primary);
 }
 
 .adt__never {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-placeholder);
+  font-size:  var(--font-size-sm);
+  color:      var(--color-text-placeholder);
   font-style: italic;
 }
 
 /* ─── Actions column ──────────────────────────────────────────────────────── */
 
 .adt__actions {
-  display: flex;
+  display:     flex;
   align-items: center;
-  gap: 2px;
+  gap:         2px;
 }
 
-/* Plain icon button — same visual as Ant Design text button */
 .adt__icon-btn {
-  display: inline-flex;
-  align-items: center;
+  display:         inline-flex;
+  align-items:     center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.15s, color 0.15s;
+  width:           28px;
+  height:          28px;
+  border:          none;
+  background:      transparent;
+  border-radius:   var(--radius-md);
+  color:           var(--color-text-secondary);
+  cursor:          pointer;
+  font-size:       14px;
+  transition:      background 0.15s, color 0.15s;
 }
 
 .adt__icon-btn:hover {
-  background: var(--color-surface-sunken);
-  color: var(--color-text-primary);
+  background: var(--color-brand-navy-alpha-07);
+  color:      var(--color-brand-navy);
 }
 
-/* ─── Self row (current admin's own account) ──────────────────────────────── */
+/* ─── Table row styles ────────────────────────────────────────────────────── */
 
-.admin-dashboard__table-wrap .ant-table-row.adt__row--self>td {
-  background: #f8f8f8;
+/* Table body rows — slightly taller for breathing room */
+.admin-dashboard__table-wrap .ant-table-tbody > tr > td {
+  padding-top:    10px !important;
+  padding-bottom: 10px !important;
 }
 
-.admin-dashboard__table-wrap .ant-table-row.adt__row--self:hover>td {
-  background: #f2f2f2 !important;
+/* Self row (current admin) */
+.admin-dashboard__table-wrap .ant-table-row.adt__row--self > td {
+  background: var(--color-brand-navy-alpha-03) !important;
+}
+.admin-dashboard__table-wrap .ant-table-row.adt__row--self:hover > td {
+  background: var(--color-brand-navy-alpha-06) !important;
 }
 
-.adt__actions--locked {
-  justify-content: left;
+/* Row hover accent */
+.admin-dashboard__table-wrap .ant-table-tbody > tr:hover > td {
+  background: var(--color-brand-navy-alpha-025) !important;
 }
+
+/* ─── Locked / self row actions ───────────────────────────────────────────── */
+
+.adt__actions--locked { justify-content: flex-start; }
 
 .adt__lock-icon {
-  color: var(--color-text-placeholder);
+  color:     var(--color-text-placeholder);
   font-size: 13px;
 }

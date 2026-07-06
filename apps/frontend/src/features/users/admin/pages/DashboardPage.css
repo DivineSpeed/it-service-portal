@@ -1,17 +1,26 @@
-.admin-dash-home {
-  padding: 32px;
-  display: flex;
+/* ─── Dashboard page layout ───────────────────────────────────────────────── */
+
+.dash {
+  padding:        32px;
+  display:        flex;
   flex-direction: column;
-  gap: 24px;
+  gap:            24px;
+  max-width:      1400px;
 }
 
-.admin-dash-home__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+/* ─── Stat cards row ──────────────────────────────────────────────────────── */
+
+.dash__cards {
+  display:               grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap:                   16px;
 }
 
-.admin-dash-home__card {
+@media (max-width: 900px) {
+  .dash__cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+.dash__stat-card {
   background:    var(--color-surface-card);
   border:        1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
@@ -20,35 +29,105 @@
   display:       flex;
   align-items:   center;
   gap:           16px;
+  transition:    box-shadow var(--transition-fast);
 }
 
-.admin-dash-home__card-icon {
+.dash__stat-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.dash__stat-icon {
   font-size:   28px;
   flex-shrink: 0;
   line-height: 1;
 }
 
-.admin-dash-home__card-body {
+.dash__stat-body {
   display:        flex;
   flex-direction: column;
-  gap:            2px;
+  gap:            4px;
 }
 
-.admin-dash-home__card-value {
-  font-size:   var(--font-size-xl);
+.dash__stat-value {
+  font-size:   var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color:       var(--color-text-primary);
   line-height: 1;
 }
 
-.admin-dash-home__card-label {
-  font-size:  var(--font-size-sm);
-  color:      var(--color-text-secondary);
-  margin-top: 4px;
+.dash__stat-value--loading {
+  color: var(--color-text-muted);
 }
 
-.admin-dash-home__hint {
-  font-size:  var(--font-size-sm);
-  color:      var(--color-text-muted);
-  font-style: italic;
+.dash__stat-label {
+  font-size: var(--font-size-sm);
+  color:     var(--color-text-secondary);
+}
+
+/* ─── Charts row ──────────────────────────────────────────────────────────── */
+
+.dash__charts {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   16px;
+}
+
+@media (max-width: 900px) {
+  .dash__charts { grid-template-columns: 1fr; }
+}
+
+.dash__chart-card {
+  background:    var(--color-surface-card);
+  border:        1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow:    var(--shadow-sm);
+  padding:       24px;
+  display:       flex;
+  flex-direction: column;
+  gap:           16px;
+}
+
+.dash__chart-title {
+  font-size:   var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color:       var(--color-text-primary);
+  margin:      0;
+}
+
+.dash__chart-loader {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  height:          260px;
+}
+
+/* ─── Custom tooltip ──────────────────────────────────────────────────────── */
+
+.dash__tooltip {
+  background:    var(--color-surface-card);
+  border:        1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow:    var(--shadow-md);
+  padding:       10px 14px;
+}
+
+.dash__tooltip-label {
+  font-size:   var(--font-size-sm);
+  color:       var(--color-text-secondary);
+  margin:      0 0 4px;
+}
+
+.dash__tooltip-value {
+  font-size:   var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color:       var(--color-text-primary);
+  margin:      0;
+}
+
+/* ─── Error state ─────────────────────────────────────────────────────────── */
+
+.dash__error {
+  font-size: var(--font-size-sm);
+  color:     var(--color-error);
+  margin:    0;
 }

@@ -1,7 +1,4 @@
 {
-  "pageTitle": "User Management",
-  "totalUsers_one": "{{count}} user",
-  "totalUsers_other": "{{count}} users",
   "search": "Search by name, email or CIN…",
   "filterRole": "All Roles",
   "filterStatus": "All Statuses",
@@ -31,7 +28,7 @@
     "viewDetails": "View Details"
   },
   "confirm": {
-    "activate":   "Activate {{name}}? They will regain access to the portal.",
+    "activate": "Activate {{name}}? They will regain access to the portal.",
     "deactivate": "Deactivate {{name}}? They will be logged out and lose access.",
     "forceLogout": "Force logout {{name}}? Their active session will be immediately invalidated.",
     "delete": "Delete {{name}}? They will be removed from the portal. This cannot be undone.",
@@ -51,7 +48,6 @@
     "tabActivity": "Activity Log",
     "tabManager": "Manager",
     "noActivity": "No activity recorded yet.",
-    "noManager": "No manager assigned",
     "currentManager": "Current manager",
     "assignManager": "Assign manager",
     "selectManager": "Select a manager…",
@@ -59,8 +55,21 @@
     "changeManager": "Change manager",
     "confirmRemove": "Remove this manager assignment?",
     "saveManager": "Save",
-    "cancelEdit": "Cancel",
-    "loadingAudit": "Loading activity…"
+    "cancelEdit": "Cancel"
+  },
+  "audit": {
+    "actions": {
+      "LOGIN": "Login",
+      "LOGOUT": "Logout",
+      "ROLE_CHANGED": "Role changed",
+      "USER_ACTIVATED": "Activated",
+      "USER_DEACTIVATED": "Deactivated",
+      "USER_DELETED": "Deleted",
+      "USER_RESTORED": "Restored",
+      "FORCE_LOGOUT": "Force logout",
+      "MANAGER_ASSIGNED": "Manager assigned",
+      "MANAGER_REMOVED": "Manager removed"
+    }
   },
   "success": {
     "roleChanged": "Role updated successfully",
@@ -72,5 +81,54 @@
   "error": {
     "loadFailed": "Failed to load users. Please try again.",
     "updateFailed": "Failed to update user."
+  },
+  "stats": {
+    "total": "Total Users",
+    "active": "Active",
+    "inactive": "Inactive",
+    "addedThisWeek": "Added This Week",
+    "byDepartment": "Users by Department",
+    "byRole": "Users by Role",
+    "noDeptData": "No department data available",
+    "noData": "No data available",
+    "usersLabel": "users"
+  },
+  "bulkSelected_one": "{{count}} user selected",
+  "bulkSelected_other": "{{count}} users selected",
+  "sort": {
+    "fullName": "Name",
+    "department": "Department",
+    "role": "Role",
+    "isActive": "Status",
+    "lastLoginAt": "Last Login",
+    "createdAt": "Date Joined",
+    "asc": "Ascending",
+    "desc": "Descending"
+  },
+  "filter": {
+    "departments": "All Departments"
+  },
+  "bulk": {
+    "ariaToolbar": "Bulk user actions",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "changeRole": "Change Role",
+    "selectRole": "Select role…",
+    "apply": "Apply",
+    "logout": "Force Logout",
+    "delete": "Delete",
+    "clearSelection": "Clear selection",
+    "confirmActivate": "Activate {{count}} selected user(s)?",
+    "confirmDeactivate": "Deactivate {{count}} selected user(s)?",
+    "confirmLogout": "Force logout {{count}} selected user(s)?",
+    "confirmDelete": "Permanently delete {{count}} selected user(s)? This cannot be undone.",
+    "assignManager": "Assign Manager",
+    "assignManagerTitle": "Assign manager to {{count}} user(s)",
+    "selectManager": "Select a manager…",
+    "confirmAssignManager": "{{manager}} will be assigned as manager for {{count}} user(s).",
+    "noEligibleUsers": "No eligible users in the current selection (the selected manager is included in the selection).",
+    "managerSuccess": "Manager assigned to {{count}} user(s) successfully",
+    "success": "{{count}} user(s) updated successfully",
+    "partialSuccess": "{{succeeded}} updated, {{failed}} failed"
   }
 }

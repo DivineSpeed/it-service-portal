@@ -5,13 +5,22 @@ import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { UserModel } from '../../models/user.model.js';
 import { ROLES } from '../../lib/roles.js';
+import { cacheDel } from '../../lib/cache.js';
+import { writeAuditLog } from '../../lib/audit.js';
+import {
+  LDAP_GROUPS,
+  AUDIT_ACTIONS,
+  ENTITY_TYPES,
+  CACHE_KEYS,
+  JWT_DEFAULT_EXPIRES_IN,
+} from '../../lib/constants.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 // Map LDAP group CN → Prisma Role enum
 function resolveRole(groups) {
-  if (groups.includes('ITAdmins')) return ROLES.IT_ADMINISTRATOR;
-  if (groups.includes('Managers')) return ROLES.MANAGER;
+  if (groups.includes(LDAP_GROUPS.IT_ADMINS)) return ROLES.IT_ADMINISTRATOR;
+  if (groups.includes(LDAP_GROUPS.MANAGERS))  return ROLES.MANAGER;
   return ROLES.EMPLOYEE;
 }
 
@@ -54,15 +63,16 @@ export async function login(cin, password) {
 
   // 6. Audit log — needs full user id, so we re-fetch from DB after upsert
   //    (upsertFromLdap returns only public fields; id is included in userPublicSelect)
-  await prisma.auditLog.create({
-    data: {
-      action:     'LOGIN',
-      entityType: 'User',
-      entityId:   user.id,
-      details:    `${user.fullName} logged in`,
-      userId:     user.id,
-    },
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.LOGIN,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   user.id,
+    details:    `${user.fullName} logged in`,
+    userId:     user.id,
   });
+
+  // Invalidate department cache — LDAP upsert may have changed department
+  await cacheDel(CACHE_KEYS.USER_DEPARTMENTS);
 
   // 6. Check account status and get sessionVersion — one query does both.
   //    isActive: admin-controlled flag.  deletedAt: soft-delete guard.
@@ -81,7 +91,7 @@ export async function login(cin, password) {
   const token = jwt.sign(
     { sub: user.id, role: user.role, sv: account.sessionVersion },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
+    { expiresIn: process.env.JWT_EXPIRES_IN || JWT_DEFAULT_EXPIRES_IN }
   );
 
   return { token, user };
@@ -89,5 +99,17 @@ export async function login(cin, password) {
 
 // ─── getMe ────────────────────────────────────────────────────────────────────
 export async function getMe(userId) {
-  return UserModel.findById(userId);
+  const user = await UserModel.findById(userId);
+  if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
+  return user;
+}
+
+// ─── logout ───────────────────────────────────────────────────────────────────
+
+/**
+ * Invalidates all active sessions for the user by incrementing sessionVersion.
+ * @param {string} userId
+ */
+export async function logout(userId) {
+  return UserModel.incrementSessionVersion(userId);
 }

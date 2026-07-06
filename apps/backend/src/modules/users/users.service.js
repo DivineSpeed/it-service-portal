@@ -2,187 +2,142 @@
  * Users Service — business logic for user management.
  *
  * All DB access goes through UserModel (never raw prisma calls here).
- * All audit entries are written here alongside the mutation.
+ * All audit entries are written via writeAuditLog().
  */
 
 import prisma from '../../lib/prisma.js';
-import { UserModel } from '../../models/user.model.js';
+import { UserModel, nonDeletedUserWhere } from '../../models/user.model.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { toPrismaPage } from '../../lib/pagination.js';
 import { ROLES } from '../../lib/roles.js';
+import { cacheGet, cacheSet, cacheDel, TTL } from '../../lib/cache.js';
+import { writeAuditLog } from '../../lib/audit.js';
+import { CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
 
-// ─── listUsers ────────────────────────────────────────────────────────────────
+// ─── Cache invalidation helper ────────────────────────────────────────────────
 
-/**
- * Returns a paginated list of users matching the given filters.
- *
- * @param {{ search?, role?, isActive?, page, limit }} filters
- * @returns {{ users, total, page, limit, totalPages }}
- */
-export async function listUsers(filters) {
-  const { page, limit } = filters;
-
-  const [users, total] = await Promise.all([
-    UserModel.findMany(filters),
-    UserModel.count(filters),
-  ]);
-
-  return { users, total, page, limit };
+async function invalidateUserCaches() {
+  await cacheDel(CACHE_KEYS.ADMIN_STATS, CACHE_KEYS.USER_DEPARTMENTS);
 }
 
-// ─── getUserById ──────────────────────────────────────────────────────────────
+// ─── Private helpers ──────────────────────────────────────────────────────────
 
-/**
- * Returns a single user profile or throws 404.
- * @param {string} id
- */
-export async function getUserById(id) {
+async function requireUser(id) {
   const user = await UserModel.findById(id);
   if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
   return user;
 }
 
+// ─── listUsers ────────────────────────────────────────────────────────────────
+
+export async function listUsers(filters) {
+  const { page, limit } = filters;
+  const [users, total] = await Promise.all([
+    UserModel.findMany(filters),
+    UserModel.count(filters),
+  ]);
+  return { users, total, page, limit };
+}
+
+// ─── getUserById ──────────────────────────────────────────────────────────────
+
+export async function getUserById(id) {
+  return requireUser(id);
+}
+
 // ─── changeUserRole ───────────────────────────────────────────────────────────
 
-/**
- * Changes a user's role and writes an AuditLog entry.
- *
- * @param {string} adminId   - ID of the IT admin performing the change
- * @param {string} targetId  - ID of the user being modified
- * @param {string} newRole   - New role value (from ROLES constants)
- */
 export async function changeUserRole(adminId, targetId, newRole) {
-  const target = await UserModel.findById(targetId);
-  if (!target) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-
+  const target = await requireUser(targetId);
   const updated = await UserModel.updateRole(targetId, newRole);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     'ROLE_CHANGED',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    `Role changed from ${target.role} to ${newRole}`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.ROLE_CHANGED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    `Role changed from ${target.role} to ${newRole}`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return updated;
 }
 
 // ─── changeUserStatus ─────────────────────────────────────────────────────────
 
-/**
- * Activates or deactivates a user account and writes an AuditLog entry.
- * An admin cannot deactivate their own account.
- *
- * @param {string}  adminId    - ID of the IT admin performing the change
- * @param {string}  targetId   - ID of the user being modified
- * @param {boolean} isActive   - New status
- */
 export async function changeUserStatus(adminId, targetId, isActive) {
   if (adminId === targetId && !isActive) {
     throw createError(400, 'You cannot deactivate your own account', ERROR_CODES.SELF_DEACTIVATION_FORBIDDEN);
   }
 
-  const target = await UserModel.findById(targetId);
-  if (!target) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-
+  const target = await requireUser(targetId);
   const updated = await UserModel.updateStatus(targetId, isActive);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     isActive ? 'USER_ACTIVATED' : 'USER_DEACTIVATED',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    `${target.fullName} was ${isActive ? 'activated' : 'deactivated'}`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     isActive ? AUDIT_ACTIONS.USER_ACTIVATED : AUDIT_ACTIONS.USER_DEACTIVATED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    `${target.fullName} was ${isActive ? 'activated' : 'deactivated'}`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return updated;
 }
 
 // ─── deleteUser ───────────────────────────────────────────────────────────────
 
-/**
- * Soft-deletes a user from the portal database.
- * The user record remains (audit logs stay intact); the account is permanently
- * blocked at login. Cannot delete yourself.
- *
- * @param {string} adminId   - ID of the IT admin performing the deletion
- * @param {string} targetId  - ID of the user to delete
- */
 export async function deleteUser(adminId, targetId) {
   if (adminId === targetId) {
     throw createError(400, 'You cannot delete your own account', ERROR_CODES.SELF_DELETION_FORBIDDEN);
   }
 
-  const target = await UserModel.findById(targetId);
-  if (!target)             throw createError(404, 'User not found',        ERROR_CODES.USER_NOT_FOUND);
-  if (target.deletedAt)    throw createError(409, 'User is already deleted', ERROR_CODES.USER_ALREADY_DELETED);
+  const target = await requireUser(targetId);
+  if (target.deletedAt) {
+    throw createError(409, 'User is already deleted', ERROR_CODES.USER_ALREADY_DELETED);
+  }
 
   const deleted = await UserModel.softDelete(targetId);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     'USER_DELETED',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    `${target.fullName} was soft-deleted from the portal`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.USER_DELETED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    `${target.fullName} was soft-deleted from the portal`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return deleted;
 }
 
 // ─── forceLogoutUser ──────────────────────────────────────────────────────────
 
-/**
- * Immediately invalidates all active sessions for a user by incrementing
- * their sessionVersion. Any JWT issued before this moment is rejected on
- * next request.
- *
- * @param {string} adminId   - ID of the IT admin performing the action
- * @param {string} targetId  - ID of the user to force-logout
- */
 export async function forceLogoutUser(adminId, targetId) {
   if (adminId === targetId) {
     throw createError(400, 'Use the normal logout endpoint to log yourself out', ERROR_CODES.SELF_LOGOUT_FORBIDDEN);
   }
 
-  const target = await UserModel.findById(targetId);
-  if (!target) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-
+  const target = await requireUser(targetId);
   await UserModel.incrementSessionVersion(targetId);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     'FORCE_LOGOUT',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    `${target.fullName} was force-logged out`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.FORCE_LOGOUT,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    `${target.fullName} was force-logged out`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return { message: `${target.fullName} has been logged out of all active sessions` };
 }
 
 // ─── getUserAuditLog ──────────────────────────────────────────────────────────
 
-/**
- * Returns a paginated audit log for a specific user.
- * Ordered most-recent-first.
- *
- * @param {string} userId    - ID of the user whose log to fetch
- * @param {{ page: number, limit: number }} pagination
- */
 export async function getUserAuditLog(userId, { page, limit }) {
-  const target = await UserModel.findById(userId);
-  if (!target) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
+  await requireUser(userId);
 
   const [logs, total] = await Promise.all([
     prisma.auditLog.findMany({
@@ -198,18 +153,8 @@ export async function getUserAuditLog(userId, { page, limit }) {
 
 // ─── reassignManager ─────────────────────────────────────────────────────────
 
-/**
- * Assigns or removes the manager relationship for a user.
- * If managerId is provided, validates that the target manager exists and
- * has the MANAGER role.
- *
- * @param {string}      adminId    - ID of the IT admin performing the change
- * @param {string}      targetId   - ID of the user being updated
- * @param {string|null} managerId  - UUID of the new manager, or null to remove
- */
 export async function reassignManager(adminId, targetId, managerId) {
-  const target = await UserModel.findById(targetId);
-  if (!target) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
+  const target = await requireUser(targetId);
 
   if (managerId !== null) {
     const manager = await UserModel.findById(managerId);
@@ -221,45 +166,56 @@ export async function reassignManager(adminId, targetId, managerId) {
 
   const updated = await UserModel.updateManager(targetId, managerId);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     managerId ? 'MANAGER_ASSIGNED' : 'MANAGER_REMOVED',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    managerId
-        ? `Manager assigned for ${target.fullName}`
-        : `Manager removed for ${target.fullName}`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     managerId ? AUDIT_ACTIONS.MANAGER_ASSIGNED : AUDIT_ACTIONS.MANAGER_REMOVED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    managerId
+      ? `Manager assigned for ${target.fullName}`
+      : `Manager removed for ${target.fullName}`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return updated;
 }
 
 // ─── restoreUser ──────────────────────────────────────────────────────────────
 
-/**
- * Restores a soft-deleted user (sets deletedAt to null).
- * @param {string} adminId
- * @param {string} targetId
- */
 export async function restoreUser(adminId, targetId) {
-  // B1 fix: use UserModel.findById instead of raw prisma (SoC)
-  const target = await UserModel.findById(targetId);
-  if (!target)           throw createError(404, 'User not found',     ERROR_CODES.USER_NOT_FOUND);
-  if (!target.deletedAt) throw createError(409, 'User is not deleted', ERROR_CODES.USER_NOT_DELETED);
+  const target = await requireUser(targetId);
+  if (!target.deletedAt) {
+    throw createError(409, 'User is not deleted', ERROR_CODES.USER_NOT_DELETED);
+  }
 
   const restored = await UserModel.restore(targetId);
 
-  await prisma.auditLog.create({
-    data: {
-      action:     'USER_RESTORED',
-      entityType: 'User',
-      entityId:   targetId,
-      details:    `${target.fullName} was restored`,
-      userId:     adminId,
-    },
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.USER_RESTORED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    details:    `${target.fullName} was restored`,
+    userId:     adminId,
   });
 
+  await invalidateUserCaches();
   return restored;
+}
+
+// ─── getDistinctDepartments ───────────────────────────────────────────────────
+
+export async function getDistinctDepartments() {
+  const cached = await cacheGet(CACHE_KEYS.USER_DEPARTMENTS);
+  if (cached) return cached;
+
+  const rows = await prisma.user.findMany({
+    where:    nonDeletedUserWhere({ department: { not: null } }),
+    select:   { department: true },
+    distinct: ['department'],
+    orderBy:  { department: 'asc' },
+  });
+
+  const departments = rows.map((r) => r.department);
+  await cacheSet(CACHE_KEYS.USER_DEPARTMENTS, departments, TTL.DEPARTMENTS);
+  return departments;
 }
