@@ -5,18 +5,24 @@
   display:        flex;
   flex-direction: column;
   gap:            24px;
-  max-width:      1400px;
+  max-width:      none;
+  width:          100%;
 }
 
 /* ─── Stat cards row ──────────────────────────────────────────────────────── */
 
 .dash__cards {
   display:               grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap:                   16px;
+  width:                 100%;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
+  .dash__cards { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 768px) {
   .dash__cards { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -34,6 +40,19 @@
 
 .dash__stat-card:hover {
   box-shadow: var(--shadow-md);
+}
+
+.dash__stat-card--clickable {
+  cursor: pointer;
+}
+
+.dash__stat-card--clickable:focus-visible {
+  outline:        2px solid var(--color-brand-navy);
+  outline-offset: 2px;
+}
+
+.dash__stat-card--highlight {
+  border-color: var(--color-error);
 }
 
 .dash__stat-icon {

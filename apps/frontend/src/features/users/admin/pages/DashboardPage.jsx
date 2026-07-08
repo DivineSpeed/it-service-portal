@@ -12,7 +12,9 @@ import {
   CheckCircleOutlined,
   StopOutlined,
   RiseOutlined,
+  UserDeleteOutlined,
 } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend,
@@ -34,9 +36,21 @@ const ROLE_COLORS = {
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 
-function StatCard({ icon, value, label, accent, loading }) {
+function StatCard({ icon, value, label, accent, loading, onClick, highlight }) {
+  const className = [
+    'dash__stat-card',
+    onClick ? 'dash__stat-card--clickable' : '',
+    highlight ? 'dash__stat-card--highlight' : '',
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className="dash__stat-card">
+    <div
+      className={className}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => e.key === 'Enter' && onClick() : undefined}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+    >
       <span className="dash__stat-icon" style={{ color: accent }}>{icon}</span>
       <div className="dash__stat-body">
         {loading
@@ -71,6 +85,7 @@ function renderPieLabel({ name, percent }) {
 
 export default function DashboardPage() {
   const { t } = useTranslation('users');
+  const navigate = useNavigate();
 
   const { data: stats, isLoading: loading, error } = useQuery({
     queryKey: queryKeys.stats.admin,
@@ -88,11 +103,24 @@ export default function DashboardPage() {
       }))
     : [];
 
+  const withoutManager = stats?.users?.withoutManager ?? 0;
+
   const cards = [
     { key: 'total',    icon: <TeamOutlined />,          label: t('stats.total'),         value: stats?.users?.total,         accent: 'var(--color-brand-navy)' },
     { key: 'active',   icon: <CheckCircleOutlined />,   label: t('stats.active'),        value: stats?.users?.active,        accent: 'var(--color-success)'    },
     { key: 'inactive', icon: <StopOutlined />,          label: t('stats.inactive'),      value: stats?.users?.inactive,      accent: 'var(--color-error)'      },
     { key: 'week',     icon: <RiseOutlined />,          label: t('stats.addedThisWeek'), value: stats?.users?.addedThisWeek, accent: 'var(--color-warning)'    },
+    {
+      key: 'noManager',
+      icon: <UserDeleteOutlined />,
+      label: t('stats.withoutManager'),
+      value: withoutManager,
+      accent: 'var(--color-error)',
+      highlight: withoutManager > 0,
+      onClick: withoutManager > 0
+        ? () => navigate('/admin/users?hasManager=false')
+        : undefined,
+    },
   ];
 
   return (

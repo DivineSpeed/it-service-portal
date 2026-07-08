@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "requests": "Requests",
+    "assignmentRules": "Assignment rules",
     "users": "Users",
     "knowledge": "Knowledge Base",
     "notifications": "Notifications",
@@ -10,7 +11,18 @@
     "access": "Access Management",
     "logout": "Sign Out",
     "logoutConfirm": "Sign out of your account?",
-    "logoutYes": "Sign Out"
+    "logoutYes": "Sign Out",
+    "subtitle": {
+      "dashboard": "Overview and key metrics",
+      "users": "Manage employee accounts and roles",
+      "requests": "Review, assign, and fulfill requests",
+      "assignmentRules": "Route requests by subsidiary and site",
+      "workstations": "Track and manage IT equipment",
+      "access": "Permissions and access policies",
+      "knowledge": "Internal documentation and guides",
+      "notifications": "Alerts and system messages",
+      "settings": "Portal configuration"
+    }
   },
   "sidebar": {
     "collapse": "Collapse",
@@ -56,7 +68,19 @@
     "USER_ALREADY_DELETED":       "This user has already been deleted.",
     "USER_NOT_DELETED":           "This user is not deleted and cannot be restored.",
     "MANAGER_NOT_FOUND":          "The selected manager was not found.",
-    "INVALID_MANAGER_ROLE":       "The selected user does not have the Manager role."
+    "INVALID_MANAGER_ROLE":       "The selected user does not have the Manager role.",
+    "REQUEST_NOT_FOUND":          "Request not found.",
+    "REQUEST_TYPE_NOT_FOUND":     "Request type not found.",
+    "REQUEST_CATEGORY_NOT_FOUND": "Request category not found.",
+    "REQUEST_CATEGORY_HAS_TYPES": "This category cannot be deleted because request types are assigned to it.",
+    "REQUEST_CATEGORY_SLUG_TAKEN":"A category with this slug already exists.",
+    "NO_MANAGER_ASSIGNED":        "A line manager must be assigned to your account before you can submit requests.",
+    "ROUTING_INFO_MISSING":       "Your account must have a subsidiary and site set before you can submit requests.",
+    "APPROVER_NOT_CONFIGURED":    "A required approver is not configured in the system. Please contact IT support.",
+    "INVALID_STATUS_TRANSITION":  "This action is not allowed for the current request status.",
+    "APPROVAL_REASON_REQUIRED":   "A reason is required when rejecting a request.",
+    "NOT_CURRENT_APPROVER":       "You are not the current approver for this request.",
+    "REQUEST_TYPE_HAS_REQUESTS":  "This request type cannot be deleted because existing requests reference it."
   },
   "serverError": {
     "title": "Server Error",

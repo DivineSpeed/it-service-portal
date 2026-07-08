@@ -38,6 +38,29 @@ docker compose up -d postgres openldap redis
 docker compose ps
 ```
 
+## LDAP users (dev)
+
+LDAP seed is in `infra/ldap/seed.ldif`. Notable accounts:
+
+- **Employee**: CIN `12345678` / password `Employee@123`
+- **Manager**: CIN `87654321` / password `Manager@123`
+- **IT Admin**: CIN `11223344` / password `ITAdmin@123`
+- **Dispatcher (IT)**: CIN `15000004` / password `Dispatcher@123` (job title: `IT Dispatcher`)
+
+## Re-seeding LDAP (after seed.ldif changes)
+
+LDAP seed is only auto-imported on the **first** container start (fresh volume).
+To apply changes to `seed.ldif`, reset the LDAP volume and restart:
+
+```bash
+docker compose down -v
+docker compose up -d openldap phpldapadmin
+```
+
+Then verify in phpLDAPadmin at `http://localhost:8090`.
+
+Alternative (Linux/macOS/Git-Bash): run `bash infra/ldap/init.sh` against a running LDAP container.
+
 ## RabbitMQ Management UI
 
 Available at http://localhost:15672 once the container is healthy.

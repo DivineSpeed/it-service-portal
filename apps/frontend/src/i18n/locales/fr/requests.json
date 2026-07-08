@@ -1,0 +1,197 @@
+{
+  "title": "Mes demandes",
+  "newRequest": "Nouvelle demande",
+  "noManagerBanner": "Un responsable hiérarchique doit être assigné à votre compte avant de pouvoir soumettre des demandes. Veuillez contacter le support IT.",
+  "empty": "Vous n'avez aucune demande pour le moment.",
+  "columns": {
+    "title": "Titre",
+    "type": "Type",
+    "status": "Statut",
+    "submittedAt": "Soumise le",
+    "createdAt": "Créée le",
+    "actions": "Actions"
+  },
+  "filters": {
+    "status": "Statut",
+    "allStatuses": "Tous les statuts"
+  },
+  "status": {
+    "DRAFT": "Brouillon",
+    "SUBMITTED": "Soumise",
+    "APPROVED": "Approuvée",
+    "REJECTED": "Rejetée",
+    "IN_PROGRESS": "En cours",
+    "COMPLETED": "Terminée",
+    "EXPIRED": "Expirée",
+    "UNASSIGNED": "Non assignée"
+  },
+  "actions": {
+    "view": "Voir",
+    "submit": "Soumettre",
+    "review": "Examiner",
+    "saveDraft": "Enregistrer le brouillon",
+    "submitRequest": "Soumettre la demande"
+  },
+  "new": {
+    "title": "Nouvelle demande",
+    "pickType": "Choisir un type de demande",
+    "fillForm": "Remplir le formulaire",
+    "back": "Retour aux types",
+    "draftSaved": "Brouillon enregistré.",
+    "submitted": "Demande soumise."
+  },
+  "detail": {
+    "title": "Détails de la demande",
+    "formData": "Réponses du formulaire",
+    "approvalSteps": "Étapes d'approbation",
+    "timeline": "Chronologie",
+    "overview": "Aperçu",
+    "currentStep": "Étape en cours",
+    "assignee": "Assigné à",
+    "fulfillmentHint": {
+      "pendingApproval": "Cette demande est en attente d'approbation avant le traitement.",
+      "awaitingAssignment": "Approuvée — en attente d'affectation par le dispatcher.",
+      "awaitingAssignmentRoute": "Approuvée — en attente d'affectation (route : {{routing}}).",
+      "assignedToOther": "Assignée à {{name}}. Seul l'assigné peut démarrer le traitement depuis la file.",
+      "canStart": "Vous êtes l'assigné — utilisez Démarrer dans la file quand vous êtes prêt.",
+      "inProgressOther": "En cours avec {{name}}. Seul l'assigné peut la marquer comme terminée.",
+      "canComplete": "Vous êtes l'assigné — utilisez Terminer dans la file une fois terminé.",
+      "completed": "Cette demande est terminée.",
+      "rejected": "Cette demande a été rejetée — aucun traitement requis."
+    }
+  },
+  "timeline": {
+    "submitted": "Soumise",
+    "draft": "Brouillon — pas encore soumise",
+    "statusSubmitted": "Soumise",
+    "statusPending": "En attente",
+    "statusWaiting": "En file",
+    "statusApproved": "Approuvée",
+    "statusRejected": "Rejetée",
+    "statusSkipped": "Ignorée",
+    "allApprovalsComplete": "Toutes les approbations terminées",
+    "awaitingAssignment": "En attente d'affectation dispatcher",
+    "assignedTo": "Assignée à {{name}}",
+    "processingStarted": "Traitement démarré",
+    "completed": "Demande terminée"
+  },
+  "approvals": {
+    "title": "Approbations en attente",
+    "empty": "Aucune demande en attente de votre approbation.",
+    "loadFailed": "Échec du chargement des approbations en attente.",
+    "requester": "Demandeur",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "approveTitle": "Approuver la demande",
+    "rejectTitle": "Rejeter la demande",
+    "commentOptional": "Commentaire (optionnel)",
+    "commentRequired": "Motif du rejet",
+    "approved": "Demande approuvée.",
+    "rejected": "Demande rejetée."
+  },
+  "queue": {
+    "title": "File des demandes",
+    "loadFailed": "Échec du chargement de la file des demandes.",
+    "search": "Rechercher par titre",
+    "statuses": "Statuts",
+    "category": "Catégorie",
+    "type": "Type",
+    "assign": "Assigner",
+    "reassign": "Réassigner",
+    "assignTitle": "Assigner la demande",
+    "assignTo": "Assigner à",
+    "assigned": "Affectation de la demande mise à jour.",
+    "assignee": "Assigné à",
+    "unassigned": "Non assignée",
+    "requester": "Demandeur",
+    "currentStep": "Étape en cours",
+    "age": "Ancienneté",
+    "routing": "Routage",
+    "warning": "48h+",
+    "critical": "96h+",
+    "start": "Démarrer",
+    "started": "Demande démarrée.",
+    "complete": "Terminer",
+    "completed": "Demande terminée.",
+    "confirmStart": "Démarrer le traitement de « {{title}} » ?",
+    "confirmComplete": "Marquer « {{title}} » comme terminée ?",
+    "rulesTitle": "Règles d'affectation",
+    "subsidiary": "Filiale",
+    "site": "Site",
+    "addRule": "Ajouter la règle",
+    "ruleCreated": "Règle d'affectation créée.",
+    "ruleDeleted": "Règle d'affectation supprimée.",
+    "deleteRule": "Supprimer la règle",
+    "categoryTitle": "Catégorie — Titre",
+    "submittedFrom": "Du",
+    "submittedTo": "Au",
+    "submittedTooltip": "Soumise le {{date}}",
+    "submittedRange": "Soumise",
+    "sortBy": "Tri",
+    "clearFilters": "Effacer les filtres",
+    "datePreset": {
+      "12h": "12 dernières h",
+      "24h": "24 dernières h",
+      "48h": "48 dernières h"
+    }
+  },
+  "sort": {
+    "submittedAt": "Soumise le",
+    "status": "Statut",
+    "title": "Titre",
+    "createdAt": "Créée le",
+    "asc": "Croissant",
+    "desc": "Décroissant"
+  },
+  "bulk": {
+    "ariaToolbar": "Actions groupées sur les demandes",
+    "selected": "{{count}} sélectionnée(s)",
+    "assign": "Assigner",
+    "assignTitle": "Assigner {{count}} demandes",
+    "assignHint": "{{selected}} sélectionnée(s) · {{eligible}} éligible(s)",
+    "assignSuccess": "{{count}} demandes assignées.",
+    "startSuccess": "{{count}} demandes démarrées.",
+    "completeSuccess": "{{count}} demandes terminées.",
+    "partialSuccess": "{{succeeded}} réussie(s), {{failed}} échouée(s).",
+    "confirmStart": "Démarrer {{count}} demandes sélectionnées ?",
+    "confirmComplete": "Terminer {{count}} demandes sélectionnées ?",
+    "confirmYes": "Oui",
+    "confirmCancel": "Annuler",
+    "clearSelection": "Effacer la sélection"
+  },
+  "rules": {
+    "intro": "Associez chaque filiale et site à un administrateur IT. Les demandes approuvées sont auto-affectées selon ces règles.",
+    "search": "Rechercher route ou assigné",
+    "addRule": "Ajouter une règle",
+    "saveRule": "Enregistrer",
+    "deleteRule": "Supprimer la règle",
+    "subsidiaryRequired": "La filiale est requise.",
+    "siteRequired": "Le site est requis.",
+    "assigneeRequired": "L'assigné est requis.",
+    "confirmDelete": "Supprimer la règle pour {{subsidiary}} / {{site}} ?",
+    "confirmOverwriteTitle": "Règle déjà existante",
+    "confirmOverwrite": "Une règle existe déjà pour {{subsidiary}} / {{site}}. Assigner à {{assignee}} ?",
+    "overwrite": "Remplacer",
+    "cancel": "Annuler",
+    "columns": {
+      "route": "Route",
+      "updatedAt": "Mise à jour"
+    },
+    "summary": {
+      "total": "Règles",
+      "subsidiaries": "Filiales",
+      "sites": "Sites"
+    }
+  },
+  "stepTypes": {
+    "LINE_MANAGER": "Responsable hiérarchique",
+    "GENERAL_DIRECTOR": "Direction générale",
+    "INFO_RESP_DICK": "Responsable IT — Dick",
+    "INFO_RESP_PGH": "Responsable IT — PGH"
+  },
+  "error": {
+    "loadFailed": "Échec du chargement des demandes.",
+    "loadTypeFailed": "Échec du chargement du type de demande.",
+    "submitFailed": "Échec de la soumission de la demande."
+  }
+}

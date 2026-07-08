@@ -11,8 +11,12 @@ import prisma from './prisma.js';
 /**
  * @param {{ action: string, entityType: string, entityId: string, details: string, userId: string }} entry
  */
-export async function writeAuditLog({ action, entityType, entityId, details, userId }) {
+export async function writeAuditLog({ action, entityType, entityId, details, detailsKey, detailsParams, userId }) {
+  const storedDetails = detailsKey
+    ? JSON.stringify({ k: detailsKey, p: detailsParams ?? {} })
+    : (details ?? null);
+
   return prisma.auditLog.create({
-    data: { action, entityType, entityId, details, userId },
+    data: { action, entityType, entityId, details: storedDetails, userId },
   });
 }

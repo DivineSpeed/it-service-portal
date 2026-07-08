@@ -16,6 +16,11 @@ const EmployeeDashboard = lazy(() => import('../features/users/employee/pages/Em
 const ManagerDashboard  = lazy(() => import('../features/users/manager/pages/ManagerDashboard'));
 const DashboardPage     = lazy(() => import('../features/users/admin/pages/DashboardPage'));
 const UsersPage         = lazy(() => import('../features/users/admin/pages/UsersPage'));
+const MyRequestsPage    = lazy(() => import('../features/requests/employee/pages/MyRequestsPage'));
+const NewRequestPage    = lazy(() => import('../features/requests/employee/pages/NewRequestPage'));
+const PendingApprovalsPage = lazy(() => import('../features/requests/shared/PendingApprovalsPage'));
+const RequestsQueuePage    = lazy(() => import('../features/requests/admin/pages/RequestsQueuePage'));
+const AssignmentRulesPage = lazy(() => import('../features/requests/admin/pages/AssignmentRulesPage'));
 
 function Lazy({ children }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -62,6 +67,9 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <Lazy><EmployeeDashboard /></Lazy> },
+      { path: 'requests', element: <Lazy><MyRequestsPage /></Lazy> },
+      { path: 'requests/new', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
     ],
   },
   {
@@ -76,6 +84,10 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <Lazy><ManagerDashboard /></Lazy> },
+      { path: 'requests', element: <Lazy><MyRequestsPage /></Lazy> },
+      { path: 'requests/new', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'approvals', element: <Lazy><PendingApprovalsPage /></Lazy> },
     ],
   },
   {
@@ -91,7 +103,9 @@ const router = createBrowserRouter([
       { index: true,           element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard',     element: <Lazy><DashboardPage /></Lazy> },
       { path: 'users',         element: <Lazy><UsersPage /></Lazy> },
-      { path: 'requests',      element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'approvals',     element: <Lazy><PendingApprovalsPage /></Lazy> },
+      { path: 'requests',          element: <Lazy><RequestsQueuePage /></Lazy> },
+      { path: 'assignment-rules',  element: <Lazy><AssignmentRulesPage /></Lazy> },
       { path: 'workstations',  element: <Lazy><DashboardPage /></Lazy> },
       { path: 'access',        element: <Lazy><DashboardPage /></Lazy> },
       { path: 'knowledge',     element: <Lazy><DashboardPage /></Lazy> },

@@ -1,0 +1,197 @@
+{
+  "title": "My requests",
+  "newRequest": "New request",
+  "noManagerBanner": "A line manager must be assigned to your account before you can submit requests. Please contact IT support.",
+  "empty": "You have no requests yet.",
+  "columns": {
+    "title": "Title",
+    "type": "Type",
+    "status": "Status",
+    "submittedAt": "Submitted",
+    "createdAt": "Created",
+    "actions": "Actions"
+  },
+  "filters": {
+    "status": "Status",
+    "allStatuses": "All statuses"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "EXPIRED": "Expired",
+    "UNASSIGNED": "Unassigned"
+  },
+  "actions": {
+    "view": "View",
+    "submit": "Submit",
+    "review": "Review",
+    "saveDraft": "Save draft",
+    "submitRequest": "Submit request"
+  },
+  "new": {
+    "title": "New request",
+    "pickType": "Choose a request type",
+    "fillForm": "Complete the form",
+    "back": "Back to types",
+    "draftSaved": "Draft saved.",
+    "submitted": "Request submitted."
+  },
+  "detail": {
+    "title": "Request details",
+    "formData": "Form responses",
+    "approvalSteps": "Approval steps",
+    "timeline": "Timeline",
+    "overview": "Overview",
+    "currentStep": "Current step",
+    "assignee": "Assignee",
+    "fulfillmentHint": {
+      "pendingApproval": "This request is awaiting approval before fulfillment can begin.",
+      "awaitingAssignment": "Approved — waiting for dispatcher assignment.",
+      "awaitingAssignmentRoute": "Approved — waiting for dispatcher assignment (route: {{routing}}).",
+      "assignedToOther": "Assigned to {{name}}. Only the assignee can start fulfillment from the queue.",
+      "canStart": "You are the assignee — use Start in the queue when ready.",
+      "inProgressOther": "In progress with {{name}}. Only the assignee can mark it complete.",
+      "canComplete": "You are the assignee — use Complete in the queue when done.",
+      "completed": "This request has been completed.",
+      "rejected": "This request was rejected and requires no fulfillment."
+    }
+  },
+  "timeline": {
+    "submitted": "Submitted",
+    "draft": "Draft — not yet submitted",
+    "statusSubmitted": "Submitted",
+    "statusPending": "Pending",
+    "statusWaiting": "Waiting",
+    "statusApproved": "Approved",
+    "statusRejected": "Rejected",
+    "statusSkipped": "Skipped",
+    "allApprovalsComplete": "All approvals complete",
+    "awaitingAssignment": "Awaiting dispatcher assignment",
+    "assignedTo": "Assigned to {{name}}",
+    "processingStarted": "Processing started",
+    "completed": "Request completed"
+  },
+  "approvals": {
+    "title": "Pending approvals",
+    "empty": "No requests awaiting your approval.",
+    "loadFailed": "Failed to load pending approvals.",
+    "requester": "Requester",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveTitle": "Approve request",
+    "rejectTitle": "Reject request",
+    "commentOptional": "Comment (optional)",
+    "commentRequired": "Reason for rejection",
+    "approved": "Request approved.",
+    "rejected": "Request rejected."
+  },
+  "queue": {
+    "title": "Requests queue",
+    "loadFailed": "Failed to load requests queue.",
+    "search": "Search title",
+    "statuses": "Statuses",
+    "category": "Category",
+    "type": "Type",
+    "assign": "Assign",
+    "reassign": "Reassign",
+    "assignTitle": "Assign request",
+    "assignTo": "Assign to",
+    "assigned": "Request assignment updated.",
+    "assignee": "Assignee",
+    "unassigned": "Unassigned",
+    "requester": "Requester",
+    "currentStep": "Current step",
+    "age": "Age",
+    "routing": "Routing",
+    "warning": "48h+",
+    "critical": "96h+",
+    "start": "Start",
+    "started": "Request started.",
+    "complete": "Complete",
+    "completed": "Request completed.",
+    "confirmStart": "Start processing \"{{title}}\"?",
+    "confirmComplete": "Mark \"{{title}}\" as completed?",
+    "rulesTitle": "Assignment rules",
+    "subsidiary": "Subsidiary",
+    "site": "Site",
+    "addRule": "Add rule",
+    "ruleCreated": "Assignment rule created.",
+    "ruleDeleted": "Assignment rule deleted.",
+    "deleteRule": "Delete rule",
+    "categoryTitle": "Category — Title",
+    "submittedFrom": "From",
+    "submittedTo": "To",
+    "submittedTooltip": "Submitted {{date}}",
+    "submittedRange": "Submitted",
+    "sortBy": "Sort",
+    "clearFilters": "Clear filters",
+    "datePreset": {
+      "12h": "Last 12h",
+      "24h": "Last 24h",
+      "48h": "Last 48h"
+    }
+  },
+  "sort": {
+    "submittedAt": "Submitted",
+    "status": "Status",
+    "title": "Title",
+    "createdAt": "Created",
+    "asc": "Ascending",
+    "desc": "Descending"
+  },
+  "bulk": {
+    "ariaToolbar": "Bulk request actions",
+    "selected": "{{count}} selected",
+    "assign": "Assign",
+    "assignTitle": "Assign {{count}} requests",
+    "assignHint": "{{selected}} selected · {{eligible}} eligible for assignment",
+    "assignSuccess": "{{count}} requests assigned.",
+    "startSuccess": "{{count}} requests started.",
+    "completeSuccess": "{{count}} requests completed.",
+    "partialSuccess": "{{succeeded}} succeeded, {{failed}} failed.",
+    "confirmStart": "Start {{count}} selected requests?",
+    "confirmComplete": "Complete {{count}} selected requests?",
+    "confirmYes": "Yes",
+    "confirmCancel": "Cancel",
+    "clearSelection": "Clear selection"
+  },
+  "rules": {
+    "intro": "Map each subsidiary and site to an IT administrator. New approved requests are auto-assigned using these rules.",
+    "search": "Search route or assignee",
+    "addRule": "Add rule",
+    "saveRule": "Save rule",
+    "deleteRule": "Delete rule",
+    "subsidiaryRequired": "Subsidiary is required.",
+    "siteRequired": "Site is required.",
+    "assigneeRequired": "Assignee is required.",
+    "confirmDelete": "Delete routing rule for {{subsidiary}} / {{site}}?",
+    "confirmOverwriteTitle": "Rule already exists",
+    "confirmOverwrite": "A rule already exists for {{subsidiary}} / {{site}}. Assign to {{assignee}} instead?",
+    "overwrite": "Overwrite",
+    "cancel": "Cancel",
+    "columns": {
+      "route": "Route",
+      "updatedAt": "Updated"
+    },
+    "summary": {
+      "total": "Rules",
+      "subsidiaries": "Subsidiaries",
+      "sites": "Sites"
+    }
+  },
+  "stepTypes": {
+    "LINE_MANAGER": "Line manager",
+    "GENERAL_DIRECTOR": "General Director",
+    "INFO_RESP_DICK": "Head of IT — Dick",
+    "INFO_RESP_PGH": "Head of IT — PGH"
+  },
+  "error": {
+    "loadFailed": "Failed to load requests.",
+    "loadTypeFailed": "Failed to load request type.",
+    "submitFailed": "Failed to submit request."
+  }
+}

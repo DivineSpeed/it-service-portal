@@ -56,7 +56,8 @@ export async function changeUserRole(adminId, targetId, newRole) {
     action:     AUDIT_ACTIONS.ROLE_CHANGED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `Role changed from ${target.role} to ${newRole}`,
+    detailsKey: 'roleChanged',
+    detailsParams: { name: target.fullName, from: target.role, to: newRole },
     userId:     adminId,
   });
 
@@ -78,7 +79,8 @@ export async function changeUserStatus(adminId, targetId, isActive) {
     action:     isActive ? AUDIT_ACTIONS.USER_ACTIVATED : AUDIT_ACTIONS.USER_DEACTIVATED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was ${isActive ? 'activated' : 'deactivated'}`,
+    detailsKey: isActive ? 'userActivated' : 'userDeactivated',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -104,7 +106,8 @@ export async function deleteUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.USER_DELETED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was soft-deleted from the portal`,
+    detailsKey: 'userDeleted',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -126,7 +129,8 @@ export async function forceLogoutUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.FORCE_LOGOUT,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was force-logged out`,
+    detailsKey: 'forceLogout',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -170,9 +174,8 @@ export async function reassignManager(adminId, targetId, managerId) {
     action:     managerId ? AUDIT_ACTIONS.MANAGER_ASSIGNED : AUDIT_ACTIONS.MANAGER_REMOVED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    managerId
-      ? `Manager assigned for ${target.fullName}`
-      : `Manager removed for ${target.fullName}`,
+    detailsKey: managerId ? 'managerAssigned' : 'managerRemoved',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -194,7 +197,8 @@ export async function restoreUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.USER_RESTORED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was restored`,
+    detailsKey: 'userRestored',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 

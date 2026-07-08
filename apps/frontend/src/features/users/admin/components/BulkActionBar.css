@@ -1,11 +1,18 @@
 /* ─── Glassmorphism bulk action bar ───────────────────────────────────────── */
 
+.bulk-bar-wrap {
+  display:         flex;
+  justify-content: center;
+  margin:          0 24px 8px;
+}
+
 .bulk-bar {
   display:          flex;
   align-items:      center;
   gap:              12px;
   padding:          10px 16px;
-  margin:           0 24px 8px;
+  width:            fit-content;
+  max-width:        100%;
   background:       var(--color-surface-glass);
   backdrop-filter:  blur(14px);
   -webkit-backdrop-filter: blur(14px);

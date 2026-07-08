@@ -11,9 +11,11 @@ export default function UsersToolbar({
   sortOrder,
   selectedDepts,
   deptOptions,
+  hasManagerFilter,
   onRoleFilter,
   onStatusFilter,
   onDeptFilter,
+  onHasManagerFilter,
   onSortBy,
   onToggleSortOrder,
 }) {
@@ -63,6 +65,19 @@ export default function UsersToolbar({
           value={selectedDepts}
           onChange={onDeptFilter}
           options={deptOptions}
+        />
+
+        <Select
+          id="filter-has-manager"
+          placeholder={t('filter.noManager')}
+          allowClear
+          style={{ width: 200 }}
+          value={hasManagerFilter}
+          onChange={onHasManagerFilter}
+          options={[
+            { value: 'false', label: t('filter.noManager') },
+            { value: 'true',  label: t('filter.hasManager') },
+          ]}
         />
 
         <Select

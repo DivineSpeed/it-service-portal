@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Tableau de bord",
     "requests": "Demandes",
+    "assignmentRules": "Règles d'affectation",
     "users": "Utilisateurs",
     "knowledge": "Base de connaissances",
     "notifications": "Notifications",
@@ -10,7 +11,18 @@
     "access": "Gestion des accès",
     "logout": "Déconnexion",
     "logoutConfirm": "Se déconnecter de votre compte ?",
-    "logoutYes": "Se déconnecter"
+    "logoutYes": "Se déconnecter",
+    "subtitle": {
+      "dashboard": "Vue d'ensemble et indicateurs clés",
+      "users": "Gérer les comptes et les rôles",
+      "requests": "Examiner, assigner et traiter les demandes",
+      "assignmentRules": "Routage par filiale et site",
+      "workstations": "Suivi du parc informatique",
+      "access": "Permissions et politiques d'accès",
+      "knowledge": "Documentation et guides internes",
+      "notifications": "Alertes et messages système",
+      "settings": "Configuration du portail"
+    }
   },
   "sidebar": {
     "collapse": "Réduire",
@@ -56,7 +68,19 @@
     "USER_ALREADY_DELETED":       "Cet utilisateur a déjà été supprimé.",
     "USER_NOT_DELETED":           "Cet utilisateur n'est pas supprimé et ne peut pas être restauré.",
     "MANAGER_NOT_FOUND":          "Le responsable sélectionné est introuvable.",
-    "INVALID_MANAGER_ROLE":       "L'utilisateur sélectionné n'a pas le rôle Responsable."
+    "INVALID_MANAGER_ROLE":       "L'utilisateur sélectionné n'a pas le rôle Responsable.",
+    "REQUEST_NOT_FOUND":          "Demande introuvable.",
+    "REQUEST_TYPE_NOT_FOUND":     "Type de demande introuvable.",
+    "REQUEST_CATEGORY_NOT_FOUND": "Catégorie de demande introuvable.",
+    "REQUEST_CATEGORY_HAS_TYPES": "Cette catégorie ne peut pas être supprimée car des types de demande y sont associés.",
+    "REQUEST_CATEGORY_SLUG_TAKEN":"Une catégorie avec ce slug existe déjà.",
+    "NO_MANAGER_ASSIGNED":        "Un responsable hiérarchique doit être assigné à votre compte avant de soumettre des demandes.",
+    "ROUTING_INFO_MISSING":       "Votre compte doit avoir une filiale et un site renseignés avant de pouvoir soumettre des demandes.",
+    "APPROVER_NOT_CONFIGURED":    "Un approbateur requis n'est pas configuré. Veuillez contacter le support IT.",
+    "INVALID_STATUS_TRANSITION":  "Cette action n'est pas autorisée pour le statut actuel de la demande.",
+    "APPROVAL_REASON_REQUIRED":   "Un motif est requis pour rejeter une demande.",
+    "NOT_CURRENT_APPROVER":       "Vous n'êtes pas l'approbateur actuel de cette demande.",
+    "REQUEST_TYPE_HAS_REQUESTS":  "Ce type de demande ne peut pas être supprimé car des demandes y sont associées."
   },
   "serverError": {
     "title": "Erreur serveur",

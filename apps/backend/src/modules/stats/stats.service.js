@@ -29,7 +29,7 @@ import { nonDeletedUserWhere } from '../../models/user.model.js';
  * Shape:
  * {
  *   users: {
- *     total, active, inactive, addedThisWeek,
+ *     total, active, inactive, addedThisWeek, withoutManager,
  *     byRole:       { EMPLOYEE: n, MANAGER: n, IT_ADMINISTRATOR: n },
  *     byDepartment: [{ department, count }]   (sorted by count desc)
  *   }
@@ -48,6 +48,7 @@ export async function getAdminStats() {
     active,
     inactive,
     addedThisWeek,
+    withoutManager,
     byRole,
     byDepartment,
   ] = await Promise.all([
@@ -62,6 +63,9 @@ export async function getAdminStats() {
 
     // New users registered in the last 7 days
     prisma.user.count({ where: { ...baseWhere, createdAt: { gte: sevenDaysAgo } } }),
+
+    // Active users with no line manager assigned
+    prisma.user.count({ where: { ...baseWhere, isActive: true, managerId: null } }),
 
     // Breakdown by role — used for the donut chart
     prisma.user.groupBy({
@@ -85,6 +89,7 @@ export async function getAdminStats() {
       active,
       inactive,
       addedThisWeek,
+      withoutManager,
       byRole: Object.fromEntries(
         byRole.map((g) => [g.role, g._count.id])
       ),

@@ -1,0 +1,120 @@
+.audit-action-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+/* Auth */
+.audit-action-badge--login {
+  background: var(--color-brand-navy-alpha-08);
+  color: var(--color-brand-navy);
+  border: 1px solid var(--color-brand-navy-alpha-20);
+}
+
+.audit-action-badge--logout,
+.audit-action-badge--force_logout {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+/* User lifecycle */
+.audit-action-badge--role_changed {
+  background: rgba(114, 46, 209, 0.08);
+  color: #722ed1;
+  border: 1px solid rgba(114, 46, 209, 0.22);
+}
+
+.audit-action-badge--user_activated,
+.audit-action-badge--user_restored {
+  background: var(--color-success-alpha-08);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-alpha-25);
+}
+
+.audit-action-badge--user_deactivated {
+  background: var(--color-warning-alpha-10);
+  color: var(--color-warning-dark);
+  border: 1px solid var(--color-warning-alpha-30);
+}
+
+.audit-action-badge--user_deleted {
+  background: var(--color-error-alpha-08);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-alpha-25);
+}
+
+/* Manager */
+.audit-action-badge--manager_assigned {
+  background: rgba(19, 194, 194, 0.08);
+  color: #08979c;
+  border: 1px solid rgba(19, 194, 194, 0.25);
+}
+
+.audit-action-badge--manager_removed {
+  background: rgba(250, 84, 28, 0.08);
+  color: #d4380d;
+  border: 1px solid rgba(250, 84, 28, 0.25);
+}
+
+/* Requests */
+.audit-action-badge--request_created,
+.audit-action-badge--request_submitted {
+  background: var(--color-brand-navy-alpha-08);
+  color: var(--color-brand-navy);
+  border: 1px solid var(--color-brand-navy-alpha-20);
+}
+
+.audit-action-badge--request_approved,
+.audit-action-badge--request_completed {
+  background: var(--color-success-alpha-08);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-alpha-25);
+}
+
+.audit-action-badge--request_rejected {
+  background: var(--color-error-alpha-08);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-alpha-25);
+}
+
+.audit-action-badge--request_started {
+  background: var(--color-warning-alpha-10);
+  color: var(--color-warning-dark);
+  border: 1px solid var(--color-warning-alpha-30);
+}
+
+/* Request types / categories (admin config) */
+.audit-action-badge--request_type_created,
+.audit-action-badge--request_category_created {
+  background: rgba(19, 194, 194, 0.08);
+  color: #08979c;
+  border: 1px solid rgba(19, 194, 194, 0.25);
+}
+
+.audit-action-badge--request_type_updated,
+.audit-action-badge--request_category_updated {
+  background: var(--color-warning-alpha-10);
+  color: var(--color-warning-dark);
+  border: 1px solid var(--color-warning-alpha-30);
+}
+
+.audit-action-badge--request_type_deleted,
+.audit-action-badge--request_category_deleted {
+  background: var(--color-error-alpha-08);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-alpha-25);
+}
+
+.audit-action-badge--default {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}

@@ -36,6 +36,7 @@ app.use((err, req, res, next) => {
     error: {
       message,
       ...(err.code && { code: err.code }),   // machine-readable code for frontend i18n
+      ...(err.fields && { fields: err.fields }),
       ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
     },
   });

@@ -14,4 +14,23 @@ export const queryKeys = {
   stats: {
     admin: ['admin', 'stats'],
   },
+  requestTypes: {
+    root:   ['requestTypes'],
+    detail: (id) => ['requestTypes', id],
+    list:   (params) => ['requestTypes', 'list', params],
+  },
+  requestCategories: {
+    root:   ['requestCategories'],
+    detail: (id) => ['requestCategories', id],
+    catalog: ['requestCategories', 'catalog'],
+  },
+  assignmentRules: {
+    root: ['assignmentRules'],
+  },
+  requests: {
+    root:   ['requests'],
+    detail: (id) => ['requests', id],
+    list:   (params) => ['requests', 'list', params],
+    pendingApproval: ['requests', 'pending-approval'],
+  },
 };

@@ -67,7 +67,8 @@ export async function login(cin, password) {
     action:     AUDIT_ACTIONS.LOGIN,
     entityType: ENTITY_TYPES.USER,
     entityId:   user.id,
-    details:    `${user.fullName} logged in`,
+    detailsKey: 'login',
+    detailsParams: { name: user.fullName },
     userId:     user.id,
   });
 

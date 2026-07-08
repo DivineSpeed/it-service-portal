@@ -77,6 +77,22 @@ departmentNumber: Information Technology
 employeeNumber: 11223344
 userPassword: ITAdmin@123
 
+# IT Dispatcher — Amira Ben Youssef
+dn: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: dispatcher.it
+cn: Amira Ben Youssef
+sn: Ben Youssef
+givenName: Amira
+mail: dispatcher.it@poulina.local
+title: IT Dispatcher
+departmentNumber: Information Technology
+employeeNumber: 15000004
+userPassword: Dispatcher@123
+
 # ─── Groups ──────────────────────────────────────────────────────────────────
 
 dn: cn=Employees,ou=Groups,dc=poulina,dc=local
@@ -93,3 +109,4 @@ dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: ITAdmins
 member: uid=admin.it,ou=Users,dc=poulina,dc=local
+member: uid=dispatcher.it,ou=Users,dc=poulina,dc=local

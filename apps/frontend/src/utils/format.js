@@ -18,6 +18,19 @@ export function formatDate(iso) {
 }
 
 /**
+ * Format an ISO date string to a readable local date + time.
+ * @param {string|null} iso
+ * @returns {string|null}
+ */
+export function formatDateTime(iso) {
+  if (!iso) return null;
+  return new Date(iso).toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+/**
  * Format an ISO date as a relative time string in the given locale.
  * Falls back to formatDate() for anything older than 7 days.
  *

@@ -70,7 +70,8 @@ export default function BulkActionBar({ count, selectedIds, onClear, onBulkActio
 
   return (
     <>
-      <div className="bulk-bar" role="toolbar" aria-label={t('bulk.ariaToolbar')}>
+      <div className="bulk-bar-wrap">
+        <div className="bulk-bar" role="toolbar" aria-label={t('bulk.ariaToolbar')}>
         <span className="bulk-bar__count">
           {t('bulkSelected', { count })}
         </span>
@@ -173,6 +174,7 @@ export default function BulkActionBar({ count, selectedIds, onClear, onBulkActio
         <button className="bulk-bar__clear" onClick={onClear} title={t('bulk.clearSelection')}>
           <CloseOutlined />
         </button>
+        </div>
       </div>
 
       <Modal

@@ -27,6 +27,8 @@ model User {
   email       String    @unique
   fullName    String
   department  String?
+  subsidiary  String?
+  site        String?
   jobTitle    String?
   role        Role      @default(EMPLOYEE)
   isActive    Boolean   @default(true)
@@ -47,7 +49,28 @@ model User {
   authoredArticles Article[]
   auditLogs        AuditLog[]
 
+  requestsSubmitted Request[]     @relation("RequestRequester")
+  requestsAssigned  Request[]     @relation("RequestAssignee")
+  approvalSteps     ApprovalStep[] @relation("ApprovalStepApprover")
+  assignmentRules   RequestAssignmentRule[]
+
   @@map("users")
+}
+
+model RequestAssignmentRule {
+  id             String   @id @default(uuid())
+  subsidiary     String
+  site           String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assigneeUserId String
+  assignee       User     @relation(fields: [assigneeUserId], references: [id])
+
+  @@unique([subsidiary, site])
+  @@index([assigneeUserId])
+  @@map("request_assignment_rules")
 }
 
 model Category {
@@ -118,4 +141,124 @@ model AuditLog {
   user   User   @relation(fields: [userId], references: [id])
 
   @@map("audit_logs")
+}
+
+// ─── Sprint 2 Models — Request Management ─────────────────────────────────────
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+}
+
+enum ApprovalStepStatus {
+  WAITING
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+enum ApprovalChainPreset {
+  NONE
+  STANDARD
+  EXTENDED
+  STANDARD_WITH_IT
+  EXECUTIVE_ONLY
+}
+
+enum ApprovalStepType {
+  LINE_MANAGER
+  GENERAL_DIRECTOR
+  INFO_RESP_DICK
+  INFO_RESP_PGH
+}
+
+model RequestCategory {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requestTypes RequestType[]
+
+  @@map("request_categories")
+}
+
+model RequestType {
+  id                   String              @id @default(uuid())
+  name                 String
+  description          String?
+  formTemplate         Json
+  approvalChainPreset  ApprovalChainPreset @default(STANDARD)
+  sortOrder            Int                 @default(0)
+  isActive             Boolean             @default(true)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  categoryId String
+  category   RequestCategory @relation(fields: [categoryId], references: [id])
+
+  requests Request[]
+
+  @@index([categoryId])
+  @@map("request_types")
+}
+
+model Request {
+  id            String        @id @default(uuid())
+  title         String
+  description   String?
+  status        RequestStatus @default(DRAFT)
+  formData      Json?
+  submittedAt   DateTime?
+  assignedAt    DateTime?
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  requesterId   String
+  requester     User          @relation("RequestRequester", fields: [requesterId], references: [id])
+
+  requestTypeId String
+  requestType   RequestType   @relation(fields: [requestTypeId], references: [id])
+
+  assigneeId    String?
+  assignee      User?         @relation("RequestAssignee", fields: [assigneeId], references: [id])
+
+  approvalSteps ApprovalStep[]
+
+  @@index([requesterId])
+  @@index([status])
+  @@index([requestTypeId])
+  @@map("requests")
+}
+
+model ApprovalStep {
+  id         String             @id @default(uuid())
+  order      Int
+  stepType   ApprovalStepType
+  status     ApprovalStepStatus @default(WAITING)
+  comment    String?
+  decidedAt  DateTime?
+  createdAt  DateTime           @default(now())
+
+  requestId  String
+  request    Request            @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  approverId String
+  approver   User               @relation("ApprovalStepApprover", fields: [approverId], references: [id])
+
+  @@unique([requestId, order])
+  @@index([approverId, status])
+  @@map("approval_steps")
 }

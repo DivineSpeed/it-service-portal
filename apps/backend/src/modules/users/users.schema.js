@@ -47,4 +47,5 @@ export const ListUsersQuerySchema = paginationSchema.extend({
   department: z.union([z.string(), z.array(z.string())]).optional(),
   sortBy:     z.enum(USER_SORT_FIELDS).optional().default('fullName'),
   sortOrder:  z.enum(SORT_ORDERS).optional().default('asc'),
+  hasManager: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });

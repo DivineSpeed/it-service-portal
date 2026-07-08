@@ -1,11 +1,8 @@
 /**
  * AppTopbar — shared top navigation bar.
  *
- * Shows: page title (derived from route) | language toggle | sign-out button.
- * User info lives in AppSidebar bottom section.
- *
  * Props:
- *   routeTitles — { [pathPrefix]: i18nKey }
+ *   routeMeta — { [pathPrefix]: { titleKey, subtitleKey?, Icon? } }
  */
 
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -18,18 +15,26 @@ import LanguageToggle from '../components/LanguageToggle/LanguageToggle';
 import { logout as apiLogout } from '../services/authService';
 import './AppTopbar.css';
 
-export default function AppTopbar({ routeTitles = {} }) {
+export default function AppTopbar({ routeMeta = {}, routeTitles }) {
   const { t }    = useTranslation('common');
   const navigate = useNavigate();
   const location = useLocation();
   const logout   = useAuthStore((s) => s.logout);
 
-  const pageTitle = (() => {
-    const match = Object.keys(routeTitles)
-      .filter((prefix) => location.pathname.startsWith(prefix))
-      .sort((a, b) => b.length - a.length)[0];
-    return match ? t(routeTitles[match]) : '';
-  })();
+  const metaMap = routeTitles && !Object.keys(routeMeta).length
+    ? Object.fromEntries(
+      Object.entries(routeTitles).map(([path, titleKey]) => [path, { titleKey }]),
+    )
+    : routeMeta;
+
+  const matchPath = Object.keys(metaMap)
+    .filter((prefix) => location.pathname.startsWith(prefix))
+    .sort((a, b) => b.length - a.length)[0];
+
+  const meta = matchPath ? metaMap[matchPath] : null;
+  const Icon = meta?.Icon;
+  const pageTitle = meta?.titleKey ? t(meta.titleKey) : '';
+  const subtitle = meta?.subtitleKey ? t(meta.subtitleKey) : '';
 
   async function handleLogout() {
     try { await apiLogout(); } catch { /* ignore */ }
@@ -40,7 +45,19 @@ export default function AppTopbar({ routeTitles = {} }) {
   return (
     <header className="topbar">
       <div className="topbar__left">
-        {pageTitle && <h1 className="topbar__title">{pageTitle}</h1>}
+        {pageTitle && (
+          <div className="topbar__title-block">
+            {Icon && (
+              <span className="topbar__icon" aria-hidden>
+                <Icon />
+              </span>
+            )}
+            <div className="topbar__titles">
+              <h1 className="topbar__title">{pageTitle}</h1>
+              {subtitle && <p className="topbar__subtitle">{subtitle}</p>}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="topbar__right">
