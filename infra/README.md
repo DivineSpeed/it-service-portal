@@ -18,7 +18,7 @@ All services are orchestrated via `docker-compose.yml` at the project root.
 
 | Service | Container | Port(s) | Purpose |
 |---|---|---|---|
-| PostgreSQL + pgvector | `itportal_postgres` | `5432` | Primary database |
+| PostgreSQL + pgvector | `itportal_postgres` | `5433` | Primary database |
 | OpenLDAP | `itportal_ldap` | `389`, `636` | Mock Active Directory (LDAP auth) |
 | phpLDAPadmin | `itportal_phpldapadmin` | `8090` | LDAP web UI |
 | pgAdmin | `itportal_pgadmin` | `5050` | Database web UI |

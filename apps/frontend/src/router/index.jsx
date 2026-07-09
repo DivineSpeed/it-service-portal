@@ -4,18 +4,20 @@ import useAuthStore from '../store/authStore';
 import { ROLES, ROLE_HOME_ROUTES } from '../constants/roles';
 import PageLoader from '../components/PageLoader/PageLoader';
 import { NotFoundPage, ForbiddenPage } from '../pages/ErrorPages';
+import AuthenticatedShell from '../layouts/AuthenticatedShell';
 
 import LoginPage from '../features/auth/pages/LoginPage';
+import ChatPage from '../chatbot/ChatPage';
 
 // ─── Lazy-loaded shells & pages (code-split per role / feature) ───────────────
 
-const EmployeeLayout    = lazy(() => import('../features/users/employee/layouts/EmployeeLayout'));
-const ManagerLayout     = lazy(() => import('../features/users/manager/layouts/ManagerLayout'));
-const AdminLayout       = lazy(() => import('../features/users/admin/layouts/AdminLayout'));
+const EmployeeLayout = lazy(() => import('../features/users/employee/layouts/EmployeeLayout'));
+const ManagerLayout = lazy(() => import('../features/users/manager/layouts/ManagerLayout'));
+const AdminLayout = lazy(() => import('../features/users/admin/layouts/AdminLayout'));
 const EmployeeDashboard = lazy(() => import('../features/users/employee/pages/EmployeeDashboard'));
-const ManagerDashboard  = lazy(() => import('../features/users/manager/pages/ManagerDashboard'));
-const DashboardPage     = lazy(() => import('../features/users/admin/pages/DashboardPage'));
-const UsersPage         = lazy(() => import('../features/users/admin/pages/UsersPage'));
+const ManagerDashboard = lazy(() => import('../features/users/manager/pages/ManagerDashboard'));
+const DashboardPage = lazy(() => import('../features/users/admin/pages/DashboardPage'));
+const UsersPage = lazy(() => import('../features/users/admin/pages/UsersPage'));
 
 function Lazy({ children }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -45,60 +47,67 @@ function RootRedirect() {
 // ─── Router ──────────────────────────────────────────────────────────────────
 
 const router = createBrowserRouter([
-  { path: '/',      element: <RootRedirect /> },
+  { path: '/', element: <RootRedirect /> },
   { path: '/login', element: <LoginPage /> },
-  { path: '/403',   element: <ForbiddenPage /> },
-  { path: '*',      element: <NotFoundPage /> },
+  { path: '/403', element: <ForbiddenPage /> },
 
+  // ─── Tous les écrans connectés partagent le bouton chatbot flottant ───
   {
-    path: '/employee',
     element: (
       <RequireAuth>
-        <RequireRole role={ROLES.EMPLOYEE}>
-          <Lazy><EmployeeLayout /></Lazy>
-        </RequireRole>
+        <AuthenticatedShell />
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <Lazy><EmployeeDashboard /></Lazy> },
+      { path: 'chatbot', element: <ChatPage /> },
+
+      {
+        path: 'employee',
+        element: (
+          <RequireRole role={ROLES.EMPLOYEE}>
+            <Lazy><EmployeeLayout /></Lazy>
+          </RequireRole>
+        ),
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <Lazy><EmployeeDashboard /></Lazy> },
+        ],
+      },
+      {
+        path: 'manager',
+        element: (
+          <RequireRole role={ROLES.MANAGER}>
+            <Lazy><ManagerLayout /></Lazy>
+          </RequireRole>
+        ),
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <Lazy><ManagerDashboard /></Lazy> },
+        ],
+      },
+      {
+        path: 'admin',
+        element: (
+          <RequireRole role={ROLES.IT_ADMINISTRATOR}>
+            <Lazy><AdminLayout /></Lazy>
+          </RequireRole>
+        ),
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'users', element: <Lazy><UsersPage /></Lazy> },
+          { path: 'requests', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'workstations', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'access', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'knowledge', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'settings', element: <Lazy><DashboardPage /></Lazy> },
+          { path: 'notifications', element: <Lazy><DashboardPage /></Lazy> },
+        ],
+      },
     ],
   },
-  {
-    path: '/manager',
-    element: (
-      <RequireAuth>
-        <RequireRole role={ROLES.MANAGER}>
-          <Lazy><ManagerLayout /></Lazy>
-        </RequireRole>
-      </RequireAuth>
-    ),
-    children: [
-      { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <Lazy><ManagerDashboard /></Lazy> },
-    ],
-  },
-  {
-    path: '/admin',
-    element: (
-      <RequireAuth>
-        <RequireRole role={ROLES.IT_ADMINISTRATOR}>
-          <Lazy><AdminLayout /></Lazy>
-        </RequireRole>
-      </RequireAuth>
-    ),
-    children: [
-      { index: true,           element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard',     element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'users',         element: <Lazy><UsersPage /></Lazy> },
-      { path: 'requests',      element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'workstations',  element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'access',        element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'knowledge',     element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'notifications', element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'settings',      element: <Lazy><DashboardPage /></Lazy> },
-    ],
-  },
+
+  { path: '*', element: <NotFoundPage /> },
 ]);
 
 export default router;

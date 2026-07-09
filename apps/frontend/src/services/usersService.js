@@ -13,7 +13,7 @@ import api from './api';
  * @returns {Promise<{ users, total, page, limit, totalPages }>}
  */
 export async function getUsers(params = {}) {
-  const { data } = await api.get('/users', { params });
+  const { data } = await api.get('users', { params });
   return { data: data.data, meta: data.meta };
 }
 
@@ -23,7 +23,7 @@ export async function getUsers(params = {}) {
  * @returns {Promise<{ user }>}
  */
 export async function getUserById(id) {
-  const { data } = await api.get(`/users/${id}`);
+  const { data } = await api.get(`users/${id}`);
   return data.data;
 }
 
@@ -34,7 +34,7 @@ export async function getUserById(id) {
  * @returns {Promise<{ user }>}
  */
 export async function updateUserRole(id, role) {
-  const { data } = await api.patch(`/users/${id}/role`, { role });
+  const { data } = await api.patch(`users/${id}/role`, { role });
   return data.data;
 }
 
@@ -45,19 +45,19 @@ export async function updateUserRole(id, role) {
  * @returns {Promise<{ user }>}
  */
 export async function updateUserStatus(id, isActive) {
-  const { data } = await api.patch(`/users/${id}/status`, { isActive });
+  const { data } = await api.patch(`users/${id}/status`, { isActive });
   return data.data;
 }
 
 /** Force-logout a user (invalidates all their sessions). */
 export async function forceLogoutUser(id) {
-  const { data } = await api.patch(`/users/${id}/force-logout`);
+  const { data } = await api.patch(`users/${id}/force-logout`);
   return data.data;
 }
 
 /** Soft-delete a user from the portal. */
 export async function deleteUser(id) {
-  const { data } = await api.delete(`/users/${id}`);
+  const { data } = await api.delete(`users/${id}`);
   return data.data;
 }
 
@@ -67,7 +67,7 @@ export async function deleteUser(id) {
  * @param {{ page?, limit? }} params
  */
 export async function getUserAuditLog(id, params = {}) {
-  const { data } = await api.get(`/users/${id}/audit`, { params });
+  const { data } = await api.get(`users/${id}/audit`, { params });
   return { data: data.data, meta: data.meta };
 }
 
@@ -77,7 +77,7 @@ export async function getUserAuditLog(id, params = {}) {
  * @param {string|null} managerId  — null removes the relationship
  */
 export async function reassignManager(id, managerId) {
-  const { data } = await api.patch(`/users/${id}/manager`, { managerId });
+  const { data } = await api.patch(`users/${id}/manager`, { managerId });
   return data.data;
 }
 
@@ -87,7 +87,7 @@ export async function reassignManager(id, managerId) {
  * @returns {Promise<{ users: { total, active, inactive, addedThisWeek, byRole, byDepartment } }>}
  */
 export async function getAdminStats() {
-  const { data } = await api.get('/stats');
+  const { data } = await api.get('stats');
   return data.data;
 }
 
@@ -96,6 +96,6 @@ export async function getAdminStats() {
  * @returns {Promise<string[]>}
  */
 export async function getDepartments() {
-  const { data } = await api.get('/users/departments');
+  const { data } = await api.get('users/departments');
   return data.data.departments;
 }
