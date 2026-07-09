@@ -29,6 +29,8 @@ export const userPublicSelect = {
   email:      true,
   role:       true,
   department: true,
+  subsidiary: true,
+  site:       true,
   jobTitle:   true,
 };
 
@@ -54,6 +56,7 @@ export const userProfileSelect = {
 export const userSessionSelect = {
   id:             true,
   role:           true,
+  jobTitle:       true, // needed for dispatcher identity (and other title-based guards)
   isActive:       true,
   deletedAt:      true,
   sessionVersion: true,
@@ -128,9 +131,9 @@ export const UserModel = {
    * Paginated user list with optional search + filters + sort.
    * @param {{ search?, role?, isActive?, department?, sortBy?, sortOrder?, page, limit }} filters
    */
-  findMany: ({ search, role, isActive, department, sortBy = 'fullName', sortOrder = 'asc', page, limit }) =>
+  findMany: ({ search, role, isActive, department, hasManager, sortBy = 'fullName', sortOrder = 'asc', page, limit }) =>
     prisma.user.findMany({
-      where:   buildUserWhere({ search, role, isActive, department }),
+      where:   buildUserWhere({ search, role, isActive, department, hasManager }),
       select:  userProfileSelect,
       orderBy: buildOrderBy(sortBy, sortOrder),
       ...toPrismaPage({ page, limit }),
@@ -140,9 +143,9 @@ export const UserModel = {
    * Total count matching the same filters — used for pagination metadata.
    * @param {{ search?, role?, isActive?, department? }} filters
    */
-  count: ({ search, role, isActive, department }) =>
+  count: ({ search, role, isActive, department, hasManager }) =>
     prisma.user.count({
-      where: buildUserWhere({ search, role, isActive, department }),
+      where: buildUserWhere({ search, role, isActive, department, hasManager }),
     }),
 
   /**
@@ -233,7 +236,7 @@ export function nonDeletedUserWhere(extra = {}) {
 /**
  * Builds the Prisma `where` clause shared by findMany and count.
  */
-function buildUserWhere({ search, role, isActive, department }) {
+function buildUserWhere({ search, role, isActive, department, hasManager }) {
   return nonDeletedUserWhere({
     ...(search ? {
       OR: [
@@ -245,6 +248,8 @@ function buildUserWhere({ search, role, isActive, department }) {
     } : {}),
     ...(role       !== undefined ? { role }     : {}),
     ...(isActive   !== undefined ? { isActive } : {}),
+    ...(hasManager === true  ? { managerId: { not: null } } : {}),
+    ...(hasManager === false ? { managerId: null } : {}),
     ...(department !== undefined ? {
       department: Array.isArray(department)
         ? { in: department }

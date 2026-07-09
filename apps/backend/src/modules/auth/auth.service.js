@@ -55,6 +55,8 @@ export async function login(cin, password) {
     fullName:    ldapUser.fullName,
     department:  ldapUser.department,
     jobTitle:    ldapUser.jobTitle,
+    subsidiary:  ldapUser.subsidiary || null,
+    site:        ldapUser.site || null,
     role,
     managerId,
     lastLoginAt: new Date(),
@@ -67,12 +69,13 @@ export async function login(cin, password) {
     action:     AUDIT_ACTIONS.LOGIN,
     entityType: ENTITY_TYPES.USER,
     entityId:   user.id,
-    details:    `${user.fullName} logged in`,
+    detailsKey: 'login',
+    detailsParams: { name: user.fullName },
     userId:     user.id,
   });
 
-  // Invalidate department cache — LDAP upsert may have changed department
-  await cacheDel(CACHE_KEYS.USER_DEPARTMENTS);
+  // Invalidate cached distinct-value lists — LDAP upsert may have changed them
+  await cacheDel(CACHE_KEYS.USER_DEPARTMENTS, CACHE_KEYS.USER_SUBSIDIARIES, CACHE_KEYS.USER_SITES);
 
   // 6. Check account status and get sessionVersion — one query does both.
   //    isActive: admin-controlled flag.  deletedAt: soft-delete guard.
@@ -94,7 +97,11 @@ export async function login(cin, password) {
     { expiresIn: process.env.JWT_EXPIRES_IN || JWT_DEFAULT_EXPIRES_IN }
   );
 
-  return { token, user };
+  // Return the full profile shape (matches GET /auth/me) so the frontend has
+  // managerId etc. immediately, without waiting for SessionGuard's next check.
+  const fullUser = await UserModel.findById(user.id);
+
+  return { token, user: fullUser };
 }
 
 // ─── getMe ────────────────────────────────────────────────────────────────────

@@ -8,8 +8,10 @@
 // ─── Cache keys ───────────────────────────────────────────────────────────────
 
 export const CACHE_KEYS = Object.freeze({
-  ADMIN_STATS:      'admin:stats',
-  USER_DEPARTMENTS: 'users:departments',
+  ADMIN_STATS:       'admin:stats',
+  USER_DEPARTMENTS:  'users:departments',
+  USER_SUBSIDIARIES: 'users:subsidiaries',
+  USER_SITES:        'users:sites',
 });
 
 // ─── Audit log ────────────────────────────────────────────────────────────────
@@ -25,10 +27,26 @@ export const AUDIT_ACTIONS = Object.freeze({
   FORCE_LOGOUT:      'FORCE_LOGOUT',
   MANAGER_ASSIGNED:  'MANAGER_ASSIGNED',
   MANAGER_REMOVED:   'MANAGER_REMOVED',
+  // Sprint 2 — requests
+  REQUEST_CREATED:   'REQUEST_CREATED',
+  REQUEST_SUBMITTED: 'REQUEST_SUBMITTED',
+  REQUEST_APPROVED:  'REQUEST_APPROVED',
+  REQUEST_REJECTED:  'REQUEST_REJECTED',
+  REQUEST_STARTED:   'REQUEST_STARTED',
+  REQUEST_COMPLETED:      'REQUEST_COMPLETED',
+  REQUEST_TYPE_CREATED: 'REQUEST_TYPE_CREATED',
+  REQUEST_TYPE_UPDATED: 'REQUEST_TYPE_UPDATED',
+  REQUEST_TYPE_DELETED: 'REQUEST_TYPE_DELETED',
+  REQUEST_CATEGORY_CREATED: 'REQUEST_CATEGORY_CREATED',
+  REQUEST_CATEGORY_UPDATED: 'REQUEST_CATEGORY_UPDATED',
+  REQUEST_CATEGORY_DELETED: 'REQUEST_CATEGORY_DELETED',
 });
 
 export const ENTITY_TYPES = Object.freeze({
-  USER: 'User',
+  USER:             'User',
+  REQUEST:          'Request',
+  REQUEST_TYPE:     'RequestType',
+  REQUEST_CATEGORY: 'RequestCategory',
 });
 
 // ─── LDAP ─────────────────────────────────────────────────────────────────────
@@ -60,3 +78,80 @@ export const USER_SORT_FIELDS = Object.freeze([
 ]);
 
 export const SORT_ORDERS = Object.freeze(['asc', 'desc']);
+
+/** GET /requests — allowed sort fields */
+export const REQUEST_SORT_FIELDS = Object.freeze([
+  'submittedAt',
+  'status',
+  'title',
+  'createdAt',
+]);
+
+// ─── Request approval (Sprint 2) ──────────────────────────────────────────────
+
+/** Canonical AD jobTitle values — must match Active Directory exactly */
+export const APPROVAL_TITLES = Object.freeze({
+  GENERAL_DIRECTOR: 'General Director',
+  INFO_RESP_DICK:   'Head of IT - Dick',
+  INFO_RESP_PGH:    'Head of IT - PGH',
+});
+
+/** Canonical AD jobTitle value for the dispatcher */
+export const DISPATCHER_TITLE = 'IT Dispatcher';
+
+export const APPROVAL_CHAIN_PRESETS = Object.freeze({
+  NONE:             'NONE',
+  STANDARD:         'STANDARD',
+  EXTENDED:         'EXTENDED',
+  STANDARD_WITH_IT: 'STANDARD_WITH_IT',
+  EXECUTIVE_ONLY:   'EXECUTIVE_ONLY',
+});
+
+export const APPROVAL_STEP_TYPES = Object.freeze({
+  LINE_MANAGER:     'LINE_MANAGER',
+  GENERAL_DIRECTOR: 'GENERAL_DIRECTOR',
+  INFO_RESP_DICK:   'INFO_RESP_DICK',
+  INFO_RESP_PGH:    'INFO_RESP_PGH',
+});
+
+/**
+ * Who can fill a template Variable node — the requester, or any approval
+ * step type. Resolved per-request in `resolveFieldOwners()` (approval-chain.js).
+ */
+export const FIELD_OWNERS = Object.freeze({
+  REQUESTER: 'REQUESTER',
+  ...APPROVAL_STEP_TYPES,
+});
+
+/** Typed Variable node kinds usable inside a request-type TipTap template. */
+export const VARIABLE_TYPES = Object.freeze({
+  TEXT:      'text',
+  NUMBER:    'number',
+  DATE:      'date',
+  CHECKBOX:  'checkbox',
+  DROPDOWN:  'dropdown',
+  MULTILINE: 'multiline',
+  SIGNATURE: 'signature',
+});
+
+/** Mirrors the Prisma RequestStatus enum in schema.prisma. */
+export const REQUEST_STATUS = Object.freeze({
+  DRAFT:       'DRAFT',
+  SUBMITTED:   'SUBMITTED',
+  APPROVED:    'APPROVED',
+  REJECTED:    'REJECTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED:   'COMPLETED',
+  EXPIRED:     'EXPIRED',
+});
+
+export const REQUEST_STATUSES = Object.freeze(Object.values(REQUEST_STATUS));
+
+/** Mirrors the Prisma ApprovalStepStatus enum in schema.prisma. */
+export const APPROVAL_STEP_STATUS = Object.freeze({
+  WAITING:  'WAITING',
+  PENDING:  'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  SKIPPED:  'SKIPPED',
+});

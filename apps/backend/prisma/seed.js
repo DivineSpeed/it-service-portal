@@ -13,6 +13,9 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import { REQUEST_CATEGORIES } from './seed-request-categories.js';
+import { REQUEST_TYPES } from './seed-request-types.js';
+import { seedDemoRequests } from './seed-requests.js';
 
 const prisma = new PrismaClient();
 
@@ -34,12 +37,16 @@ const USERS = [
   {
     cin: '11223344', username: 'admin.it',       fullName: 'Mohamed Trabelsi',
     email: 'admin.it@poulina.local',       department: 'Information Technology',
+    subsidiary: 'PGH',
+    site: 'HQ',
     jobTitle: 'IT Administrator',  role: 'IT_ADMINISTRATOR', isActive: true,
     lastLoginAt: daysAgo(1),  createdAt: daysAgo(120),
   },
   {
     cin: '87654321', username: 'sana.chaabane',  fullName: 'Sana Chaabane',
     email: 'sana.chaabane@poulina.local',  department: 'Information Technology',
+    subsidiary: 'PGH',
+    site: 'HQ',
     jobTitle: 'IT Manager',        role: 'MANAGER',          isActive: true,
     lastLoginAt: daysAgo(2),  createdAt: daysAgo(115),
     _managerCin: '11223344',
@@ -47,6 +54,8 @@ const USERS = [
   {
     cin: '12345678', username: 'ahmed.benali',   fullName: 'Ahmed Ben Ali',
     email: 'ahmed.benali@poulina.local',   department: 'Information Technology',
+    subsidiary: 'DICK',
+    site: 'Tunis',
     jobTitle: 'Software Developer', role: 'EMPLOYEE',        isActive: true,
     lastLoginAt: daysAgo(3),  createdAt: daysAgo(110),
     _managerCin: '87654321',
@@ -54,6 +63,8 @@ const USERS = [
   {
     cin: '20000001', username: 'rim.trabelsi',   fullName: 'Rim Trabelsi',
     email: 'rim.trabelsi@poulina.local',   department: 'Information Technology',
+    subsidiary: 'DICK',
+    site: 'Tunis',
     jobTitle: 'Systems Engineer',  role: 'EMPLOYEE',         isActive: true,
     lastLoginAt: null,            createdAt: daysAgo(5),   // added this week
     _managerCin: '87654321',
@@ -69,6 +80,8 @@ const USERS = [
   {
     cin: '30000002', username: 'karim.bouaziz',  fullName: 'Karim Bouaziz',
     email: 'karim.bouaziz@poulina.local',  department: 'Finance',
+    subsidiary: 'PGH',
+    site: 'Tunis',
     jobTitle: 'Financial Analyst', role: 'EMPLOYEE',         isActive: true,
     lastLoginAt: daysAgo(7),  createdAt: daysAgo(180),
     _managerCin: '30000001',
@@ -195,6 +208,44 @@ const USERS = [
     jobTitle: 'Internal Auditor',  role: 'EMPLOYEE',         isActive: false, // inactive
     lastLoginAt: daysAgo(45), createdAt: daysAgo(200),
   },
+
+  // ── Sprint 2 — special approval-chain holders (mock AD titles) ───────────────
+  {
+    cin: '15000001', username: 'gd.poulina',     fullName: 'Hichem Mansouri',
+    email: 'gd.poulina@poulina.local',     department: 'Executive',
+    subsidiary: 'PGH',
+    site: 'HQ',
+    jobTitle: 'General Director',  role: 'MANAGER',          isActive: true,
+    lastLoginAt: daysAgo(4),  createdAt: daysAgo(400),
+    _managerCin: '11223344',
+  },
+  {
+    cin: '15000002', username: 'it.dick',        fullName: 'Nadia Boussetta',
+    email: 'it.dick@poulina.local',        department: 'Information Technology',
+    subsidiary: 'DICK',
+    site: 'Tunis',
+    jobTitle: 'Head of IT - Dick', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: daysAgo(3),  createdAt: daysAgo(350),
+    _managerCin: '15000001',
+  },
+  {
+    cin: '15000003', username: 'it.pgh',         fullName: 'Fares Jebali',
+    email: 'it.pgh@poulina.local',         department: 'Information Technology',
+    subsidiary: 'PGH',
+    site: 'HQ',
+    jobTitle: 'Head of IT - PGH',  role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: daysAgo(6),  createdAt: daysAgo(340),
+    _managerCin: '15000001',
+  },
+  {
+    cin: '15000004', username: 'dispatcher.it',   fullName: 'Amira Ben Youssef',
+    email: 'dispatcher.it@poulina.local',   department: 'Information Technology',
+    subsidiary: 'PGH',
+    site: 'HQ',
+    jobTitle: 'IT Dispatcher', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: daysAgo(2), createdAt: daysAgo(200),
+    _managerCin: '15000001',
+  },
 ];
 
 // ─── Main seed ────────────────────────────────────────────────────────────────
@@ -211,6 +262,8 @@ async function main() {
         fullName:   data.fullName,
         email:      data.email,
         department: data.department,
+        subsidiary: data.subsidiary ?? null,
+        site:       data.site ?? null,
         jobTitle:   data.jobTitle,
         isActive:   data.isActive,
       },
@@ -220,6 +273,8 @@ async function main() {
         fullName:   data.fullName,
         email:      data.email,
         department: data.department,
+        subsidiary: data.subsidiary ?? null,
+        site:       data.site ?? null,
         jobTitle:   data.jobTitle,
         role:       data.role,
         isActive:   data.isActive,
@@ -248,6 +303,93 @@ async function main() {
   }
 
   console.log(`   ✓  ${usersWithManager.length} manager relationships assigned`);
+
+  // ── Request assignment rules (Phase 5) ──────────────────────────────────────
+  console.log('   → Seeding request assignment rules…');
+
+  const [itAdmin, itPgh] = await Promise.all([
+    prisma.user.findUnique({ where: { username: 'admin.it' }, select: { id: true } }),
+    prisma.user.findUnique({ where: { username: 'it.pgh'  }, select: { id: true } }),
+  ]);
+
+  const RULES = [
+    { subsidiary: 'DICK', site: 'Tunis', assigneeUserId: itAdmin?.id },
+    { subsidiary: 'PGH',  site: 'HQ',    assigneeUserId: itPgh?.id },
+  ].filter((r) => r.assigneeUserId);
+
+  for (const r of RULES) {
+    await prisma.requestAssignmentRule.upsert({
+      where:  { subsidiary_site: { subsidiary: r.subsidiary, site: r.site } },
+      update: { assigneeUserId: r.assigneeUserId, isActive: true },
+      create: { subsidiary: r.subsidiary, site: r.site, assigneeUserId: r.assigneeUserId, isActive: true },
+    });
+  }
+
+  console.log(`   ✓  ${RULES.length} request assignment rules upserted`);
+
+  // ── Request categories + types (Sprint 2) ────────────────────────────────────
+  console.log('   → Seeding request categories…');
+
+  const categoryBySlug = {};
+
+  for (const cat of REQUEST_CATEGORIES) {
+    const { id, slug, ...rest } = cat;
+    const saved = await prisma.requestCategory.upsert({
+      where:  { slug },
+      update: {
+        name:        rest.name,
+        description: rest.description,
+        sortOrder:   rest.sortOrder,
+        isActive:    true,
+      },
+      create: {
+        id,
+        slug,
+        name:        rest.name,
+        description: rest.description,
+        sortOrder:   rest.sortOrder,
+        isActive:    true,
+      },
+    });
+    categoryBySlug[slug] = saved.id;
+  }
+
+  console.log(`   ✓  ${REQUEST_CATEGORIES.length} request categories upserted`);
+  console.log('   → Seeding request types…');
+
+  for (const rt of REQUEST_TYPES) {
+    const { categorySlug, sortOrder, ...typeData } = rt;
+    const categoryId = categoryBySlug[categorySlug];
+    if (!categoryId) {
+      throw new Error(`Unknown category slug "${categorySlug}" for type "${rt.name}"`);
+    }
+
+    const existing = await prisma.requestType.findFirst({ where: { name: rt.name } });
+    if (existing) {
+      await prisma.requestType.update({
+        where: { id: existing.id },
+        data:  {
+          description:         typeData.description,
+          approvalChainPreset: typeData.approvalChainPreset,
+          formTemplate:        typeData.formTemplate,
+          categoryId,
+          sortOrder,
+          isActive:            typeData.isActive ?? true,
+        },
+      });
+    } else {
+      await prisma.requestType.create({
+        data: { ...typeData, categoryId, sortOrder },
+      });
+    }
+  }
+
+  console.log(`   ✓  ${REQUEST_TYPES.length} request types upserted`);
+
+  console.log('   → Seeding demo requests (lifecycle QA)…');
+  const demoCount = await seedDemoRequests(prisma);
+  console.log(`   ✓  ${demoCount} demo requests upserted`);
+
   console.log('✅  Seed complete.');
 }
 

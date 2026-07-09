@@ -99,3 +99,21 @@ export async function getDepartments() {
   const { data } = await api.get('users/departments');
   return data.data.departments;
 }
+
+/**
+ * Fetch all distinct subsidiary names for the filter dropdown.
+ * @returns {Promise<string[]>}
+ */
+export async function getSubsidiaries() {
+  const { data } = await api.get('/users/subsidiaries');
+  return data.data.subsidiaries;
+}
+
+/**
+ * Fetch all distinct site names for the filter dropdown.
+ * @returns {Promise<string[]>}
+ */
+export async function getSites() {
+  const { data } = await api.get('/users/sites');
+  return data.data.sites;
+}

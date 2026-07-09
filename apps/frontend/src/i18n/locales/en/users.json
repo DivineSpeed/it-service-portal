@@ -68,7 +68,39 @@
       "USER_RESTORED": "Restored",
       "FORCE_LOGOUT": "Force logout",
       "MANAGER_ASSIGNED": "Manager assigned",
-      "MANAGER_REMOVED": "Manager removed"
+      "MANAGER_REMOVED": "Manager removed",
+      "REQUEST_CREATED": "Request created",
+      "REQUEST_SUBMITTED": "Request submitted",
+      "REQUEST_APPROVED": "Request approved",
+      "REQUEST_REJECTED": "Request rejected",
+      "REQUEST_STARTED": "Request started",
+      "REQUEST_COMPLETED": "Request completed",
+      "REQUEST_TYPE_CREATED": "Request type created",
+      "REQUEST_TYPE_UPDATED": "Request type updated",
+      "REQUEST_TYPE_DELETED": "Request type deleted",
+      "REQUEST_CATEGORY_CREATED": "Category created",
+      "REQUEST_CATEGORY_UPDATED": "Category updated",
+      "REQUEST_CATEGORY_DELETED": "Category deleted"
+    },
+    "details": {
+      "login": "{{name}} logged in",
+      "roleChanged": "{{name}} — role changed from {{from}} to {{to}}",
+      "userActivated": "{{name}} was activated",
+      "userDeactivated": "{{name}} was deactivated",
+      "userDeleted": "{{name}} was removed from the portal",
+      "forceLogout": "{{name}} was logged out from all sessions",
+      "managerAssigned": "Manager assigned for {{name}}",
+      "managerRemoved": "Manager removed for {{name}}",
+      "userRestored": "{{name}} was restored",
+      "requestCreated": "Draft created — {{title}} ({{typeName}})",
+      "requestDraftUpdated": "Draft updated — {{title}}",
+      "requestSubmitted": "Submitted — {{title}} ({{typeName}})",
+      "requestApproved": "Approved — {{title}}",
+      "requestRejected": "Rejected — {{title}}: {{comment}}",
+      "requestAssigned": "Assigned — {{title}} to {{assigneeName}}",
+      "requestUnassigned": "Assignment cleared — {{title}}",
+      "requestStarted": "Processing started — {{title}}",
+      "requestCompleted": "Completed — {{title}}"
     }
   },
   "success": {
@@ -87,6 +119,7 @@
     "active": "Active",
     "inactive": "Inactive",
     "addedThisWeek": "Added This Week",
+    "withoutManager": "No Manager Assigned",
     "byDepartment": "Users by Department",
     "byRole": "Users by Role",
     "noDeptData": "No department data available",
@@ -106,7 +139,9 @@
     "desc": "Descending"
   },
   "filter": {
-    "departments": "All Departments"
+    "departments": "All Departments",
+    "noManager": "No Manager Assigned",
+    "hasManager": "Has Manager"
   },
   "bulk": {
     "ariaToolbar": "Bulk user actions",

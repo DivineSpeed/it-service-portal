@@ -16,42 +16,64 @@ import {
   BellOutlined,
   LaptopOutlined,
   SafetyOutlined,
+  ApartmentOutlined,
+  AppstoreOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
 import AppSidebar   from '../../../../layouts/AppSidebar';
 import AppTopbar    from '../../../../layouts/AppTopbar';
 import useAuthStore from '../../../../store/authStore';
+import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
 import './AdminLayout.css';
 
 const COLLAPSE_KEY = 'admin-sidebar-collapsed';
 
-const ROUTE_TITLES = {
-  '/admin/dashboard':     'nav.dashboard',
-  '/admin/users':         'nav.users',
-  '/admin/requests':      'nav.requests',
-  '/admin/workstations':  'nav.workstations',
-  '/admin/access':        'nav.access',
-  '/admin/knowledge':     'nav.knowledge',
-  '/admin/notifications': 'nav.notifications',
-  '/admin/settings':      'nav.settings',
+const ROUTE_META = {
+  '/admin/dashboard':        { titleKey: 'nav.dashboard',        subtitleKey: 'nav.subtitle.dashboard',        Icon: DashboardOutlined },
+  '/admin/users':            { titleKey: 'nav.users',            subtitleKey: 'nav.subtitle.users',            Icon: TeamOutlined },
+  '/admin/requests':         { titleKey: 'nav.requests',         subtitleKey: 'nav.subtitle.requests',         Icon: FileTextOutlined },
+  '/admin/assignment-rules': { titleKey: 'nav.assignmentRules',  subtitleKey: 'nav.subtitle.assignmentRules',  Icon: ApartmentOutlined },
+  '/admin/request-catalog':  { titleKey: 'nav.requestCatalog',   subtitleKey: 'nav.subtitle.requestCatalog',   Icon: AppstoreOutlined },
+  '/admin/workstations':     { titleKey: 'nav.workstations',     subtitleKey: 'nav.subtitle.workstations',     Icon: LaptopOutlined },
+  '/admin/access':           { titleKey: 'nav.access',           subtitleKey: 'nav.subtitle.access',           Icon: SafetyOutlined },
+  '/admin/knowledge':        { titleKey: 'nav.knowledge',        subtitleKey: 'nav.subtitle.knowledge',        Icon: BookOutlined },
+  '/admin/notifications':    { titleKey: 'nav.notifications',    subtitleKey: 'nav.subtitle.notifications',    Icon: BellOutlined },
+  '/admin/settings':         { titleKey: 'nav.settings',         subtitleKey: 'nav.subtitle.settings',         Icon: DashboardOutlined },
 };
 
 export default function AdminLayout() {
   const { t, i18n } = useTranslation('common');
   const user  = useAuthStore((s) => s.user);
 
-  const navItems = useMemo(() => [
-    { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: '/admin/dashboard'    },
-    { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: '/admin/users'        },
-    { type: 'separator',   key: 'sep1' },
-    { key: 'requests',     label: t('nav.requests'),     icon: <FileTextOutlined />,  path: '/admin/requests'     },
-    { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: '/admin/workstations' },
-    { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: '/admin/access'       },
-    { type: 'separator',   key: 'sep2' },
-    { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: '/admin/knowledge'    },
-    { key: 'notifications',label: t('nav.notifications'),icon: <BellOutlined />,      path: '/admin/notifications'},
-  ], [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+
+  const navItems = useMemo(() => {
+    if (isDispatcher) {
+      return [
+        { key: 'dashboard',        label: t('nav.dashboard'),        icon: <DashboardOutlined />,  path: '/admin/dashboard'        },
+        { key: 'users',            label: t('nav.users'),            icon: <TeamOutlined />,       path: '/admin/users'            },
+        { type: 'separator',       key: 'sep-d1' },
+        { key: 'requests',         label: t('nav.requests'),         icon: <FileTextOutlined />,   path: '/admin/requests'         },
+        { key: 'assignment-rules', label: t('nav.assignmentRules'),  icon: <ApartmentOutlined />,  path: '/admin/assignment-rules' },
+        { key: 'request-catalog',  label: t('nav.requestCatalog'),   icon: <AppstoreOutlined />,   path: '/admin/request-catalog'  },
+        { type: 'separator',       key: 'sep-d2' },
+        { key: 'notifications',    label: t('nav.notifications'),    icon: <BellOutlined />,       path: '/admin/notifications'    },
+      ];
+    }
+
+    return [
+      { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: '/admin/dashboard'    },
+      { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: '/admin/users'        },
+      { type: 'separator',   key: 'sep1' },
+      { key: 'requests',     label: t('nav.requests'),     icon: <FileTextOutlined />,  path: '/admin/requests'     },
+      { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: '/admin/workstations' },
+      { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: '/admin/access'       },
+      { type: 'separator',   key: 'sep2' },
+      { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: '/admin/knowledge'    },
+      { key: 'notifications',label: t('nav.notifications'),icon: <BellOutlined />,      path: '/admin/notifications'},
+    ];
+  }, [i18n.language, isDispatcher]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="admin-layout">
@@ -61,7 +83,7 @@ export default function AdminLayout() {
         storageKey={COLLAPSE_KEY}
       />
       <div className="admin-layout__body">
-        <AppTopbar routeTitles={ROUTE_TITLES} />
+        <AppTopbar routeMeta={ROUTE_META} />
         <main className="admin-layout__content">
           <Outlet />
         </main>

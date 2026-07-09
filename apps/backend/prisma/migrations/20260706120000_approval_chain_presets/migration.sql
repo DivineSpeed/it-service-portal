@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "ApprovalChainPreset" ADD VALUE 'STANDARD_WITH_IT';
+ALTER TYPE "ApprovalChainPreset" ADD VALUE 'EXECUTIVE_ONLY';

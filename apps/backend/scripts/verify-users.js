@@ -406,9 +406,24 @@ await test('GET /stats with Admin cookie → 200 + users aggregate shape', async
     && typeof u?.active        === 'number'
     && typeof u?.inactive      === 'number'
     && typeof u?.addedThisWeek === 'number'
+    && typeof u?.withoutManager === 'number'
     && typeof u?.byRole        === 'object'
     && Array.isArray(u?.byDepartment);
   return { pass: valid, detail: valid ? '' : JSON.stringify(json?.data) };
+});
+
+await test('?hasManager=false returns only users without managerId', async () => {
+  const { json, status } = await req('GET', '/api/v1/users?hasManager=false', { cookie: adminCookie });
+  const users = json?.data ?? [];
+  const allNoManager = users.length > 0 && users.every((u) => u.managerId == null);
+  return { pass: status === 200 && allNoManager, detail: `count=${users.length}` };
+});
+
+await test('?hasManager=true returns only users with managerId', async () => {
+  const { json, status } = await req('GET', '/api/v1/users?hasManager=true', { cookie: adminCookie });
+  const users = json?.data ?? [];
+  const allHaveManager = users.length > 0 && users.every((u) => u.managerId != null);
+  return { pass: status === 200 && allHaveManager, detail: `count=${users.length}` };
 });
 
 await test('GET /stats with Employee cookie → 403', async () => {

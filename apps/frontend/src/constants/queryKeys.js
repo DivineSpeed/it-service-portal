@@ -9,9 +9,32 @@ export const queryKeys = {
   users: {
     root:  ['users'],
     audit: (userId) => ['users', userId, 'audit'],
+    departments:  ['users', 'departments'],
+    subsidiaries: ['users', 'subsidiaries'],
+    sites:        ['users', 'sites'],
   },
   managers: ['users', 'managers'],
   stats: {
     admin: ['admin', 'stats'],
+  },
+  requestTypes: {
+    root:   ['requestTypes'],
+    detail: (id) => ['requestTypes', id],
+    list:   (params) => ['requestTypes', 'list', params],
+  },
+  requestCategories: {
+    root:   ['requestCategories'],
+    detail: (id) => ['requestCategories', id],
+    catalog: ['requestCategories', 'catalog'],
+    admin:  ['requestCategories', 'admin'],
+  },
+  assignmentRules: {
+    root: ['assignmentRules'],
+  },
+  requests: {
+    root:   ['requests'],
+    detail: (id) => ['requests', id],
+    list:   (params) => ['requests', 'list', params],
+    pendingApproval: ['requests', 'pending-approval'],
   },
 };

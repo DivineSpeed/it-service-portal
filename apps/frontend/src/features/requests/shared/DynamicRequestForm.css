@@ -1,0 +1,23 @@
+.dyn-form__readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0 14px;
+  border-bottom: 1px dashed var(--color-border, #e5e7eb);
+  margin-bottom: 8px;
+}
+
+.dyn-form__readonly-label {
+  font-size: 12px;
+  color: var(--color-text-secondary, #6b7280);
+}
+
+.dyn-form__readonly-value {
+  font-size: 14px;
+  color: var(--color-text, #1f2937);
+}
+
+.dyn-form__readonly--computed .dyn-form__readonly-value {
+  font-style: italic;
+  color: var(--color-text-secondary, #6b7280);
+}

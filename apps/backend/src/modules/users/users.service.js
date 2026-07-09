@@ -18,7 +18,12 @@ import { CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js'
 // ─── Cache invalidation helper ────────────────────────────────────────────────
 
 async function invalidateUserCaches() {
-  await cacheDel(CACHE_KEYS.ADMIN_STATS, CACHE_KEYS.USER_DEPARTMENTS);
+  await cacheDel(
+    CACHE_KEYS.ADMIN_STATS,
+    CACHE_KEYS.USER_DEPARTMENTS,
+    CACHE_KEYS.USER_SUBSIDIARIES,
+    CACHE_KEYS.USER_SITES,
+  );
 }
 
 // ─── Private helpers ──────────────────────────────────────────────────────────
@@ -56,7 +61,8 @@ export async function changeUserRole(adminId, targetId, newRole) {
     action:     AUDIT_ACTIONS.ROLE_CHANGED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `Role changed from ${target.role} to ${newRole}`,
+    detailsKey: 'roleChanged',
+    detailsParams: { name: target.fullName, from: target.role, to: newRole },
     userId:     adminId,
   });
 
@@ -78,7 +84,8 @@ export async function changeUserStatus(adminId, targetId, isActive) {
     action:     isActive ? AUDIT_ACTIONS.USER_ACTIVATED : AUDIT_ACTIONS.USER_DEACTIVATED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was ${isActive ? 'activated' : 'deactivated'}`,
+    detailsKey: isActive ? 'userActivated' : 'userDeactivated',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -104,7 +111,8 @@ export async function deleteUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.USER_DELETED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was soft-deleted from the portal`,
+    detailsKey: 'userDeleted',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -126,7 +134,8 @@ export async function forceLogoutUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.FORCE_LOGOUT,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was force-logged out`,
+    detailsKey: 'forceLogout',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -170,9 +179,8 @@ export async function reassignManager(adminId, targetId, managerId) {
     action:     managerId ? AUDIT_ACTIONS.MANAGER_ASSIGNED : AUDIT_ACTIONS.MANAGER_REMOVED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    managerId
-      ? `Manager assigned for ${target.fullName}`
-      : `Manager removed for ${target.fullName}`,
+    detailsKey: managerId ? 'managerAssigned' : 'managerRemoved',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -194,7 +202,8 @@ export async function restoreUser(adminId, targetId) {
     action:     AUDIT_ACTIONS.USER_RESTORED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
-    details:    `${target.fullName} was restored`,
+    detailsKey: 'userRestored',
+    detailsParams: { name: target.fullName },
     userId:     adminId,
   });
 
@@ -218,4 +227,40 @@ export async function getDistinctDepartments() {
   const departments = rows.map((r) => r.department);
   await cacheSet(CACHE_KEYS.USER_DEPARTMENTS, departments, TTL.DEPARTMENTS);
   return departments;
+}
+
+// ─── getDistinctSubsidiaries ──────────────────────────────────────────────────
+
+export async function getDistinctSubsidiaries() {
+  const cached = await cacheGet(CACHE_KEYS.USER_SUBSIDIARIES);
+  if (cached) return cached;
+
+  const rows = await prisma.user.findMany({
+    where:    nonDeletedUserWhere({ subsidiary: { not: null } }),
+    select:   { subsidiary: true },
+    distinct: ['subsidiary'],
+    orderBy:  { subsidiary: 'asc' },
+  });
+
+  const subsidiaries = rows.map((r) => r.subsidiary);
+  await cacheSet(CACHE_KEYS.USER_SUBSIDIARIES, subsidiaries, TTL.SUBSIDIARIES);
+  return subsidiaries;
+}
+
+// ─── getDistinctSites ─────────────────────────────────────────────────────────
+
+export async function getDistinctSites() {
+  const cached = await cacheGet(CACHE_KEYS.USER_SITES);
+  if (cached) return cached;
+
+  const rows = await prisma.user.findMany({
+    where:    nonDeletedUserWhere({ site: { not: null } }),
+    select:   { site: true },
+    distinct: ['site'],
+    orderBy:  { site: 'asc' },
+  });
+
+  const sites = rows.map((r) => r.site);
+  await cacheSet(CACHE_KEYS.USER_SITES, sites, TTL.SITES);
+  return sites;
 }

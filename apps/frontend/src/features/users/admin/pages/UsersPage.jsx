@@ -8,6 +8,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import RoleChangeModal  from '../../../../components/RoleChangeModal/RoleChangeModal';
 import UserDetailDrawer from '../../../../components/UserDetailDrawer/UserDetailDrawer';
@@ -32,17 +33,21 @@ import './UsersPage.css';
 
 export default function UsersPage() {
   const { t } = useTranslation('users');
+  const [searchParams] = useSearchParams();
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const currentUserId = useAuthStore((s) => s.user?.id);
   const roleFilterOptions = useRoleOptions();
   const invalidateUserCaches = useInvalidateUserCaches();
 
+  const initialHasManager = searchParams.get('hasManager') ?? undefined;
+
   const { data: rawUsers, meta, loading, search, setSearch, setQuery } =
     usePaginatedQuery(getUsers, {
       queryKey: queryKeys.users.root,
       msgApi,
       errorMsg: t('error.loadFailed'),
+      defaults: initialHasManager ? { hasManager: initialHasManager } : {},
     });
 
   const refreshUsers = useCallback(() => {
@@ -61,6 +66,7 @@ export default function UsersPage() {
 
   const [deptOptions,   setDeptOptions]   = useState([]);
   const [selectedDepts, setSelectedDepts] = useState([]);
+  const [hasManagerFilter, setHasManagerFilter] = useState(initialHasManager);
 
   useEffect(() => {
     getDepartments()
@@ -96,6 +102,11 @@ export default function UsersPage() {
   const handleDeptFilter = useCallback((depts) => {
     setSelectedDepts(depts);
     setQuery((q) => ({ ...q, page: 1, department: depts.length ? depts : undefined }));
+  }, [setQuery]);
+
+  const handleHasManagerFilter = useCallback((val) => {
+    setHasManagerFilter(val);
+    setQuery((q) => ({ ...q, page: 1, hasManager: val }));
   }, [setQuery]);
 
   const handleSortBy = useCallback((val) => {
@@ -147,9 +158,11 @@ export default function UsersPage() {
         sortOrder={sortOrder}
         selectedDepts={selectedDepts}
         deptOptions={deptOptions}
+        hasManagerFilter={hasManagerFilter}
         onRoleFilter={handleRoleFilter}
         onStatusFilter={handleStatusFilter}
         onDeptFilter={handleDeptFilter}
+        onHasManagerFilter={handleHasManagerFilter}
         onSortBy={handleSortBy}
         onToggleSortOrder={toggleSortOrder}
       />

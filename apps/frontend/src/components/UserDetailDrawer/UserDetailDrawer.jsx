@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import {
-  Drawer, Tabs, Tag, Tooltip, Pagination,
+  Drawer, Tabs, Tooltip,
   Select, Button, message, Typography, Spin, Popconfirm,
 } from 'antd';
 import {
@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation }    from 'react-i18next';
 import RoleBadge             from '../RoleBadge/RoleBadge';
+import AuditActionBadge      from '../AuditActionBadge/AuditActionBadge';
 import UserAvatar             from '../UserAvatar/UserAvatar';
 import { useApiAction }      from '../../hooks/useApiAction';
 import { usePaginatedQuery } from '../../hooks/usePaginatedQuery';
@@ -21,24 +22,11 @@ import { useManagers }       from '../../hooks/useManagers';
 import { queryKeys }         from '../../constants/queryKeys';
 import { ROLES }             from '../../constants/roles';
 import { formatDate, formatRelativeTime } from '../../utils/format';
+import { formatAuditDetails } from '../../utils/auditDetails';
 import { getUserAuditLog, reassignManager } from '../../services/usersService';
 import './UserDetailDrawer.css';
 
 const { Text } = Typography;
-
-// ─── Audit action → Ant Design tag color ─────────────────────────────────────
-const ACTION_COLOR = {
-  LOGIN:            'blue',
-  LOGOUT:           'default',
-  ROLE_CHANGED:     'purple',
-  USER_ACTIVATED:   'success',
-  USER_DEACTIVATED: 'warning',
-  FORCE_LOGOUT:     'error',
-  USER_DELETED:     'error',
-  USER_RESTORED:    'green',     // B4: was missing
-  MANAGER_ASSIGNED: 'cyan',
-  MANAGER_REMOVED:  'volcano',
-};
 
 // ─── Hoisted style constants (F4) ────────────────────────────────────────────
 const managerNameStyle   = { flex: 1, fontSize: 13 };
@@ -47,13 +35,13 @@ const managerNameStyle   = { flex: 1, fontSize: 13 };
 function ActivityTab({ userId, msgApi }) {
   const { t, i18n } = useTranslation('users');
 
-  const { data: logs, meta, loading, setQuery } = usePaginatedQuery(
+  const { data: logs, loading } = usePaginatedQuery(
     (params) => getUserAuditLog(userId, params),
     {
       queryKey: queryKeys.users.audit(userId),
       msgApi,
       errorMsg: t('error.loadFailed'),
-      defaults: { limit: 8 },
+      defaults: { limit: 10, page: 1 },
     },
   );
 
@@ -65,11 +53,11 @@ function ActivityTab({ userId, msgApi }) {
       <div className="udd__log-list">
         {logs.map((entry) => (
           <div key={entry.id} className="udd__log-entry">
-            <Tag color={ACTION_COLOR[entry.action] ?? 'default'} style={{ margin: 0, fontSize: 11 }}>
-              {t(`audit.actions.${entry.action}`, entry.action)}
-            </Tag>
+            <AuditActionBadge action={entry.action} />
             <div className="udd__log-body">
-              <span className="udd__log-details">{entry.details}</span>
+              <span className="udd__log-details">
+                {formatAuditDetails(entry, t)}
+              </span>
               <Tooltip title={formatDate(entry.timestamp)}>
                 <span className="udd__log-time">{formatRelativeTime(entry.timestamp, i18n.language)}</span>
               </Tooltip>
@@ -77,18 +65,6 @@ function ActivityTab({ userId, msgApi }) {
           </div>
         ))}
       </div>
-      {meta.totalPages > 1 && (
-        <div className="udd__pagination">
-          <Pagination
-            current={meta.page}
-            pageSize={meta.limit}
-            total={meta.total}
-            size="small"
-            showSizeChanger={false}
-            onChange={(p) => setQuery((q) => ({ ...q, page: p }))}
-          />
-        </div>
-      )}
     </>
   );
 }

@@ -25,6 +25,8 @@ import Redis from 'ioredis';
 export const TTL = {
   STATS:       60,    // Admin dashboard aggregate stats
   DEPARTMENTS: 300,   // Distinct department names list
+  SUBSIDIARIES: 300,  // Distinct subsidiary names list
+  SITES:       300,   // Distinct site names list
 };
 
 // ─── Client state ─────────────────────────────────────────────────────────────

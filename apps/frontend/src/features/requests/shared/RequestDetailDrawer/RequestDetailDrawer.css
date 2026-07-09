@@ -1,0 +1,103 @@
+.rdd__requester {
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+  padding:        12px 14px;
+  border-radius:  var(--radius-md);
+  background:     var(--color-surface-sunken);
+  margin-bottom:  16px;
+}
+
+.rdd__requester-name {
+  font-weight: var(--font-weight-semibold);
+  font-size:   var(--font-size-sm);
+  color:       var(--color-text-primary);
+}
+
+.rdd__requester-meta {
+  font-size: var(--font-size-xs);
+  color:     var(--color-text-secondary);
+}
+
+.rdd__callout {
+  padding:       12px 14px;
+  border-radius: var(--radius-md);
+  background:    var(--color-brand-navy-alpha-06);
+  border:        1px solid var(--color-brand-navy-alpha-15);
+  font-size:     var(--font-size-sm);
+  color:         var(--color-text-secondary);
+  line-height:   1.5;
+  margin-bottom: 16px;
+}
+
+.rdd__section {
+  margin-bottom: 20px;
+}
+
+.rdd__section-title {
+  margin:        0 0 10px;
+  font-size:     var(--font-size-sm);
+  font-weight:   var(--font-weight-semibold);
+  color:         var(--color-text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.rdd__stats {
+  display:               grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap:                   10px;
+}
+
+.rdd__stat {
+  padding:       10px 12px;
+  border-radius: var(--radius-md);
+  background:    var(--color-surface-sunken);
+  border:        1px solid var(--color-border-subtle);
+  display:       flex;
+  flex-direction: column;
+  gap:           4px;
+}
+
+.rdd__stat-label {
+  font-size:   var(--font-size-xs);
+  color:       var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.rdd__stat-value {
+  font-size:   var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color:       var(--color-text-primary);
+}
+
+/* ─── Approve modal (split-screen form + preview) ────────────────────────── */
+
+.rdd__approve-modal .ant-modal-body {
+  max-height: 75vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.rdd__approve-card {
+  height: 100%;
+}
+
+.rdd__approve-card .ant-card-body {
+  padding: 16px;
+}
+
+.rdd__approve-subheading.ant-typography {
+  margin: 0 0 12px;
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--color-text-secondary);
+}
+
+.rdd__approve-divider {
+  height:        1px;
+  background:    var(--color-border-subtle);
+  margin:        4px 0 20px;
+}
+

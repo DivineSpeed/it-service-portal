@@ -1,0 +1,31 @@
+.rdd__header {
+  display:        flex;
+  flex-direction: column;
+  gap:            10px;
+  padding-bottom: 16px;
+  border-bottom:  1px solid var(--color-border-subtle);
+  margin-bottom:  16px;
+}
+
+.rdd__category {
+  font-size:      var(--font-size-xs);
+  font-weight:    var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color:          var(--color-brand-navy);
+}
+
+.rdd__title {
+  margin:      0;
+  font-size:   var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color:       var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.rdd__header-meta {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+  flex-wrap:   wrap;
+}

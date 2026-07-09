@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { paginationSchema } from '../../lib/pagination.js';
+import { REQUEST_STATUSES } from '../../lib/constants.js';
+import { REQUEST_SORT_FIELDS, SORT_ORDERS } from '../../lib/constants.js';
+
+export const createRequestSchema = z.object({
+  requestTypeId: z.string().min(1).max(64),
+  title:         z.string().min(2).max(200).trim().optional(),
+  description:   z.string().max(2000).trim().optional().nullable(),
+  formData:      z.record(z.string(), z.unknown()).default({}),
+  submit:        z.boolean().optional().default(false),
+});
+
+export const updateRequestSchema = z.object({
+  title:       z.string().min(2).max(200).trim().optional(),
+  description: z.string().max(2000).trim().optional().nullable(),
+  formData:    z.record(z.string(), z.unknown()).optional(),
+}).refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'At least one field must be provided' },
+);
+
+export const listRequestsQuerySchema = paginationSchema.extend({
+  status: z.enum([...REQUEST_STATUSES]).optional(),
+  statuses: z.array(z.enum([...REQUEST_STATUSES])).min(1).max(10).optional(),
+  search: z.string().trim().min(1).max(200).optional(),
+  q: z.string().trim().min(1).max(200).optional(),
+  requestTypeId: z.string().min(1).max(64).optional(),
+  categorySlug: z.string().trim().min(1).max(64).optional(),
+  assigneeId: z.string().uuid().optional(),
+  unassigned: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      if (typeof v === 'boolean') return v;
+      return v === 'true';
+    }),
+  subsidiary: z.string().trim().min(1).max(80).optional(),
+  site: z.string().trim().min(1).max(80).optional(),
+  sortBy: z.enum(REQUEST_SORT_FIELDS).optional().default('submittedAt'),
+  sortOrder: z.enum(SORT_ORDERS).optional().default('desc'),
+  submittedFrom: z.coerce.date().optional(),
+  submittedTo: z.coerce.date().optional(),
+});
+
+export const requestIdParamsSchema = z.object({
+  id: z.string().min(1).max(64),
+});
+
+export const approveRequestSchema = z.object({
+  comment:        z.string().max(2000).trim().optional().nullable(),
+  formData:       z.record(z.string(), z.unknown()).optional(),
+  signatureImage: z.string().min(1, 'A signature is required'),
+});
+
+export const rejectRequestSchema = z.object({
+  comment: z.string().min(1, 'A reason is required when rejecting').max(2000).trim(),
+});
+
+export const listPendingApprovalQuerySchema = paginationSchema;
+
+export const assignRequestSchema = z.object({
+  assigneeUserId: z.string().uuid().nullable(),
+});

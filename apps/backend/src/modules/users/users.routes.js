@@ -3,6 +3,8 @@
  *
  * GET    /api/v1/users                 → list users (paginated, filtered, sorted)
  * GET    /api/v1/users/departments     → distinct department names (for filter dropdown)
+ * GET    /api/v1/users/subsidiaries    → distinct subsidiary names (for filter dropdown)
+ * GET    /api/v1/users/sites           → distinct site names (for filter dropdown)
  * GET    /api/v1/users/:id             → get single user
  * GET    /api/v1/users/:id/audit       → paginated audit log for a user
  * PATCH  /api/v1/users/:id/role        → change role
@@ -28,6 +30,8 @@ import {
 import {
   listUsers,
   getDepartments,
+  getSubsidiaries,
+  getSites,
   getUser,
   updateRole,
   updateStatus,
@@ -45,6 +49,8 @@ router.use(authenticate, requireRole(ROLES.IT_ADMINISTRATOR));
 
 router.get('/',              validateQuery(ListUsersQuerySchema), listUsers);
 router.get('/departments',   getDepartments);
+router.get('/subsidiaries',  getSubsidiaries);
+router.get('/sites',         getSites);
 router.get('/:id/audit',     validateParams(UserIdParamsSchema), validateQuery(paginationSchema), getAuditLog);
 router.get('/:id',           validateParams(UserIdParamsSchema), getUser);
 router.patch('/:id/role',    validateParams(UserIdParamsSchema), validate(UpdateRoleSchema),         updateRole);

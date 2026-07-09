@@ -6,17 +6,19 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import enCommon from './locales/en/common.json';
 import enAuth   from './locales/en/auth.json';
 import enUsers  from './locales/en/users.json';
+import enRequests from './locales/en/requests.json';
 import frCommon from './locales/fr/common.json';
 import frAuth   from './locales/fr/auth.json';
 import frUsers  from './locales/fr/users.json';
+import frRequests from './locales/fr/requests.json';
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: {
-      en: { common: enCommon, auth: enAuth, users: enUsers },
-      fr: { common: frCommon, auth: frAuth, users: frUsers },
+      en: { common: enCommon, auth: enAuth, users: enUsers, requests: enRequests },
+      fr: { common: frCommon, auth: frAuth, users: frUsers, requests: frRequests },
     },
     lng:             'fr',     // default language
     fallbackLng:     'en',
