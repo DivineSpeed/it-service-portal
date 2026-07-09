@@ -7,6 +7,8 @@ import requestCategoriesRouter from '../modules/request-categories/request-categ
 import requestsRouter from '../modules/requests/requests.routes.js';
 import assignmentRulesRouter from '../modules/assignment-rules/assignment-rules.routes.js';
 
+import assistantRouter from '../../chatbot/assistant.routes.js';
+
 // ─── v1 API Router ────────────────────────────────────────────────────────────
 // All modules register here. app.js never changes.
 // Adding a new module = 2 lines below.
@@ -21,5 +23,6 @@ v1Router.use('/request-categories', requestCategoriesRouter);
 v1Router.use('/requests', requestsRouter);
 v1Router.use('/assignment-rules', assignmentRulesRouter);
 // v1Router.use('/knowledge', kbRouter);       ← Sprint 3
+v1Router.use('/assistant', assistantRouter);
 
 export default v1Router;

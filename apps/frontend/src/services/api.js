@@ -3,8 +3,13 @@ import { notifier } from './notifier';
 import useAuthStore from '../store/authStore';
 import i18n from '../i18n';
 
+const rawApiBaseUrl = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
+const apiBaseUrl = /\/api$/i.test(rawApiBaseUrl)
+  ? `${rawApiBaseUrl}/v1`
+  : rawApiBaseUrl;
+
 const api = axios.create({
-  baseURL:      import.meta.env.VITE_API_URL || '/api/v1',
+  baseURL:      `${apiBaseUrl}/`,
   withCredentials: true,  // send httpOnly cookies automatically on every request
   headers: { 'Content-Type': 'application/json' },
 });
@@ -17,9 +22,10 @@ api.interceptors.response.use(
   (error) => {
     const status  = error.response?.status;
     const url     = error.config?.url ?? '';
+    const isLoginRequest = url === 'auth/login' || url.endsWith('/auth/login');
 
     // 401 on a protected route → session expired, not a login failure
-    if (status === 401 && !url.includes('/auth/login')) {
+    if (status === 401 && !isLoginRequest) {
       useAuthStore.getState().logout();
       window.location.href = '/login';
       return Promise.reject(error);

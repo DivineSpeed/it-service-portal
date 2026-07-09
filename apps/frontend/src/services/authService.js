@@ -19,7 +19,7 @@ import api from './api';
  * @returns {Promise<{ user: object }>}
  */
 export async function login({ cin, password }) {
-  const { data: body } = await api.post('/auth/login', { cin, password });
+  const { data: body } = await api.post('auth/login', { cin, password });
   return body.data;   // { user }
 }
 
@@ -28,7 +28,7 @@ export async function login({ cin, password }) {
  * @returns {Promise<object>} user
  */
 export async function getMe() {
-  const { data: body } = await api.get('/auth/me');
+  const { data: body } = await api.get('auth/me');
   return body.data.user;
 }
 
@@ -37,5 +37,5 @@ export async function getMe() {
  * Always resolves — ignore errors so local state is always cleared.
  */
 export async function logout() {
-  await api.post('/auth/logout');
+  await api.post('auth/logout');
 }
