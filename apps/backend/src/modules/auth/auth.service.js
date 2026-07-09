@@ -55,6 +55,8 @@ export async function login(cin, password) {
     fullName:    ldapUser.fullName,
     department:  ldapUser.department,
     jobTitle:    ldapUser.jobTitle,
+    subsidiary:  ldapUser.subsidiary || null,
+    site:        ldapUser.site || null,
     role,
     managerId,
     lastLoginAt: new Date(),
@@ -72,8 +74,8 @@ export async function login(cin, password) {
     userId:     user.id,
   });
 
-  // Invalidate department cache — LDAP upsert may have changed department
-  await cacheDel(CACHE_KEYS.USER_DEPARTMENTS);
+  // Invalidate cached distinct-value lists — LDAP upsert may have changed them
+  await cacheDel(CACHE_KEYS.USER_DEPARTMENTS, CACHE_KEYS.USER_SUBSIDIARIES, CACHE_KEYS.USER_SITES);
 
   // 6. Check account status and get sessionVersion — one query does both.
   //    isActive: admin-controlled flag.  deletedAt: soft-delete guard.

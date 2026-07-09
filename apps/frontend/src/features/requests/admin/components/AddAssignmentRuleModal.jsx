@@ -2,19 +2,11 @@ import { Form, Modal, Select } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const SUBSIDIARY_OPTIONS = [
-  { value: 'DICK', label: 'DICK' },
-  { value: 'PGH', label: 'PGH' },
-];
-
-const SITE_OPTIONS = [
-  { value: 'Tunis', label: 'Tunis' },
-  { value: 'HQ', label: 'HQ' },
-];
-
 export default function AddAssignmentRuleModal({
   open,
   adminOptions,
+  subsidiaryOptions,
+  siteOptions,
   onCancel,
   onSubmit,
 }) {
@@ -22,7 +14,7 @@ export default function AddAssignmentRuleModal({
   const [form] = Form.useForm();
 
   useEffect(() => {
-    if (!open) form.resetFields();
+    if (open) form.resetFields();
   }, [open, form]);
 
   async function handleOk() {
@@ -45,7 +37,7 @@ export default function AddAssignmentRuleModal({
           label={t('queue.subsidiary')}
           rules={[{ required: true, message: t('rules.subsidiaryRequired') }]}
         >
-          <Select placeholder={t('queue.subsidiary')} options={SUBSIDIARY_OPTIONS} />
+          <Select placeholder={t('queue.subsidiary')} options={subsidiaryOptions} />
         </Form.Item>
 
         <Form.Item
@@ -53,7 +45,7 @@ export default function AddAssignmentRuleModal({
           label={t('queue.site')}
           rules={[{ required: true, message: t('rules.siteRequired') }]}
         >
-          <Select placeholder={t('queue.site')} options={SITE_OPTIONS} />
+          <Select placeholder={t('queue.site')} options={siteOptions} />
         </Form.Item>
 
         <Form.Item

@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Button, Drawer, Descriptions, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Drawer, Descriptions, Select, Space, Table } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,17 +14,10 @@ import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
+import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
-
-const STATUS_COLORS = {
-  DRAFT:       'default',
-  SUBMITTED:   'processing',
-  APPROVED:    'success',
-  REJECTED:    'error',
-  IN_PROGRESS: 'warning',
-  COMPLETED:   'success',
-  EXPIRED:     'default',
-};
+import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
+import { formatDate } from '../../../../utils/format';
 
 function useBasePath() {
   const { pathname } = useLocation();
@@ -66,7 +59,7 @@ export default function MyRequestsPage() {
 
   const statusOptions = useMemo(() => [
     { value: undefined, label: t('filters.allStatuses') },
-    ...Object.keys(STATUS_COLORS).map((s) => ({ value: s, label: t(`status.${s}`) })),
+    ...REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
   ], [t]);
 
   const columns = useMemo(() => [
@@ -76,13 +69,13 @@ export default function MyRequestsPage() {
       title: t('columns.status'),
       dataIndex: 'status',
       key: 'status',
-      render: (status) => <Tag color={STATUS_COLORS[status]}>{t(`status.${status}`)}</Tag>,
+      render: (status) => <RequestStatusBadge status={status} />,
     },
     {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      render: (v) => (v ? new Date(v).toLocaleDateString() : '—'),
+      render: (v) => formatDate(v) ?? '—',
     },
     {
       title: t('columns.actions'),
@@ -90,7 +83,7 @@ export default function MyRequestsPage() {
       render: (_, record) => (
         <Space>
           <Button type="link" onClick={() => setDetail(record)}>{t('actions.view')}</Button>
-          {record.status === 'DRAFT' && canSubmit && (
+          {record.status === REQUEST_STATUS.DRAFT && canSubmit && (
             <Button type="link" onClick={() => handleSubmitDraft(record)}>
               {t('actions.submit')}
             </Button>
@@ -152,7 +145,7 @@ export default function MyRequestsPage() {
             <Descriptions.Item label={t('columns.title')}>{detail.title}</Descriptions.Item>
             <Descriptions.Item label={t('columns.type')}>{detail.requestType?.name}</Descriptions.Item>
             <Descriptions.Item label={t('columns.status')}>
-              <Tag color={STATUS_COLORS[detail.status]}>{t(`status.${detail.status}`)}</Tag>
+              <RequestStatusBadge status={detail.status} />
             </Descriptions.Item>
           </Descriptions>
         )}

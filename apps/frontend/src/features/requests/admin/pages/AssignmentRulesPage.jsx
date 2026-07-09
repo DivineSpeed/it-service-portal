@@ -17,7 +17,7 @@ import {
   createAssignmentRule,
   deleteAssignmentRule,
 } from '../../../../services/assignmentRulesService';
-import { getUsers } from '../../../../services/usersService';
+import { getUsers, getSubsidiaries, getSites } from '../../../../services/usersService';
 
 import AssignmentRulesSummary from '../components/AssignmentRulesSummary';
 import AssignmentRulesToolbar from '../components/AssignmentRulesToolbar';
@@ -27,7 +27,6 @@ import OverwriteRuleConfirmModal from '../components/OverwriteRuleConfirmModal';
 import { useAssignmentRulesColumns } from '../hooks/useAssignmentRulesColumns';
 
 import '../../../users/admin/pages/UsersPage.css';
-import '../requests-admin.css';
 
 const PAGE_SIZE = 10;
 
@@ -68,6 +67,30 @@ export default function AssignmentRulesPage() {
       label: `${u.fullName} (${u.jobTitle || u.email})`,
     })),
     [adminUsers],
+  );
+
+  const { data: subsidiaries = [] } = useQuery({
+    queryKey: queryKeys.users.subsidiaries,
+    queryFn:  getSubsidiaries,
+    enabled:  isDispatcher,
+    staleTime: 60_000,
+  });
+
+  const { data: sites = [] } = useQuery({
+    queryKey: queryKeys.users.sites,
+    queryFn:  getSites,
+    enabled:  isDispatcher,
+    staleTime: 60_000,
+  });
+
+  const subsidiaryOptions = useMemo(
+    () => subsidiaries.map((s) => ({ value: s, label: s })),
+    [subsidiaries],
+  );
+
+  const siteOptions = useMemo(
+    () => sites.map((s) => ({ value: s, label: s })),
+    [sites],
   );
 
   const filteredRules = useMemo(() => {
@@ -171,6 +194,7 @@ export default function AssignmentRulesPage() {
         search={search}
         onSearchChange={handleSearchChange}
         subsidiaryFilter={subsidiaryFilter}
+        subsidiaryOptions={subsidiaryOptions}
         onSubsidiaryFilter={handleSubsidiaryFilter}
         onAdd={() => setAddOpen(true)}
       />
@@ -186,6 +210,8 @@ export default function AssignmentRulesPage() {
       <AddAssignmentRuleModal
         open={addOpen}
         adminOptions={adminOptions}
+        subsidiaryOptions={subsidiaryOptions}
+        siteOptions={siteOptions}
         onCancel={() => setAddOpen(false)}
         onSubmit={handleSubmitRule}
       />

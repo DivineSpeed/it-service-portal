@@ -3,14 +3,15 @@ import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
-import { ROLES } from '../../lib/roles.js';
+import { assertFound } from '../../lib/assertFound.js';
+import { canSeeInactive, isHiddenFromViewer } from '../../lib/authz.js';
 
 async function requireCategory(id) {
-  const category = await RequestCategoryModel.findById(id);
-  if (!category) {
-    throw createError(404, 'Request category not found', ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND);
-  }
-  return category;
+  return assertFound(
+    await RequestCategoryModel.findById(id),
+    'Request category not found',
+    ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND,
+  );
 }
 
 export async function listRequestCategories({
@@ -24,18 +25,18 @@ export async function listRequestCategories({
 }
 
 export async function getRequestCategoryById(id, { viewerRole, includeTypes = false } = {}) {
-  const activeOnly = viewerRole !== ROLES.IT_ADMINISTRATOR;
+  const activeOnly = !canSeeInactive(viewerRole);
 
   if (includeTypes) {
     const category = await RequestCategoryModel.findByIdWithTypes(id, { activeOnly });
-    if (!category || (!category.isActive && activeOnly)) {
+    if (!category || isHiddenFromViewer(category, viewerRole)) {
       throw createError(404, 'Request category not found', ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND);
     }
     return category;
   }
 
   const category = await requireCategory(id);
-  if (!category.isActive && viewerRole !== ROLES.IT_ADMINISTRATOR) {
+  if (isHiddenFromViewer(category, viewerRole)) {
     throw createError(404, 'Request category not found', ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND);
   }
   return category;
@@ -69,20 +70,17 @@ export async function createRequestCategory(data, actorId) {
 export async function updateRequestCategory(id, data, actorId) {
   await requireCategory(id);
 
-  if (data.slug) {
-    const existing = await RequestCategoryModel.findBySlug(data.slug);
-    if (existing && existing.id !== id) {
-      throw createError(409, 'Category slug already exists', ERROR_CODES.REQUEST_CATEGORY_SLUG_TAKEN);
-    }
-  }
-
   const category = await RequestCategoryModel.update(id, {
     ...(data.name !== undefined && { name: data.name }),
-    ...(data.slug !== undefined && { slug: data.slug }),
     ...(data.description !== undefined && { description: data.description }),
     ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
     ...(data.isActive !== undefined && { isActive: data.isActive }),
   });
+
+  // If a category is deactivated, cascade deactivation to its request types.
+  if (data.isActive === false) {
+    await RequestCategoryModel.deactivateTypes(id);
+  }
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.REQUEST_CATEGORY_UPDATED,
@@ -97,23 +95,14 @@ export async function updateRequestCategory(id, data, actorId) {
 
 export async function deleteRequestCategory(id, actorId) {
   const category = await requireCategory(id);
-  const typeCount = await RequestCategoryModel.countTypes(id);
-
-  if (typeCount > 0) {
-    throw createError(
-      409,
-      'Cannot delete a category that has request types',
-      ERROR_CODES.REQUEST_CATEGORY_HAS_TYPES,
-    );
-  }
-
-  await RequestCategoryModel.delete(id);
+  await RequestCategoryModel.deactivate(id);
+  await RequestCategoryModel.deactivateTypes(id);
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.REQUEST_CATEGORY_DELETED,
     entityType: ENTITY_TYPES.REQUEST_CATEGORY,
     entityId:   id,
-    details:    `Deleted request category "${category.name}"`,
+    details:    `Deactivated request category "${category.name}"`,
     userId:     actorId,
   });
 }

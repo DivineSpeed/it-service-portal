@@ -1,11 +1,11 @@
 import { sendSuccess } from '../../lib/respond.js';
-import { ROLES } from '../../lib/roles.js';
+import { canSeeInactive } from '../../lib/authz.js';
 import * as requestTypesService from './request-types.service.js';
 
 export async function listRequestTypes(req, res, next) {
   try {
     const includeInactive =
-      req.user.role === ROLES.IT_ADMINISTRATOR && req.query.includeInactive === 'true';
+      canSeeInactive(req.user.role) && req.query.includeInactive === 'true';
 
     const types = await requestTypesService.listRequestTypes({
       includeInactive,

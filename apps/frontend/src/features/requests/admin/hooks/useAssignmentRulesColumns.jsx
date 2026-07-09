@@ -51,6 +51,8 @@ export function useAssignmentRulesColumns({ run, refreshRules, onDelete }) {
         <div className="adt__actions">
           <ConfirmAction
             tooltip={t('rules.deleteRule')}
+            icon={<DeleteOutlined />}
+            danger
             confirm={t('rules.confirmDelete', {
               subsidiary: rule.subsidiary,
               site: rule.site,
@@ -59,11 +61,7 @@ export function useAssignmentRulesColumns({ run, refreshRules, onDelete }) {
               successMsg: t('queue.ruleDeleted'),
               onSuccess: refreshRules,
             })}
-          >
-            <button type="button" className="adt__icon-btn adt__icon-btn--danger">
-              <DeleteOutlined />
-            </button>
-          </ConfirmAction>
+          />
         </div>
       ),
     },

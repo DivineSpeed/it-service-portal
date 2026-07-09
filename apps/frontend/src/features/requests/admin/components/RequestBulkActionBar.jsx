@@ -8,6 +8,8 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
+import './RequestBulkActionBar.css';
+
 function RequestBulkActionBar({
   count,
   eligible,

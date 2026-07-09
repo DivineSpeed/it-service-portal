@@ -8,8 +8,10 @@
 // ─── Cache keys ───────────────────────────────────────────────────────────────
 
 export const CACHE_KEYS = Object.freeze({
-  ADMIN_STATS:      'admin:stats',
-  USER_DEPARTMENTS: 'users:departments',
+  ADMIN_STATS:       'admin:stats',
+  USER_DEPARTMENTS:  'users:departments',
+  USER_SUBSIDIARIES: 'users:subsidiaries',
+  USER_SITES:        'users:sites',
 });
 
 // ─── Audit log ────────────────────────────────────────────────────────────────
@@ -112,12 +114,24 @@ export const APPROVAL_STEP_TYPES = Object.freeze({
   INFO_RESP_PGH:    'INFO_RESP_PGH',
 });
 
-export const REQUEST_STATUSES = Object.freeze([
-  'DRAFT',
-  'SUBMITTED',
-  'APPROVED',
-  'REJECTED',
-  'IN_PROGRESS',
-  'COMPLETED',
-  'EXPIRED',
-]);
+/** Mirrors the Prisma RequestStatus enum in schema.prisma. */
+export const REQUEST_STATUS = Object.freeze({
+  DRAFT:       'DRAFT',
+  SUBMITTED:   'SUBMITTED',
+  APPROVED:    'APPROVED',
+  REJECTED:    'REJECTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED:   'COMPLETED',
+  EXPIRED:     'EXPIRED',
+});
+
+export const REQUEST_STATUSES = Object.freeze(Object.values(REQUEST_STATUS));
+
+/** Mirrors the Prisma ApprovalStepStatus enum in schema.prisma. */
+export const APPROVAL_STEP_STATUS = Object.freeze({
+  WAITING:  'WAITING',
+  PENDING:  'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  SKIPPED:  'SKIPPED',
+});

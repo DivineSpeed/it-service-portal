@@ -11,8 +11,10 @@ export async function getRequestTypes(params = {}) {
 }
 
 /** All request types including inactive (IT admin). */
-export async function getRequestTypesAdmin() {
-  const { data } = await api.get('/request-types', { params: { includeInactive: 'true' } });
+export async function getRequestTypesAdmin(params = {}) {
+  const { data } = await api.get('/request-types', {
+    params: { includeInactive: 'true', ...params },
+  });
   return data.data;
 }
 

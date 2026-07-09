@@ -1,25 +1,26 @@
-import { RequestModel } from '../../models/request.model.js';
+import { RequestTypeModel } from '../../models/request-type.model.js';
 import { RequestCategoryModel } from '../../models/request-category.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
-import { ROLES } from '../../lib/roles.js';
+import { assertFound } from '../../lib/assertFound.js';
+import { isHiddenFromViewer } from '../../lib/authz.js';
 
 async function requireType(id) {
-  const type = await RequestModel.findTypeById(id);
-  if (!type) {
-    throw createError(404, 'Request type not found', ERROR_CODES.REQUEST_TYPE_NOT_FOUND);
-  }
-  return type;
+  return assertFound(
+    await RequestTypeModel.findById(id),
+    'Request type not found',
+    ERROR_CODES.REQUEST_TYPE_NOT_FOUND,
+  );
 }
 
 async function requireCategoryId(categoryId) {
-  const category = await RequestCategoryModel.findById(categoryId);
-  if (!category) {
-    throw createError(404, 'Request category not found', ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND);
-  }
-  return category;
+  return assertFound(
+    await RequestCategoryModel.findById(categoryId),
+    'Request category not found',
+    ERROR_CODES.REQUEST_CATEGORY_NOT_FOUND,
+  );
 }
 
 export async function listRequestTypes({
@@ -27,7 +28,7 @@ export async function listRequestTypes({
   categoryId,
   categorySlug,
 } = {}) {
-  return RequestModel.findManyTypes({
+  return RequestTypeModel.findMany({
     activeOnly: !includeInactive,
     categoryId,
     categorySlug,
@@ -36,7 +37,7 @@ export async function listRequestTypes({
 
 export async function getRequestTypeById(id, { viewerRole } = {}) {
   const type = await requireType(id);
-  if (!type.isActive && viewerRole !== ROLES.IT_ADMINISTRATOR) {
+  if (isHiddenFromViewer(type, viewerRole)) {
     throw createError(404, 'Request type not found', ERROR_CODES.REQUEST_TYPE_NOT_FOUND);
   }
   return type;
@@ -45,7 +46,7 @@ export async function getRequestTypeById(id, { viewerRole } = {}) {
 export async function createRequestType(data, actorId) {
   await requireCategoryId(data.categoryId);
 
-  const type = await RequestModel.createType({
+  const type = await RequestTypeModel.create({
     name:                data.name,
     description:         data.description ?? null,
     categoryId:          data.categoryId,
@@ -70,7 +71,7 @@ export async function updateRequestType(id, data, actorId) {
   await requireType(id);
   if (data.categoryId) await requireCategoryId(data.categoryId);
 
-  const type = await RequestModel.updateType(id, {
+  const type = await RequestTypeModel.update(id, {
     ...(data.name !== undefined && { name: data.name }),
     ...(data.description !== undefined && { description: data.description }),
     ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
@@ -93,23 +94,13 @@ export async function updateRequestType(id, data, actorId) {
 
 export async function deleteRequestType(id, actorId) {
   const type = await requireType(id);
-  const requestCount = await RequestModel.countRequestsForType(id);
-
-  if (requestCount > 0) {
-    throw createError(
-      409,
-      'Cannot delete a request type that has existing requests',
-      ERROR_CODES.REQUEST_TYPE_HAS_REQUESTS,
-    );
-  }
-
-  await RequestModel.deleteType(id);
+  await RequestTypeModel.update(id, { isActive: false });
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.REQUEST_TYPE_DELETED,
     entityType: ENTITY_TYPES.REQUEST_TYPE,
     entityId:   id,
-    details:    `Deleted request type "${type.name}"`,
+    details:    `Deactivated request type "${type.name}"`,
     userId:     actorId,
   });
 }

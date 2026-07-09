@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import './AssignmentRulesSummary.css';
+
 export default function AssignmentRulesSummary({ rules }) {
   const { t } = useTranslation('requests');
 

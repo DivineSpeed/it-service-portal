@@ -20,11 +20,13 @@ ou: Groups
 # ─── Users ───────────────────────────────────────────────────────────────────
 #
 # Attribute mapping vs Active Directory:
-#   uid             → sAMAccountName  (login username)
-#   cn              → displayName     (full name)
-#   mail            → mail
-#   title           → title           (job title)
-#   departmentNumber→ department
+#   uid                        → sAMAccountName  (login username)
+#   cn                         → displayName     (full name)
+#   mail                       → mail
+#   title                      → title           (job title)
+#   departmentNumber           → department
+#   ou                         → subsidiary       (business unit, e.g. DICK / PGH)
+#   physicalDeliveryOfficeName → site             (office, e.g. Tunis / HQ)
 #
 # In ldapjs search filter: (uid=<username>)  →  on real AD: (sAMAccountName=<username>)
 
@@ -41,6 +43,8 @@ givenName: Ahmed
 mail: ahmed.benali@poulina.local
 title: Software Developer
 departmentNumber: Information Technology
+ou: DICK
+physicalDeliveryOfficeName: Tunis
 employeeNumber: 12345678
 manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
 userPassword: Employee@123
@@ -58,6 +62,8 @@ givenName: Sana
 mail: sana.chaabane@poulina.local
 title: IT Manager
 departmentNumber: Information Technology
+ou: DICK
+physicalDeliveryOfficeName: Tunis
 employeeNumber: 87654321
 userPassword: Manager@123
 
@@ -74,6 +80,8 @@ givenName: Mohamed
 mail: admin.it@poulina.local
 title: IT Administrator
 departmentNumber: Information Technology
+ou: PGH
+physicalDeliveryOfficeName: HQ
 employeeNumber: 11223344
 userPassword: ITAdmin@123
 
@@ -90,6 +98,8 @@ givenName: Amira
 mail: dispatcher.it@poulina.local
 title: IT Dispatcher
 departmentNumber: Information Technology
+ou: PGH
+physicalDeliveryOfficeName: HQ
 employeeNumber: 15000004
 userPassword: Dispatcher@123
 

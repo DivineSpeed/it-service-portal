@@ -130,3 +130,25 @@ export async function getDepartments(req, res, next) {
     next(err);
   }
 }
+
+// ─── GET /users/subsidiaries ──────────────────────────────────────────────────
+
+export async function getSubsidiaries(req, res, next) {
+  try {
+    const subsidiaries = await usersService.getDistinctSubsidiaries();
+    sendSuccess(res, { subsidiaries });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── GET /users/sites ─────────────────────────────────────────────────────────
+
+export async function getSites(req, res, next) {
+  try {
+    const sites = await usersService.getDistinctSites();
+    sendSuccess(res, { sites });
+  } catch (err) {
+    next(err);
+  }
+}

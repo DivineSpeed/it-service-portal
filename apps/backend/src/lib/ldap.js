@@ -24,7 +24,10 @@ export async function findUserByCin(cin) {
 
     const { searchEntries } = await client.search(process.env.LDAP_USERS_DN, {
       filter: `(employeeNumber=${cin})`,
-      attributes: ['dn', 'uid', 'cn', 'mail', 'title', 'departmentNumber', 'employeeNumber', 'manager'],
+      attributes: [
+        'dn', 'uid', 'cn', 'mail', 'title', 'departmentNumber',
+        'ou', 'physicalDeliveryOfficeName', 'employeeNumber', 'manager',
+      ],
     });
 
     if (!searchEntries.length) return null;
@@ -37,6 +40,8 @@ export async function findUserByCin(cin) {
       email:      String(e.mail        || ''),
       jobTitle:   String(e.title       || ''),
       department: String(e.departmentNumber || ''),
+      subsidiary: String(e.ou          || ''),
+      site:       String(e.physicalDeliveryOfficeName || ''),
       cin:        String(e.employeeNumber   || cin),
       managerDN:  e.manager ? String(e.manager) : null,
     };

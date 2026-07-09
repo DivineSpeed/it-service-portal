@@ -5,9 +5,10 @@
 import prisma from '../lib/prisma.js';
 
 export const requestCategoryBriefSelect = {
-  id:   true,
-  name: true,
-  slug: true,
+  id:       true,
+  name:     true,
+  slug:     true,
+  isActive: true,
 };
 
 export const requestCategoryListSelect = {
@@ -68,15 +69,13 @@ export const RequestCategoryModel = {
       where:  activeOnly ? { isActive: true } : undefined,
       select: {
         ...requestCategoryListSelect,
+        _count: { select: { requestTypes: true } },
         ...(includeTypes && {
           requestTypes: {
             where:   activeOnly ? { isActive: true } : undefined,
             select:  nestedTypeSelect,
             orderBy: typeOrder,
           },
-        }),
-        ...(!includeTypes && {
-          _count: { select: { requestTypes: true } },
         }),
       },
       orderBy: { sortOrder: 'asc' },
@@ -98,9 +97,16 @@ export const RequestCategoryModel = {
       select: requestCategoryDetailSelect,
     }),
 
-  delete: (id) =>
-    prisma.requestCategory.delete({
+  deactivate: (id) =>
+    prisma.requestCategory.update({
       where:  { id },
+      data:   { isActive: false },
       select: requestCategoryDetailSelect,
+    }),
+
+  deactivateTypes: (categoryId) =>
+    prisma.requestType.updateMany({
+      where: { categoryId },
+      data:  { isActive: false },
     }),
 };

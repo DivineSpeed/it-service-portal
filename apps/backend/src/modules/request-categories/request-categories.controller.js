@@ -1,11 +1,10 @@
 import { sendSuccess } from '../../lib/respond.js';
-import { ROLES } from '../../lib/roles.js';
+import { canSeeInactive } from '../../lib/authz.js';
 import * as requestCategoriesService from './request-categories.service.js';
 
 export async function listRequestCategories(req, res, next) {
   try {
-    const isAdmin = req.user.role === ROLES.IT_ADMINISTRATOR;
-    const includeInactive = isAdmin && req.query.includeInactive === 'true';
+    const includeInactive = canSeeInactive(req.user.role) && req.query.includeInactive === 'true';
     const includeTypes = req.query.includeTypes === 'true';
 
     const categories = await requestCategoriesService.listRequestCategories({

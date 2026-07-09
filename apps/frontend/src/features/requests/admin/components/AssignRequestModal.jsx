@@ -1,5 +1,7 @@
-import { Modal, Select, Space, Tag } from 'antd';
+import { Modal, Space, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
+
+import AssigneeSelect from './AssigneeSelect';
 
 export default function AssignRequestModal({
   open,
@@ -32,15 +34,11 @@ export default function AssignRequestModal({
             </span>
           </div>
 
-          <Select
-            placeholder={t('queue.assignTo')}
+          <AssigneeSelect
             value={assignTo}
-            onChange={onAssignToChange}
             options={adminOptions}
+            onChange={onAssignToChange}
             allowClear
-            showSearch
-            optionFilterProp="label"
-            style={{ width: '100%' }}
           />
         </Space>
       )}

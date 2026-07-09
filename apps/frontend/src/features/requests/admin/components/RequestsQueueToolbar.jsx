@@ -4,19 +4,18 @@ import { SearchOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/
 import { useTranslation } from 'react-i18next';
 
 import { REQUEST_SORT_BY, SORT_ORDER, DATE_PRESETS } from '../../../../constants/requestSortFields';
+import { REQUEST_STATUS } from '../../../../constants/requestStatus';
+import './RequestsQueueToolbar.css';
 
 const { RangePicker } = DatePicker;
 
-const STATUS_OPTIONS = ['SUBMITTED', 'APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
-
-const SUBSIDIARY_OPTIONS = [
-  { value: 'DICK', label: 'DICK' },
-  { value: 'PGH', label: 'PGH' },
-];
-
-const SITE_OPTIONS = [
-  { value: 'Tunis', label: 'Tunis' },
-  { value: 'HQ', label: 'HQ' },
+// Queue-actionable statuses only — DRAFT (employee-only) and EXPIRED (unused) are excluded.
+const STATUS_OPTIONS = [
+  REQUEST_STATUS.SUBMITTED,
+  REQUEST_STATUS.APPROVED,
+  REQUEST_STATUS.IN_PROGRESS,
+  REQUEST_STATUS.COMPLETED,
+  REQUEST_STATUS.REJECTED,
 ];
 
 const PRESET_KEYS = [DATE_PRESETS.H12, DATE_PRESETS.H24, DATE_PRESETS.H48];
@@ -33,6 +32,8 @@ function RequestsQueueToolbar({
   categoryOptions,
   typeOptions,
   assigneeOptions,
+  subsidiaryOptions,
+  siteOptions,
   isDispatcher,
   sortBy,
   sortOrder,
@@ -127,7 +128,7 @@ function RequestsQueueToolbar({
                 style={{ width: 112 }}
                 value={subsidiaryFilter}
                 onChange={onSubsidiaryChange}
-                options={SUBSIDIARY_OPTIONS}
+                options={subsidiaryOptions}
               />
 
               <Select
@@ -137,7 +138,7 @@ function RequestsQueueToolbar({
                 style={{ width: 96 }}
                 value={siteFilter}
                 onChange={onSiteChange}
-                options={SITE_OPTIONS}
+                options={siteOptions}
               />
             </>
           )}

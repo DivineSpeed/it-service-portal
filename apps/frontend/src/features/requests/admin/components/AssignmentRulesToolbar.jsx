@@ -2,15 +2,11 @@ import { Button, Input, Select } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
-const SUBSIDIARY_OPTIONS = [
-  { value: 'DICK', label: 'DICK' },
-  { value: 'PGH', label: 'PGH' },
-];
-
 export default function AssignmentRulesToolbar({
   search,
   onSearchChange,
   subsidiaryFilter,
+  subsidiaryOptions,
   onSubsidiaryFilter,
   onAdd,
 }) {
@@ -36,7 +32,7 @@ export default function AssignmentRulesToolbar({
           style={{ width: 155 }}
           value={subsidiaryFilter}
           onChange={onSubsidiaryFilter}
-          options={SUBSIDIARY_OPTIONS}
+          options={subsidiaryOptions}
         />
 
         <Button type="primary" icon={<PlusOutlined />} onClick={onAdd}>

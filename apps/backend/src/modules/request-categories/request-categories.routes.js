@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
-import { requireRole } from '../../middleware/roles.js';
+import { requireDispatcher } from '../../middleware/dispatcher.js';
 import { validate, validateQuery } from '../../middleware/validate.js';
-import { ROLES } from '../../lib/roles.js';
 import {
   createRequestCategory,
   getRequestCategory,
@@ -25,21 +24,21 @@ router.get('/:id', getRequestCategory);
 
 router.post(
   '/',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   validate(createRequestCategorySchema),
   createRequestCategory,
 );
 
 router.patch(
   '/:id',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   validate(updateRequestCategorySchema),
   updateRequestCategory,
 );
 
 router.delete(
   '/:id',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   deleteRequestCategory,
 );
 

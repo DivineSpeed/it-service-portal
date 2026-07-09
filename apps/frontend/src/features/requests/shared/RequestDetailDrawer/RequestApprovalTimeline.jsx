@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../../../utils/format';
-import './RequestDetailDrawer.css';
+import './RequestApprovalTimeline.css';
 
 const DOT_CLASS = {
   SUBMITTED:  'rdd__step-dot--submitted',

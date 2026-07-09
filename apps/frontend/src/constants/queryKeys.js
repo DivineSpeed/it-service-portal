@@ -9,6 +9,9 @@ export const queryKeys = {
   users: {
     root:  ['users'],
     audit: (userId) => ['users', userId, 'audit'],
+    departments:  ['users', 'departments'],
+    subsidiaries: ['users', 'subsidiaries'],
+    sites:        ['users', 'sites'],
   },
   managers: ['users', 'managers'],
   stats: {
@@ -23,6 +26,7 @@ export const queryKeys = {
     root:   ['requestCategories'],
     detail: (id) => ['requestCategories', id],
     catalog: ['requestCategories', 'catalog'],
+    admin:  ['requestCategories', 'admin'],
   },
   assignmentRules: {
     root: ['assignmentRules'],

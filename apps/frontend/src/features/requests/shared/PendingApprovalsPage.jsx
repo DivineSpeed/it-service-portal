@@ -3,18 +3,16 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Button, Space, Table, Tag, message } from 'antd';
+import { Button, Table, message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
 import RequestDetailDrawer from './RequestDetailDrawer';
+import RequestStatusBadge from '../../../components/RequestStatusBadge/RequestStatusBadge';
 import { usePaginatedQuery } from '../../../hooks/usePaginatedQuery';
 import { queryKeys } from '../../../constants/queryKeys';
 import { getPendingApprovals } from '../../../services/requestsService';
-
-const STATUS_COLORS = {
-  SUBMITTED: 'processing',
-};
+import { formatDate } from '../../../utils/format';
 
 export default function PendingApprovalsPage() {
   const { t } = useTranslation('requests');
@@ -40,13 +38,13 @@ export default function PendingApprovalsPage() {
       title: t('columns.status'),
       dataIndex: 'status',
       key: 'status',
-      render: (status) => <Tag color={STATUS_COLORS[status]}>{t(`status.${status}`)}</Tag>,
+      render: (status) => <RequestStatusBadge status={status} />,
     },
     {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      render: (v) => (v ? new Date(v).toLocaleDateString() : '—'),
+      render: (v) => formatDate(v) ?? '—',
     },
     {
       title: t('columns.actions'),

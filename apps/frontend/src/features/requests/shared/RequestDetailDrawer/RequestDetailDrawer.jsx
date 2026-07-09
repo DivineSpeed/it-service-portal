@@ -64,10 +64,16 @@ function RequestDetailDrawer({
     if (!open) {
       setRejectOpen(false);
       setApproveOpen(false);
-      rejectForm.resetFields();
-      approveForm.resetFields();
     }
-  }, [open, rejectForm, approveForm]);
+  }, [open]);
+
+  useEffect(() => {
+    if (approveOpen) approveForm.resetFields();
+  }, [approveOpen, approveForm]);
+
+  useEffect(() => {
+    if (rejectOpen) rejectForm.resetFields();
+  }, [rejectOpen, rejectForm]);
 
   const pendingStep = useMemo(
     () => request?.approvalSteps?.find((s) => s.status === 'PENDING'),

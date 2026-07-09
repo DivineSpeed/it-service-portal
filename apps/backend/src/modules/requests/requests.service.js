@@ -1,57 +1,33 @@
 /**
  * Requests Service — create, draft, submit, and list employee requests.
+ *
+ * Approve/reject and assignment/fulfillment actions live in
+ * requests.approval.js / requests.assignment.js and are re-exported here so
+ * the controller has a single import source.
  */
 
 import { RequestModel } from '../../models/request.model.js';
-import { RequestAssignmentRuleModel } from '../../models/request-assignment-rule.model.js';
-import { UserModel } from '../../models/user.model.js';
+import { RequestTypeModel } from '../../models/request-type.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { validateFormData } from '../../lib/form-template.js';
 import { assertCanSubmitRequests, buildApprovalSteps } from '../../lib/approval-chain.js';
-import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, DISPATCHER_TITLE, REQUEST_SORT_FIELDS } from '../../lib/constants.js';
+import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, REQUEST_SORT_FIELDS, REQUEST_STATUS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { ROLES } from '../../lib/roles.js';
-
-async function requireRequest(id) {
-  const request = await RequestModel.findById(id);
-  if (!request) {
-    throw createError(404, 'Request not found', ERROR_CODES.REQUEST_NOT_FOUND);
-  }
-  return request;
-}
+import { isDispatcher, canViewRequest } from './requests.authz.js';
+import { requireRequest, requireRequester, resolveAssigneeId } from './requests.helpers.js';
 
 async function requireActiveType(requestTypeId) {
-  const type = await RequestModel.findTypeById(requestTypeId);
+  const type = await RequestTypeModel.findById(requestTypeId);
   if (!type || !type.isActive) {
     throw createError(404, 'Request type not found', ERROR_CODES.REQUEST_TYPE_NOT_FOUND);
   }
   return type;
 }
 
-async function requireRequester(userId) {
-  const user = await UserModel.findById(userId);
-  if (!user) {
-    throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-  }
-  return user;
-}
-
-function canViewRequest(user, request) {
-  if (user.role === ROLES.IT_ADMINISTRATOR) {
-    if (isDispatcher(user)) return request.status !== 'DRAFT';
-    if (request.assignee?.id === user.id && request.status !== 'DRAFT') return true;
-  }
-  if (request.requester.id === user.id) return true;
-  return request.approvalSteps?.some((step) => step.approver.id === user.id) ?? false;
-}
-
 function resolveSubmitStatus(preset) {
-  return preset === APPROVAL_CHAIN_PRESETS.NONE ? 'APPROVED' : 'SUBMITTED';
-}
-
-function isDispatcher(user) {
-  return (user?.jobTitle ?? '') === DISPATCHER_TITLE;
+  return preset === APPROVAL_CHAIN_PRESETS.NONE ? REQUEST_STATUS.APPROVED : REQUEST_STATUS.SUBMITTED;
 }
 
 function assertHasRoutingInfo(user) {
@@ -62,14 +38,6 @@ function assertHasRoutingInfo(user) {
       ERROR_CODES.ROUTING_INFO_MISSING,
     );
   }
-}
-
-async function resolveAssigneeId(requester) {
-  const rule = await RequestAssignmentRuleModel.findMatch({
-    subsidiary: requester.subsidiary,
-    site:       requester.site,
-  });
-  return rule?.assignee?.id ?? null;
 }
 
 async function persistSubmittedRequest({ type, requester, title, description, formData }) {
@@ -84,7 +52,7 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   let assignedAt = null;
 
   // Auto-assign only when the request skips approval (NONE preset → APPROVED).
-  if (status === 'APPROVED') {
+  if (status === REQUEST_STATUS.APPROVED) {
     assigneeId = await resolveAssigneeId(requester);
     assignedAt = assigneeId ? now : null;
   }
@@ -139,7 +107,7 @@ export async function listRequests(
   //   - Dispatcher sees all non-draft requests
   //   - Regular IT admin sees assigned non-draft requests only
   if (user.role === ROLES.IT_ADMINISTRATOR) {
-    where.NOT = { status: 'DRAFT' };
+    where.NOT = { status: REQUEST_STATUS.DRAFT };
     if (!isDispatcher(user)) {
       where.assigneeId = user.id;
     }
@@ -227,7 +195,7 @@ export async function createRequest(data, user) {
   const request = await RequestModel.createRequest({
     title:         data.title ?? type.name,
     description:   data.description ?? null,
-    status:        'DRAFT',
+    status:        REQUEST_STATUS.DRAFT,
     formData:      data.formData,
     requesterId:   user.id,
     requestTypeId: type.id,
@@ -252,7 +220,7 @@ export async function updateRequest(id, data, user) {
     throw createError(403, 'Only the request owner can update this request');
   }
 
-  if (request.status !== 'DRAFT') {
+  if (request.status !== REQUEST_STATUS.DRAFT) {
     throw createError(
       409,
       'Only draft requests can be updated',
@@ -291,7 +259,7 @@ export async function submitRequest(id, user) {
     throw createError(403, 'Only the request owner can submit this request');
   }
 
-  if (request.status !== 'DRAFT') {
+  if (request.status !== REQUEST_STATUS.DRAFT) {
     throw createError(
       409,
       'Only draft requests can be submitted',
@@ -312,7 +280,7 @@ export async function submitRequest(id, user) {
   let assigneeId = null;
   let assignedAt = null;
 
-  if (status === 'APPROVED') {
+  if (status === REQUEST_STATUS.APPROVED) {
     assigneeId = await resolveAssigneeId(requester);
     assignedAt = assigneeId ? now : null;
   }
@@ -333,28 +301,6 @@ export async function submitRequest(id, user) {
   return updated;
 }
 
-function mapApprovalError(result) {
-  switch (result?.error) {
-    case 'NOT_FOUND':
-      throw createError(404, 'Request not found', ERROR_CODES.REQUEST_NOT_FOUND);
-    case 'NOT_CURRENT_APPROVER':
-      throw createError(
-        403,
-        'You are not the current approver for this request',
-        ERROR_CODES.NOT_CURRENT_APPROVER,
-      );
-    case 'NO_PENDING_STEP':
-    case 'INVALID_STATUS':
-      throw createError(
-        409,
-        'This action is not allowed for the current request status',
-        ERROR_CODES.INVALID_STATUS_TRANSITION,
-      );
-    default:
-      return result;
-  }
-}
-
 export async function listPendingApprovals(user, { page, limit } = {}) {
   const [requests, total] = await Promise.all([
     RequestModel.findPendingForApprover({ approverId: user.id, page, limit }),
@@ -364,177 +310,5 @@ export async function listPendingApprovals(user, { page, limit } = {}) {
   return { requests, total, page, limit };
 }
 
-export async function approveRequest(id, { comment }, user) {
-  const request = await requireRequest(id);
-  if (!canViewRequest(user, request)) {
-    throw createError(403, 'Insufficient permissions');
-  }
-
-  let updated = mapApprovalError(
-    await RequestModel.processApproval(id, user.id, comment ?? null),
-  );
-
-  if (updated.status === 'APPROVED' && !updated.assignee) {
-    const assigneeId = await resolveAssigneeId(updated.requester);
-    if (assigneeId) {
-      updated = await RequestModel.updateRequest(id, {
-        assigneeId,
-        assignedAt: new Date(),
-      });
-    }
-  }
-
-  await writeAuditLog({
-    action:     AUDIT_ACTIONS.REQUEST_APPROVED,
-    entityType: ENTITY_TYPES.REQUEST,
-    entityId:   updated.id,
-    detailsKey: 'requestApproved',
-    detailsParams: { title: updated.title },
-    userId:     user.id,
-  });
-
-  return updated;
-}
-
-export async function rejectRequest(id, { comment }, user) {
-  const request = await requireRequest(id);
-  if (!canViewRequest(user, request)) {
-    throw createError(403, 'Insufficient permissions');
-  }
-
-  const updated = mapApprovalError(
-    await RequestModel.processRejection(id, user.id, comment),
-  );
-
-  await writeAuditLog({
-    action:     AUDIT_ACTIONS.REQUEST_REJECTED,
-    entityType: ENTITY_TYPES.REQUEST,
-    entityId:   updated.id,
-    detailsKey: 'requestRejected',
-    detailsParams: { title: updated.title, comment },
-    userId:     user.id,
-  });
-
-  return updated;
-}
-
-async function requireItAdminAssignee(id) {
-  if (!id) {
-    throw createError(400, 'Assignee user id is required');
-  }
-  const user = await requireRequester(id);
-  if (user.role !== ROLES.IT_ADMINISTRATOR) {
-    throw createError(400, 'Assignee must be an IT admin');
-  }
-  return user;
-}
-
-function assertDispatcher(user) {
-  if (!isDispatcher(user)) {
-    throw createError(403, 'Insufficient permissions');
-  }
-}
-
-function assertAssignedActor(user, request) {
-  if (request.assignee?.id !== user.id) {
-    throw createError(403, 'Only the assigned IT admin can perform this action');
-  }
-}
-
-export async function assignRequest(id, { assigneeUserId }, user) {
-  assertDispatcher(user);
-  const request = await requireRequest(id);
-
-  if (request.status === 'DRAFT' || request.status === 'COMPLETED') {
-    throw createError(
-      409,
-      'This action is not allowed for the current request status',
-      ERROR_CODES.INVALID_STATUS_TRANSITION,
-    );
-  }
-
-  let assignee = null;
-  if (assigneeUserId) {
-    assignee = await requireItAdminAssignee(assigneeUserId);
-  }
-
-  const now = new Date();
-  const updated = await RequestModel.updateRequest(id, {
-    assigneeId: assigneeUserId,
-    assignedAt: assigneeUserId ? now : null,
-  });
-
-  await writeAuditLog({
-    action:     AUDIT_ACTIONS.REQUEST_STARTED,
-    entityType: ENTITY_TYPES.REQUEST,
-    entityId:   updated.id,
-    detailsKey: assigneeUserId ? 'requestAssigned' : 'requestUnassigned',
-    detailsParams: {
-      title:        updated.title,
-      assigneeName: assignee?.fullName ?? null,
-    },
-    userId:     user.id,
-  });
-
-  return updated;
-}
-
-export async function startRequest(id, user) {
-  const request = await requireRequest(id);
-
-  if (request.status !== 'APPROVED') {
-    throw createError(
-      409,
-      'This action is not allowed for the current request status',
-      ERROR_CODES.INVALID_STATUS_TRANSITION,
-    );
-  }
-
-  assertAssignedActor(user, request);
-
-  const updated = await RequestModel.updateRequest(id, {
-    status:    'IN_PROGRESS',
-    startedAt: new Date(),
-  });
-
-  await writeAuditLog({
-    action:     AUDIT_ACTIONS.REQUEST_STARTED,
-    entityType: ENTITY_TYPES.REQUEST,
-    entityId:   updated.id,
-    detailsKey: 'requestStarted',
-    detailsParams: { title: updated.title },
-    userId:     user.id,
-  });
-
-  return updated;
-}
-
-export async function completeRequest(id, user) {
-  const request = await requireRequest(id);
-
-  if (request.status !== 'IN_PROGRESS') {
-    throw createError(
-      409,
-      'This action is not allowed for the current request status',
-      ERROR_CODES.INVALID_STATUS_TRANSITION,
-    );
-  }
-
-  assertAssignedActor(user, request);
-
-  const updated = await RequestModel.updateRequest(id, {
-    status:      'COMPLETED',
-    completedAt: new Date(),
-  });
-
-  await writeAuditLog({
-    action:     AUDIT_ACTIONS.REQUEST_COMPLETED,
-    entityType: ENTITY_TYPES.REQUEST,
-    entityId:   updated.id,
-    detailsKey: 'requestCompleted',
-    detailsParams: { title: updated.title },
-    userId:     user.id,
-  });
-
-  return updated;
-}
+export { approveRequest, rejectRequest } from './requests.approval.js';
+export { assignRequest, startRequest, completeRequest } from './requests.assignment.js';

@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "requests": "Requests",
+    "requestCatalog": "Request catalog",
     "assignmentRules": "Assignment rules",
     "users": "Users",
     "knowledge": "Knowledge Base",
@@ -17,6 +18,7 @@
       "users": "Manage employee accounts and roles",
       "requests": "Review, assign, and fulfill requests",
       "assignmentRules": "Route requests by subsidiary and site",
+      "requestCatalog": "Manage categories and request types",
       "workstations": "Track and manage IT equipment",
       "access": "Permissions and access policies",
       "knowledge": "Internal documentation and guides",

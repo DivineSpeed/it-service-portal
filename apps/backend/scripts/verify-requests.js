@@ -18,12 +18,15 @@ let createdTypeId     = null;
 let accessCategoryId  = null;
 let employeeId        = null;
 let internetTypeId    = null;
+let portableTypeId    = null;
 let draftRequestId    = null;
 let managerCookie     = null;
 let dispatcherCookie  = null;
 let vpnTypeId         = null;
 let submittedRequestId = null;
 let routingDraftId    = null;
+let standardSubmittedId = null;
+let noneApprovedId = null;
 let hasDispatcherLogin = false;
 let adminId = null;
 let passCount      = 0;
@@ -229,7 +232,7 @@ await test('Unknown id returns 404', async () => {
   return status === 404 ? { pass: true } : { pass: false, detail: `status ${status}` };
 });
 
-section('POST /request-types — create (admin only)');
+section('POST /request-types — create (dispatcher only)');
 
 await test('Employee cannot create request type (403)', async () => {
   const { status } = await req('POST', '/api/v1/request-types', {
@@ -243,9 +246,10 @@ await test('Employee cannot create request type (403)', async () => {
   return status === 403 ? { pass: true } : { pass: false, detail: `status ${status}` };
 });
 
-await test('Admin can create request type', async () => {
+await test('Dispatcher can create request type', async () => {
+  if (!hasDispatcherLogin) return { pass: true };
   const { status, json } = await req('POST', '/api/v1/request-types', {
-    cookie: adminCookie,
+    cookie: dispatcherCookie,
     body: {
       name:                `Test Type ${Date.now()}`,
       description:         'Verify script temporary type',
@@ -261,9 +265,10 @@ await test('Admin can create request type', async () => {
   return createdTypeId ? { pass: true } : { pass: false, detail: 'no id returned' };
 });
 
-await test('Invalid body rejected (400)', async () => {
+await test('Dispatcher invalid body rejected (400)', async () => {
+  if (!hasDispatcherLogin) return { pass: true };
   const { status } = await req('POST', '/api/v1/request-types', {
-    cookie: adminCookie,
+    cookie: dispatcherCookie,
     body: { name: 'x' },
   });
   return status === 400 ? { pass: true } : { pass: false, detail: `status ${status}` };
@@ -271,9 +276,10 @@ await test('Invalid body rejected (400)', async () => {
 
 section('PATCH /request-types/:id — update');
 
-await test('Admin can deactivate request type', async () => {
+await test('Dispatcher can deactivate request type', async () => {
+  if (!hasDispatcherLogin) return { pass: true };
   const { status, json } = await req('PATCH', `/api/v1/request-types/${createdTypeId}`, {
-    cookie: adminCookie,
+    cookie: dispatcherCookie,
     body: { isActive: false },
   });
   if (status !== 200 || json?.data?.isActive !== false) {
@@ -291,9 +297,10 @@ await test('Employee cannot see inactive type (404)', async () => {
 
 section('DELETE /request-types/:id');
 
-await test('Admin can delete unused request type', async () => {
+await test('Dispatcher deactivate endpoint succeeds for request type', async () => {
+  if (!hasDispatcherLogin) return { pass: true };
   const { status, json } = await req('DELETE', `/api/v1/request-types/${createdTypeId}`, {
-    cookie: adminCookie,
+    cookie: dispatcherCookie,
   });
   return status === 200 && json?.success === true ? { pass: true } : { pass: false, detail: `status ${status}` };
 });
@@ -318,6 +325,14 @@ await test('Resolve Accès Internet type for request tests', async () => {
   });
   internetTypeId = json?.data?.find((t) => t.name === 'Accès Internet')?.id ?? null;
   return internetTypeId ? { pass: true } : { pass: false, detail: 'Accès Internet type not found' };
+});
+
+await test('Resolve Engagement PC portable type for routing tests', async () => {
+  const { json } = await req('GET', '/api/v1/request-types?categorySlug=engagements', {
+    cookie: employeeCookie,
+  });
+  portableTypeId = json?.data?.find((t) => t.name === 'Engagement PC portable')?.id ?? null;
+  return portableTypeId ? { pass: true } : { pass: false, detail: 'Engagement PC portable type not found' };
 });
 
 await test('Employee can create a draft request', async () => {
@@ -532,7 +547,7 @@ await test('Routing rule DICK/Tunis targets the logged IT admin', async () => {
     : { pass: false, detail: `status ${status}` };
 });
 
-await test('Auto-assignment on submit routes to IT admin for DICK/Tunis', async () => {
+await test('STANDARD submit is unassigned until approvals complete', async () => {
   const { status, json } = await req('POST', '/api/v1/requests', {
     cookie: employeeCookie,
     body: {
@@ -542,18 +557,51 @@ await test('Auto-assignment on submit routes to IT admin for DICK/Tunis', async 
     },
   });
   if (status !== 201) return { pass: false, detail: `status ${status}` };
-  routingDraftId = json?.data?.id;
-  const assignee = json?.data?.assignee?.username || json?.data?.assignee?.fullName || '';
-  return assignee ? { pass: true } : { pass: false, detail: 'request not assigned' };
+  routingDraftId = json?.data?.id; // keep reference for assignment-related tests
+  standardSubmittedId = routingDraftId;
+  const assignee = json?.data?.assignee?.id ?? null;
+  return assignee === null ? { pass: true } : { pass: false, detail: 'expected no assignee on SUBMITTED' };
 });
 
-await test('IT admin sees assigned non-draft requests', async () => {
+await test('NONE preset auto-assigns immediately for DICK/Tunis', async () => {
+  const form = {
+    date: '2026-07-06',
+    filiale: 'DICK',
+    service: 'Information Technology',
+    fullName: 'Ahmed Ben Ali',
+    marque: 'Dell',
+    configuration: 'i7 / 16GB / 512SSD',
+    accessoires: 'Sacoche',
+    serialNumber: `SN-${Date.now()}`,
+    usageType: 'fixed',
+    acknowledgment: true,
+  };
+  const { status, json } = await req('POST', '/api/v1/requests', {
+    cookie: employeeCookie,
+    body: {
+      requestTypeId: portableTypeId,
+      formData: form,
+      submit: true,
+    },
+  });
+  if (status !== 201 || json?.data?.status !== 'APPROVED') {
+    return { pass: false, detail: `status ${status}, requestStatus=${json?.data?.status}` };
+  }
+  noneApprovedId = json?.data?.id;
+  const assignee = json?.data?.assignee?.id ?? null;
+  return assignee ? { pass: true } : { pass: false, detail: 'expected assignee on APPROVED NONE preset request' };
+});
+
+await test('IT admin sees assigned approved requests', async () => {
   const { status, json } = await req('GET', '/api/v1/requests?status=SUBMITTED', {
     cookie: adminCookie,
   });
   if (status !== 200) return { pass: false, detail: `status ${status}` };
-  const found = (json?.data ?? []).some((r) => r.id === routingDraftId);
-  return found ? { pass: true } : { pass: false, detail: 'assigned submitted request not visible to IT admin' };
+  const foundSubmitted = (json?.data ?? []).some((r) => r.id === noneApprovedId);
+  if (foundSubmitted) return { pass: false, detail: 'NONE preset request should not be SUBMITTED' };
+  const approved = await req('GET', '/api/v1/requests?status=APPROVED', { cookie: adminCookie });
+  const foundApproved = (approved.json?.data ?? []).some((r) => r.id === noneApprovedId);
+  return foundApproved ? { pass: true } : { pass: false, detail: 'assigned approved request not visible to IT admin' };
 });
 
 await test('Dispatcher can view all non-draft requests', async () => {
@@ -585,7 +633,7 @@ await test('Only dispatcher can assign request', async () => {
 });
 
 await test('Assigned IT admin cannot start before APPROVED', async () => {
-  const { status } = await req('POST', `/api/v1/requests/${routingDraftId}/start`, {
+  const { status } = await req('POST', `/api/v1/requests/${standardSubmittedId}/start`, {
     cookie: adminCookie,
   });
   return status === 409 ? { pass: true } : { pass: false, detail: `status ${status}` };

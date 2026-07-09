@@ -14,7 +14,6 @@ export const createRequestCategorySchema = z.object({
 
 export const updateRequestCategorySchema = z.object({
   name:        z.string().min(2).max(80).trim().optional(),
-  slug:        slugSchema.optional(),
   description: z.string().max(2000).trim().optional().nullable(),
   sortOrder:   z.number().int().min(0).max(9999).optional(),
   isActive:    z.boolean().optional(),

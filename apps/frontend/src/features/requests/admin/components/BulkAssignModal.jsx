@@ -1,5 +1,8 @@
-import { Modal, Select } from 'antd';
+import { Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
+
+import AssigneeSelect from './AssigneeSelect';
+import './RequestBulkActionBar.css';
 
 export default function BulkAssignModal({
   open,
@@ -26,14 +29,10 @@ export default function BulkAssignModal({
       <p className="req-bulk-bar__modal-hint">
         {t('bulk.assignHint', { selected: count, eligible: eligibleCount })}
       </p>
-      <Select
-        placeholder={t('queue.assignTo')}
+      <AssigneeSelect
         value={assignTo}
-        onChange={onAssignToChange}
         options={adminOptions}
-        showSearch
-        optionFilterProp="label"
-        style={{ width: '100%' }}
+        onChange={onAssignToChange}
       />
     </Modal>
   );

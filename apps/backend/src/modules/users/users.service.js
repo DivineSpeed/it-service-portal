@@ -18,7 +18,12 @@ import { CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js'
 // ─── Cache invalidation helper ────────────────────────────────────────────────
 
 async function invalidateUserCaches() {
-  await cacheDel(CACHE_KEYS.ADMIN_STATS, CACHE_KEYS.USER_DEPARTMENTS);
+  await cacheDel(
+    CACHE_KEYS.ADMIN_STATS,
+    CACHE_KEYS.USER_DEPARTMENTS,
+    CACHE_KEYS.USER_SUBSIDIARIES,
+    CACHE_KEYS.USER_SITES,
+  );
 }
 
 // ─── Private helpers ──────────────────────────────────────────────────────────
@@ -222,4 +227,40 @@ export async function getDistinctDepartments() {
   const departments = rows.map((r) => r.department);
   await cacheSet(CACHE_KEYS.USER_DEPARTMENTS, departments, TTL.DEPARTMENTS);
   return departments;
+}
+
+// ─── getDistinctSubsidiaries ──────────────────────────────────────────────────
+
+export async function getDistinctSubsidiaries() {
+  const cached = await cacheGet(CACHE_KEYS.USER_SUBSIDIARIES);
+  if (cached) return cached;
+
+  const rows = await prisma.user.findMany({
+    where:    nonDeletedUserWhere({ subsidiary: { not: null } }),
+    select:   { subsidiary: true },
+    distinct: ['subsidiary'],
+    orderBy:  { subsidiary: 'asc' },
+  });
+
+  const subsidiaries = rows.map((r) => r.subsidiary);
+  await cacheSet(CACHE_KEYS.USER_SUBSIDIARIES, subsidiaries, TTL.SUBSIDIARIES);
+  return subsidiaries;
+}
+
+// ─── getDistinctSites ─────────────────────────────────────────────────────────
+
+export async function getDistinctSites() {
+  const cached = await cacheGet(CACHE_KEYS.USER_SITES);
+  if (cached) return cached;
+
+  const rows = await prisma.user.findMany({
+    where:    nonDeletedUserWhere({ site: { not: null } }),
+    select:   { site: true },
+    distinct: ['site'],
+    orderBy:  { site: 'asc' },
+  });
+
+  const sites = rows.map((r) => r.site);
+  await cacheSet(CACHE_KEYS.USER_SITES, sites, TTL.SITES);
+  return sites;
 }

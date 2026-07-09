@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
-import { requireRole } from '../../middleware/roles.js';
+import { requireDispatcher } from '../../middleware/dispatcher.js';
 import { validate, validateQuery } from '../../middleware/validate.js';
-import { ROLES } from '../../lib/roles.js';
 import {
   createRequestType,
   getRequestType,
@@ -25,21 +24,21 @@ router.get('/:id', getRequestType);
 
 router.post(
   '/',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   validate(createRequestTypeSchema),
   createRequestType,
 );
 
 router.patch(
   '/:id',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   validate(updateRequestTypeSchema),
   updateRequestType,
 );
 
 router.delete(
   '/:id',
-  requireRole(ROLES.IT_ADMINISTRATOR),
+  requireDispatcher,
   deleteRequestType,
 );
 
