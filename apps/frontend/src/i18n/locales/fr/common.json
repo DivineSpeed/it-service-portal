@@ -2,6 +2,9 @@
   "nav": {
     "dashboard": "Tableau de bord",
     "requests": "Demandes",
+    "myRequests": "Mes demandes",
+    "newRequest": "Nouvelle demande",
+    "approvals": "Approbations",
     "requestCatalog": "Catalogue des demandes",
     "assignmentRules": "Règles d'affectation",
     "users": "Utilisateurs",
@@ -16,6 +19,9 @@
     "subtitle": {
       "dashboard": "Vue d'ensemble et indicateurs clés",
       "users": "Gérer les comptes et les rôles",
+      "myRequests": "Suivre vos demandes soumises",
+      "newRequest": "Remplir et soumettre une nouvelle demande",
+      "approvals": "Demandes en attente de votre approbation",
       "requests": "Examiner, assigner et traiter les demandes",
       "assignmentRules": "Routage par filiale et site",
       "requestCatalog": "Gérer les catégories et les types de demande",

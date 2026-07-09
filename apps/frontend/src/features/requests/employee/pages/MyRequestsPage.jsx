@@ -2,9 +2,9 @@
  * MyRequestsPage — employee/manager list of own requests.
  */
 
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, Button, Drawer, Descriptions, Select, Space, Table } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { Alert, Button, Select, Table, Tooltip } from 'antd';
+import { PlusOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,12 @@ import { queryKeys } from '../../../../constants/queryKeys';
 import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
+import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
 import { formatDate } from '../../../../utils/format';
+
+import '../../../users/admin/pages/UsersPage.css';
+
+const RequestDetailDrawer = lazy(() => import('../../shared/RequestDetailDrawer'));
 
 function useBasePath() {
   const { pathname } = useLocation();
@@ -34,7 +39,7 @@ export default function MyRequestsPage() {
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState(undefined);
-  const [detail, setDetail] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
   const { data, meta, loading, setQuery, refetch } = usePaginatedQuery(getRequests, {
     queryKey: queryKeys.requests.root,
@@ -42,6 +47,10 @@ export default function MyRequestsPage() {
     errorMsg: t('error.loadFailed'),
     defaults: {},
   });
+
+  const refreshRequests = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+  }, [queryClient]);
 
   const handleStatusFilter = useCallback((value) => {
     setStatusFilter(value);
@@ -51,11 +60,9 @@ export default function MyRequestsPage() {
   const handleSubmitDraft = useCallback(async (record) => {
     await run(() => submitRequest(record.id), {
       successMsg: t('new.submitted'),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
-      },
+      onSuccess: refreshRequests,
     });
-  }, [run, t, queryClient]);
+  }, [run, t, refreshRequests]);
 
   const statusOptions = useMemo(() => [
     { value: undefined, label: t('filters.allStatuses') },
@@ -63,47 +70,77 @@ export default function MyRequestsPage() {
   ], [t]);
 
   const columns = useMemo(() => [
-    { title: t('columns.title'), dataIndex: 'title', key: 'title' },
-    { title: t('columns.type'), key: 'type', render: (_, r) => r.requestType?.name },
+    {
+      title: t('columns.title'),
+      dataIndex: 'title',
+      key: 'title',
+      ellipsis: true,
+      render: (title) => (
+        <Tooltip title={title}>
+          <span className="adt__user-name">{title}</span>
+        </Tooltip>
+      ),
+    },
+    {
+      title: t('columns.type'),
+      key: 'type',
+      width: 200,
+      ellipsis: true,
+      render: (_, r) => <span className="adt__muted">{r.requestType?.name}</span>,
+    },
     {
       title: t('columns.status'),
       dataIndex: 'status',
       key: 'status',
+      width: 130,
       render: (status) => <RequestStatusBadge status={status} />,
     },
     {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      render: (v) => formatDate(v) ?? '—',
+      width: 150,
+      render: (v) => <span className="adt__date">{v ? formatDate(v) : '—'}</span>,
     },
     {
       title: t('columns.actions'),
       key: 'actions',
+      width: 96,
       render: (_, record) => (
-        <Space>
-          <Button type="link" onClick={() => setDetail(record)}>{t('actions.view')}</Button>
+        <div className="adt__actions">
+          <ConfirmAction tooltip={t('actions.view')}>
+            <button type="button" className="adt__icon-btn" onClick={() => setSelectedId(record.id)}>
+              <EyeOutlined />
+            </button>
+          </ConfirmAction>
+
           {record.status === REQUEST_STATUS.DRAFT && canSubmit && (
-            <Button type="link" onClick={() => handleSubmitDraft(record)}>
-              {t('actions.submit')}
-            </Button>
+            <ConfirmAction
+              tooltip={t('actions.submit')}
+              confirm={t('actions.confirmSubmit', { title: record.title })}
+              onConfirm={() => handleSubmitDraft(record)}
+            >
+              <button type="button" className="adt__icon-btn">
+                <SendOutlined />
+              </button>
+            </ConfirmAction>
           )}
-        </Space>
+        </div>
       ),
     },
   ], [t, canSubmit, handleSubmitDraft]);
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="admin-dashboard">
       {ctxHolder}
 
       {!canSubmit && (
-        <Alert type="warning" message={t('noManagerBanner')} showIcon style={{ marginBottom: 16 }} />
+        <Alert type="warning" message={t('noManagerBanner')} showIcon />
       )}
 
-      <Space style={{ marginBottom: 16, width: '100%', justifyContent: 'space-between' }}>
+      <div className="admin-dashboard__toolbar">
         <h2 style={{ margin: 0 }}>{t('title')}</h2>
-        <Space>
+        <div className="admin-dashboard__filters">
           <Select
             style={{ width: 180 }}
             value={statusFilter}
@@ -117,39 +154,39 @@ export default function MyRequestsPage() {
               {t('newRequest')}
             </Button>
           </Link>
-        </Space>
-      </Space>
+        </div>
+      </div>
 
-      <Table
-        rowKey="id"
-        loading={loading}
-        columns={columns}
-        dataSource={data}
-        locale={{ emptyText: t('empty') }}
-        pagination={{
-          current:  meta.page,
-          pageSize: meta.limit,
-          total:    meta.total,
-          onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
-        }}
-      />
+      <div className="admin-dashboard__table-wrap">
+        <Table
+          rowKey="id"
+          loading={loading}
+          columns={columns}
+          dataSource={data}
+          locale={{ emptyText: t('empty') }}
+          pagination={{
+            current:  meta.page,
+            pageSize: meta.limit,
+            total:    meta.total,
+            showSizeChanger: false,
+            onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
+          }}
+        />
+      </div>
 
-      <Drawer
-        title={t('detail.title')}
-        open={Boolean(detail)}
-        onClose={() => setDetail(null)}
-        width={520}
-      >
-        {detail && (
-          <Descriptions column={1} bordered size="small">
-            <Descriptions.Item label={t('columns.title')}>{detail.title}</Descriptions.Item>
-            <Descriptions.Item label={t('columns.type')}>{detail.requestType?.name}</Descriptions.Item>
-            <Descriptions.Item label={t('columns.status')}>
-              <RequestStatusBadge status={detail.status} />
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Drawer>
+      {selectedId && (
+        <Suspense fallback={null}>
+          <RequestDetailDrawer
+            requestId={selectedId}
+            open
+            onClose={() => setSelectedId(null)}
+            onUpdated={() => { refetch(); refreshRequests(); }}
+            msgApi={msgApi}
+            showApprovalActions={false}
+            showFulfillmentContext
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

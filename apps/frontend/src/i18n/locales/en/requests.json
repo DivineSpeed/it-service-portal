@@ -28,6 +28,7 @@
   "actions": {
     "view": "View",
     "submit": "Submit",
+    "confirmSubmit": "Submit \"{{title}}\" for approval?",
     "review": "Review",
     "saveDraft": "Save draft",
     "submitRequest": "Submit request"
@@ -38,7 +39,15 @@
     "fillForm": "Complete the form",
     "back": "Back to types",
     "draftSaved": "Draft saved.",
-    "submitted": "Request submitted."
+    "submitted": "Request submitted.",
+    "preview": "Live preview",
+    "notYetFilled": "(To be filled by {{role}})",
+    "fieldRequired": "{{label}} is required",
+    "autoSetAtSubmit": "set automatically at submission"
+  },
+  "approvalTrailer": {
+    "title": "Approval sign-off",
+    "signaturePending": "Signature pending"
   },
   "detail": {
     "title": "Request details",
@@ -115,13 +124,34 @@
     "categoryCreated": "Category created.",
     "categoryUpdated": "Category updated.",
     "categoryDeactivated": "Category deactivated.",
+    "typeCreated": "Request type created.",
     "typeUpdated": "Type updated.",
     "typeDeactivated": "Type deactivated.",
     "confirmDeactivateTypeTitle": "Deactivate type?",
     "confirmDeactivateType": "Deactivate \"{{name}}\"? It will be hidden from employees.",
-    "todoViewType": "Type view page will be added in Phase 6B.",
-    "todoEditType": "Type edit will be added in Phase 6B.",
-    "todoExportPdf": "Export as PDF will be added later."
+    "todoExportPdf": "Export as PDF will be added later.",
+    "template": {
+      "newTitle": "New request type",
+      "back": "Back to types",
+      "typeNamePlaceholder": "e.g. Internet Access",
+      "validationIssues": "Please fix the following before saving:",
+      "trailerPreviewHint": "Preview only — this sign-off block is generated automatically for each approver when the request is filled; it is not part of the editable document.",
+      "undo": "Undo",
+      "redo": "Redo",
+      "paragraph": "Paragraph",
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "blockquote": "Blockquote",
+      "bulletList": "Bullet list",
+      "orderedList": "Numbered list",
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right"
+    }
   },
   "approvals": {
     "title": "Pending approvals",
@@ -132,10 +162,17 @@
     "reject": "Reject",
     "approveTitle": "Approve request",
     "rejectTitle": "Reject request",
+    "yourResponse": "Your response",
+    "signOff": "Sign-off",
     "commentOptional": "Comment (optional)",
     "commentRequired": "Reason for rejection",
     "approved": "Request approved.",
-    "rejected": "Request rejected."
+    "rejected": "Request rejected.",
+    "signature": {
+      "label": "Signature",
+      "clear": "Clear",
+      "required": "A signature is required"
+    }
   },
   "queue": {
     "title": "Requests queue",
@@ -232,6 +269,7 @@
     }
   },
   "stepTypes": {
+    "REQUESTER": "Employee",
     "LINE_MANAGER": "Line manager",
     "GENERAL_DIRECTOR": "General Director",
     "INFO_RESP_DICK": "Head of IT — Dick",
@@ -240,6 +278,7 @@
   "error": {
     "loadFailed": "Failed to load requests.",
     "loadTypeFailed": "Failed to load request type.",
+    "saveTypeFailed": "Failed to save request type.",
     "submitFailed": "Failed to submit request."
   }
 }

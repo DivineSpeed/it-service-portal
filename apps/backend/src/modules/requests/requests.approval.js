@@ -8,6 +8,8 @@ import { AUDIT_ACTIONS, ENTITY_TYPES, REQUEST_STATUS, APPROVAL_STEP_STATUS } fro
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { writeAuditLog } from '../../lib/audit.js';
+import { filterFormDataByOwner, validateFormData } from '../../lib/tiptap-template.js';
+import { resolveFieldOwners } from '../../lib/approval-chain.js';
 import { requireRequest, resolveAssigneeId } from './requests.helpers.js';
 import { canViewRequest } from './requests.authz.js';
 
@@ -49,9 +51,18 @@ async function transitionApproval(requestId, approverId, decide) {
   });
 }
 
-function processApproval(requestId, approverId, comment) {
+function processApproval(requestId, approverId, comment, formData, signatureImage) {
   return transitionApproval(requestId, approverId, async (tx, { snapshot, pendingStep }) => {
-    await RequestModel.markStepDecision(tx, pendingStep.id, APPROVAL_STEP_STATUS.APPROVED, comment ?? null);
+    if (formData && Object.keys(formData).length > 0) {
+      const templateDoc = snapshot.templateSnapshot;
+      const fieldOwners = resolveFieldOwners({ requesterId: snapshot.requesterId, approvalSteps: snapshot.approvalSteps });
+      const ownedFormData = filterFormDataByOwner(templateDoc, formData, fieldOwners, approverId);
+      const mergedFormData = { ...(snapshot.formData ?? {}), ...ownedFormData };
+      validateFormData(templateDoc, mergedFormData, { ownerScope: pendingStep.stepType });
+      await RequestModel.updateFormDataTx(tx, requestId, mergedFormData);
+    }
+
+    await RequestModel.markStepDecision(tx, pendingStep.id, APPROVAL_STEP_STATUS.APPROVED, comment ?? null, signatureImage);
 
     const nextWaiting = snapshot.approvalSteps.find((s) => s.status === APPROVAL_STEP_STATUS.WAITING);
     if (nextWaiting) {
@@ -78,14 +89,14 @@ function processRejection(requestId, approverId, comment) {
   });
 }
 
-export async function approveRequest(id, { comment }, user) {
+export async function approveRequest(id, { comment, formData, signatureImage }, user) {
   const request = await requireRequest(id);
   if (!canViewRequest(user, request)) {
     throw createError(403, 'Insufficient permissions');
   }
 
   let updated = mapApprovalError(
-    await processApproval(id, user.id, comment ?? null),
+    await processApproval(id, user.id, comment ?? null, formData, signatureImage),
   );
 
   if (updated.status === REQUEST_STATUS.APPROVED && !updated.assignee) {

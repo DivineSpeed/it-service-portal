@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
 import ApprovalPresetBadge from '../../../../components/ApprovalPresetBadge/ApprovalPresetBadge';
 
-export function useRequestTypesColumns({ msgApi, onDeactivate, onReactivate }) {
+export function useRequestTypesColumns({ msgApi, onView, onEdit, onDeactivate, onReactivate }) {
   const { t } = useTranslation('requests');
 
   return useMemo(() => [
@@ -41,12 +41,12 @@ export function useRequestTypesColumns({ msgApi, onDeactivate, onReactivate }) {
       render: (_, rt) => (
         <div className="adt__actions" onClick={(e) => e.stopPropagation()} role="presentation">
           <Tooltip title={t('catalog.view')}>
-            <button type="button" className="adt__icon-btn" onClick={() => msgApi.info(t('catalog.todoViewType'))}>
+            <button type="button" className="adt__icon-btn" onClick={() => onView(rt)}>
               <EyeOutlined />
             </button>
           </Tooltip>
           <Tooltip title={t('catalog.edit')}>
-            <button type="button" className="adt__icon-btn" onClick={() => msgApi.info(t('catalog.todoEditType'))}>
+            <button type="button" className="adt__icon-btn" onClick={() => onEdit(rt)}>
               <EditOutlined />
             </button>
           </Tooltip>
@@ -74,5 +74,5 @@ export function useRequestTypesColumns({ msgApi, onDeactivate, onReactivate }) {
         </div>
       ),
     },
-  ], [t, msgApi, onDeactivate, onReactivate]);
+  ], [t, msgApi, onView, onEdit, onDeactivate, onReactivate]);
 }

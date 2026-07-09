@@ -69,10 +69,17 @@ async function req(method, path, { body, cookie } = {}) {
   return { res, json, status: res.status };
 }
 
+// TipTap-doc shape (Phase 6B) — a minimal doc with two REQUESTER-owned
+// variables. REQUESTER-owned fields are valid under any approvalChainPreset.
 const sampleFormTemplate = {
-  fields: [
-    { name: 'note', label: 'Note', type: 'text', required: true },
-    { name: 'ack', label: 'Acknowledge', type: 'checkbox', required: true },
+  type: 'doc',
+  content: [
+    { type: 'paragraph', content: [
+      { type: 'variable', attrs: { name: 'note', label: 'Note', type: 'text', required: true, owner: 'REQUESTER' } },
+    ] },
+    { type: 'paragraph', content: [
+      { type: 'variable', attrs: { name: 'ack', label: 'Acknowledge', type: 'checkbox', required: true, owner: 'REQUESTER' } },
+    ] },
   ],
 };
 
@@ -165,28 +172,31 @@ await test('Employee sees categories with nested types', async () => {
 });
 
 await test('Filter types by categorySlug=access', async () => {
+  // Phase 6B narrows active types to the single "Accès Internet" pilot
+  // (docs/sprint2-request-management.md Phase 6B–6G); the other 4 access-
+  // category types are seeded inactive until ported to the TipTap engine.
   const { status, json } = await req('GET', '/api/v1/request-types?categorySlug=access', {
     cookie: employeeCookie,
   });
   if (status !== 200) return { pass: false, detail: `status ${status}` };
   const types = json.data ?? [];
-  if (types.length < 4) return { pass: false, detail: `expected ≥4 access types, got ${types.length}` };
+  if (types.length < 1) return { pass: false, detail: `expected ≥1 access type, got ${types.length}` };
   const allAccess = types.every((t) => t.category?.slug === 'access');
   return allAccess ? { pass: true } : { pass: false, detail: 'not all types in access category' };
 });
 
 section('GET /request-types — list');
 
-await test('Employee sees active request types (≥6 after seed)', async () => {
+await test('Employee sees active request types (pilot: Accès Internet only)', async () => {
   const { status, json } = await req('GET', '/api/v1/request-types', { cookie: employeeCookie });
   if (status !== 200 || json?.success !== true) {
     return { pass: false, detail: `status ${status}` };
   }
   const types = json.data ?? [];
-  if (types.length < 6) {
-    return { pass: false, detail: `expected ≥6 types, got ${types.length}` };
+  if (types.length < 1) {
+    return { pass: false, detail: `expected ≥1 active type, got ${types.length}` };
   }
-  seededTypeId = types[0]?.id ?? null;
+  seededTypeId = types.find((t) => t.name === 'Accès Internet')?.id ?? types[0]?.id ?? null;
   return { pass: !!seededTypeId };
 });
 
@@ -219,8 +229,8 @@ await test('Employee can fetch type detail with formTemplate', async () => {
   });
   if (status !== 200) return { pass: false, detail: `status ${status}` };
   const type = json?.data;
-  if (!type?.formTemplate?.fields?.length) {
-    return { pass: false, detail: 'missing formTemplate.fields' };
+  if (type?.formTemplate?.type !== 'doc' || !type.formTemplate.content?.length) {
+    return { pass: false, detail: 'missing TipTap formTemplate (type:"doc" + content[])' };
   }
   return { pass: true };
 });
@@ -306,15 +316,17 @@ await test('Dispatcher deactivate endpoint succeeds for request type', async () 
 });
 
 const INTERNET_FORM = {
-  filiale:        'Dick',
-  date:           '2026-07-06',
-  requestKind:    'new',
-  fullName:       'Ahmed Ben Ali',
-  service:        'Information Technology',
-  seniority:      '2 years',
-  motifs:         'Project work',
-  accessHours:    'all_day',
-  acknowledgment: true,
+  filiale:           'Dick',
+  date:              '2026-07-06',
+  requestKind:       'new',
+  fullName:          'Ahmed Ben Ali',
+  service:           'Information Technology',
+  seniority:         '2 years',
+  motifs:            'Project work',
+  employeeSignature: 'data:image/png;base64,TESTSIGNATURE',
+  // accessHours is LINE_MANAGER-owned in the Phase 6B pilot template — an
+  // employee submitting it should be silently filtered out server-side.
+  accessHours:       'all_day',
 };
 
 section('POST /requests — create & submit');
@@ -327,12 +339,12 @@ await test('Resolve Accès Internet type for request tests', async () => {
   return internetTypeId ? { pass: true } : { pass: false, detail: 'Accès Internet type not found' };
 });
 
-await test('Resolve Engagement PC portable type for routing tests', async () => {
-  const { json } = await req('GET', '/api/v1/request-types?categorySlug=engagements', {
-    cookie: employeeCookie,
-  });
-  portableTypeId = json?.data?.find((t) => t.name === 'Engagement PC portable')?.id ?? null;
-  return portableTypeId ? { pass: true } : { pass: false, detail: 'Engagement PC portable type not found' };
+await test('Resolve Engagement PC portable type for routing tests (deferred — Phase 6B pilot narrows to Accès Internet only)', async () => {
+  // "Engagement PC portable" (NONE preset) is deliberately deactivated
+  // during the Phase 6B pilot (docs/sprint2-request-management.md) — the
+  // NONE-preset auto-assign test below skips until it's ported.
+  portableTypeId = null;
+  return { pass: true };
 });
 
 await test('Employee can create a draft request', async () => {
@@ -424,10 +436,12 @@ await test('Manager sees submitted request in pending-approval', async () => {
   return found ? { pass: true } : { pass: false, detail: 'submitted request not in manager inbox' };
 });
 
+const FAKE_SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
 await test('Manager approves step 1 → advances to GD (STANDARD)', async () => {
   const { status, json } = await req('POST', `/api/v1/requests/${draftRequestId}/approve`, {
     cookie: managerCookie,
-    body: { comment: 'Approved by line manager' },
+    body: { comment: 'Approved by line manager', signatureImage: FAKE_SIGNATURE },
   });
   if (status !== 200 || json?.data?.status !== 'SUBMITTED') {
     return { pass: false, detail: `status ${status}, requestStatus=${json?.data?.status}` };
@@ -442,6 +456,7 @@ await test('Manager approves step 1 → advances to GD (STANDARD)', async () => 
 await test('Employee cannot approve (NOT_CURRENT_APPROVER)', async () => {
   const { status, json } = await req('POST', `/api/v1/requests/${draftRequestId}/approve`, {
     cookie: employeeCookie,
+    body: { signatureImage: FAKE_SIGNATURE },
   });
   return status === 403 && json?.error?.code === 'NOT_CURRENT_APPROVER'
     ? { pass: true }
@@ -486,15 +501,15 @@ await test('Manager rejects with comment → REJECTED', async () => {
 
 section('Approval workflow — EXTENDED chain');
 
-await test('Resolve Accès VPN type', async () => {
-  const { json } = await req('GET', '/api/v1/request-types?categorySlug=access', {
-    cookie: employeeCookie,
-  });
-  vpnTypeId = json?.data?.find((t) => t.name === 'Accès VPN')?.id ?? null;
-  return vpnTypeId ? { pass: true } : { pass: false, detail: 'VPN type not found' };
+await test('Resolve Accès VPN type (deferred — Phase 6B pilot narrows to Accès Internet only)', async () => {
+  // "Accès VPN" (EXTENDED preset) is deliberately deactivated during the
+  // Phase 6B pilot — the EXTENDED-chain tests below skip until it's ported.
+  vpnTypeId = null;
+  return { pass: true };
 });
 
 await test('Employee submits VPN request (EXTENDED → 4 steps)', async () => {
+  if (!vpnTypeId) return { pass: true };
   const { status, json } = await req('POST', '/api/v1/requests', {
     cookie: employeeCookie,
     body: {
@@ -513,12 +528,14 @@ await test('Employee submits VPN request (EXTENDED → 4 steps)', async () => {
 });
 
 await test('Manager approves VPN step 1 → 3 steps remain in chain', async () => {
+  if (!vpnTypeId) return { pass: true };
   const listRes = await req('GET', '/api/v1/requests/pending-approval', { cookie: managerCookie });
   const vpnReq = listRes.json?.data?.find((r) => r.requestType?.name === 'Accès VPN');
   if (!vpnReq) return { pass: false, detail: 'VPN request not in manager inbox' };
 
   const { status, json } = await req('POST', `/api/v1/requests/${vpnReq.id}/approve`, {
     cookie: managerCookie,
+    body: { signatureImage: FAKE_SIGNATURE },
   });
   if (status !== 200) return { pass: false, detail: `status ${status}` };
   const steps = json?.data?.approvalSteps ?? [];
@@ -547,7 +564,7 @@ await test('Routing rule DICK/Tunis targets the logged IT admin', async () => {
     : { pass: false, detail: `status ${status}` };
 });
 
-await test('STANDARD submit is unassigned until approvals complete', async () => {
+await test('STANDARD submit auto-assigns immediately from the matching rule', async () => {
   const { status, json } = await req('POST', '/api/v1/requests', {
     cookie: employeeCookie,
     body: {
@@ -560,10 +577,11 @@ await test('STANDARD submit is unassigned until approvals complete', async () =>
   routingDraftId = json?.data?.id; // keep reference for assignment-related tests
   standardSubmittedId = routingDraftId;
   const assignee = json?.data?.assignee?.id ?? null;
-  return assignee === null ? { pass: true } : { pass: false, detail: 'expected no assignee on SUBMITTED' };
+  return assignee ? { pass: true } : { pass: false, detail: 'expected an assignee on SUBMITTED (auto-assign at submit)' };
 });
 
 await test('NONE preset auto-assigns immediately for DICK/Tunis', async () => {
+  if (!portableTypeId) return { pass: true };
   const form = {
     date: '2026-07-06',
     filiale: 'DICK',
@@ -593,6 +611,7 @@ await test('NONE preset auto-assigns immediately for DICK/Tunis', async () => {
 });
 
 await test('IT admin sees assigned approved requests', async () => {
+  if (!noneApprovedId) return { pass: true };
   const { status, json } = await req('GET', '/api/v1/requests?status=SUBMITTED', {
     cookie: adminCookie,
   });

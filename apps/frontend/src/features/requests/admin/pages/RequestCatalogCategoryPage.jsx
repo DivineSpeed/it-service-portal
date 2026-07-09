@@ -73,6 +73,14 @@ export default function RequestCatalogCategoryPage() {
     });
   }, [refresh, run, t]);
 
+  const handleViewType = useCallback((rt) => {
+    navigate(`/admin/request-catalog/${categoryId}/types/${rt.id}`);
+  }, [navigate, categoryId]);
+
+  const handleEditType = useCallback((rt) => {
+    navigate(`/admin/request-catalog/${categoryId}/types/${rt.id}/edit`);
+  }, [navigate, categoryId]);
+
   const presetOptions = useMemo(
     () => presets.map((p) => ({ value: p, label: getLabel(p) })),
     [presets, getLabel],
@@ -80,6 +88,8 @@ export default function RequestCatalogCategoryPage() {
 
   const columns = useRequestTypesColumns({
     msgApi,
+    onView: handleViewType,
+    onEdit: handleEditType,
     onDeactivate: handleDeactivateType,
     onReactivate: handleReactivateType,
   });
@@ -97,7 +107,11 @@ export default function RequestCatalogCategoryPage() {
 
         <div style={{ flex: 1 }} />
 
-        <Button type="primary" icon={<PlusOutlined />} disabled>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => navigate(`/admin/request-catalog/${categoryId}/types/new`)}
+        >
           {t('catalog.addType')}
         </Button>
       </div>

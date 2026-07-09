@@ -28,6 +28,7 @@
   "actions": {
     "view": "Voir",
     "submit": "Soumettre",
+    "confirmSubmit": "Soumettre « {{title}} » pour approbation ?",
     "review": "Examiner",
     "saveDraft": "Enregistrer le brouillon",
     "submitRequest": "Soumettre la demande"
@@ -38,7 +39,15 @@
     "fillForm": "Remplir le formulaire",
     "back": "Retour aux types",
     "draftSaved": "Brouillon enregistré.",
-    "submitted": "Demande soumise."
+    "submitted": "Demande soumise.",
+    "preview": "Aperçu en direct",
+    "notYetFilled": "(À remplir par : {{role}})",
+    "fieldRequired": "{{label}} est requis",
+    "autoSetAtSubmit": "défini automatiquement à la soumission"
+  },
+  "approvalTrailer": {
+    "title": "Signatures d'approbation",
+    "signaturePending": "Signature en attente"
   },
   "detail": {
     "title": "Détails de la demande",
@@ -115,13 +124,34 @@
     "categoryCreated": "Catégorie créée.",
     "categoryUpdated": "Catégorie mise à jour.",
     "categoryDeactivated": "Catégorie désactivée.",
+    "typeCreated": "Type de demande créé.",
     "typeUpdated": "Type mis à jour.",
     "typeDeactivated": "Type désactivé.",
     "confirmDeactivateTypeTitle": "Désactiver le type ?",
     "confirmDeactivateType": "Désactiver « {{name}} » ? Il sera caché aux employés.",
-    "todoViewType": "La page de consultation sera ajoutée en Phase 6B.",
-    "todoEditType": "La modification des types sera ajoutée en Phase 6B.",
-    "todoExportPdf": "L’export PDF sera ajouté plus tard."
+    "todoExportPdf": "L’export PDF sera ajouté plus tard.",
+    "template": {
+      "newTitle": "Nouveau type de demande",
+      "back": "Retour aux types",
+      "typeNamePlaceholder": "Ex. Accès Internet",
+      "validationIssues": "Veuillez corriger les points suivants avant d'enregistrer :",
+      "trailerPreviewHint": "Aperçu uniquement — ce bloc de signature est généré automatiquement pour chaque approbateur lors du remplissage de la demande ; il ne fait pas partie du document modifiable.",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "paragraph": "Paragraphe",
+      "heading1": "Titre 1",
+      "heading2": "Titre 2",
+      "heading3": "Titre 3",
+      "bold": "Gras",
+      "italic": "Italique",
+      "underline": "Souligné",
+      "blockquote": "Citation",
+      "bulletList": "Liste à puces",
+      "orderedList": "Liste numérotée",
+      "alignLeft": "Aligner à gauche",
+      "alignCenter": "Centrer",
+      "alignRight": "Aligner à droite"
+    }
   },
   "approvals": {
     "title": "Approbations en attente",
@@ -132,10 +162,17 @@
     "reject": "Rejeter",
     "approveTitle": "Approuver la demande",
     "rejectTitle": "Rejeter la demande",
+    "yourResponse": "Votre réponse",
+    "signOff": "Décision",
     "commentOptional": "Commentaire (optionnel)",
     "commentRequired": "Motif du rejet",
     "approved": "Demande approuvée.",
-    "rejected": "Demande rejetée."
+    "rejected": "Demande rejetée.",
+    "signature": {
+      "label": "Signature",
+      "clear": "Effacer",
+      "required": "Une signature est requise"
+    }
   },
   "queue": {
     "title": "File des demandes",
@@ -232,6 +269,7 @@
     }
   },
   "stepTypes": {
+    "REQUESTER": "Employé",
     "LINE_MANAGER": "Responsable hiérarchique",
     "GENERAL_DIRECTOR": "Direction générale",
     "INFO_RESP_DICK": "Responsable IT — Dick",
@@ -240,6 +278,7 @@
   "error": {
     "loadFailed": "Échec du chargement des demandes.",
     "loadTypeFailed": "Échec du chargement du type de demande.",
+    "saveTypeFailed": "Échec de l'enregistrement du type de demande.",
     "submitFailed": "Échec de la soumission de la demande."
   }
 }

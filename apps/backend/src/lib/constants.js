@@ -114,6 +114,26 @@ export const APPROVAL_STEP_TYPES = Object.freeze({
   INFO_RESP_PGH:    'INFO_RESP_PGH',
 });
 
+/**
+ * Who can fill a template Variable node — the requester, or any approval
+ * step type. Resolved per-request in `resolveFieldOwners()` (approval-chain.js).
+ */
+export const FIELD_OWNERS = Object.freeze({
+  REQUESTER: 'REQUESTER',
+  ...APPROVAL_STEP_TYPES,
+});
+
+/** Typed Variable node kinds usable inside a request-type TipTap template. */
+export const VARIABLE_TYPES = Object.freeze({
+  TEXT:      'text',
+  NUMBER:    'number',
+  DATE:      'date',
+  CHECKBOX:  'checkbox',
+  DROPDOWN:  'dropdown',
+  MULTILINE: 'multiline',
+  SIGNATURE: 'signature',
+});
+
 /** Mirrors the Prisma RequestStatus enum in schema.prisma. */
 export const REQUEST_STATUS = Object.freeze({
   DRAFT:       'DRAFT',

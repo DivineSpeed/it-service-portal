@@ -12,6 +12,7 @@ import {
   APPROVAL_TITLES,
   APPROVAL_STEP_TYPES,
   APPROVAL_CHAIN_PRESETS,
+  FIELD_OWNERS,
 } from './constants.js';
 
 /** Ordered step types per chain preset */
@@ -126,4 +127,21 @@ export async function buildApprovalSteps(preset, requester) {
   }
 
   return steps;
+}
+
+/**
+ * Resolve which concrete user currently holds each field-owner role for a
+ * specific request — reuses the approval steps already built for that
+ * request, no new approver-resolution logic. Used to gate who may fill a
+ * template's Variable nodes (see FIELD_OWNERS / lib/tiptap-template.js).
+ *
+ * @param {{ requesterId: string, approvalSteps?: Array<{ stepType: string, approverId?: string, approver?: { id: string } }> }} request
+ * @returns {Record<string, string>} owner role -> user id
+ */
+export function resolveFieldOwners(request) {
+  const owners = { [FIELD_OWNERS.REQUESTER]: request.requesterId };
+  for (const step of request.approvalSteps ?? []) {
+    owners[step.stepType] = step.approver?.id ?? step.approverId;
+  }
+  return owners;
 }

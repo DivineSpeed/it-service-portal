@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 
 import DynamicRequestForm from '../../shared/DynamicRequestForm';
+import DocumentPreview from '../../shared/DocumentPreview';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
@@ -36,6 +37,7 @@ export default function NewRequestPage() {
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
+  const [liveFormData, setLiveFormData] = useState({});
 
   const { data: catalog = [], isLoading: catalogLoading } = useQuery({
     queryKey: queryKeys.requestCategories.catalog,
@@ -53,6 +55,7 @@ export default function NewRequestPage() {
     () => catalog.flatMap((cat) => (cat.requestTypes ?? []).map((rt) => ({ ...rt, categoryName: cat.name }))),
     [catalog],
   );
+
 
   async function persist(formData, submit) {
     setSubmitting(true);
@@ -115,21 +118,37 @@ export default function NewRequestPage() {
       {typeLoading || !requestType ? (
         <Card loading style={{ marginTop: 16 }} />
       ) : (
-        <Card style={{ marginTop: 16 }}>
-          {requestType.description && <Paragraph>{requestType.description}</Paragraph>}
-          <DynamicRequestForm
-            formTemplate={requestType.formTemplate}
-            user={user}
-            submitting={submitting}
-            canSubmit={canSubmit}
-            onSaveDraft={(formData) => persist(formData, false)}
-            onSubmit={(formData) => persist(formData, true)}
-            labels={{
-              saveDraft:    t('actions.saveDraft'),
-              submit:       t('actions.submitRequest'),
-            }}
-          />
-        </Card>
+        <Row gutter={16} style={{ marginTop: 16 }}>
+          <Col xs={24} lg={12}>
+            <Card>
+              {requestType.description && <Paragraph>{requestType.description}</Paragraph>}
+              <DynamicRequestForm
+                formTemplate={requestType.formTemplate}
+                activeOwner="REQUESTER"
+                formData={liveFormData}
+                user={user}
+                onValuesChange={setLiveFormData}
+                submitting={submitting}
+                canSubmit={canSubmit}
+                onSaveDraft={(formData) => persist(formData, false)}
+                onSubmit={(formData) => persist(formData, true)}
+                labels={{
+                  saveDraft:    t('actions.saveDraft'),
+                  submit:       t('actions.submitRequest'),
+                }}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Card title={t('new.preview')}>
+              <DocumentPreview
+                formTemplate={requestType.formTemplate}
+                formData={liveFormData}
+                chainPreset={requestType.approvalChainPreset}
+              />
+            </Card>
+          </Col>
+        </Row>
       )}
     </div>
   );

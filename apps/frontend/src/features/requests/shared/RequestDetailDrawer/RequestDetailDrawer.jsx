@@ -5,11 +5,15 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
   Button,
+  Card,
+  Col,
   Drawer,
   Form,
   Input,
   Modal,
+  Row,
   Space,
+  Typography,
 } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -19,22 +23,19 @@ import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
+import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
 import { formatDate } from '../../../../utils/format';
 import {
   getRequestById,
   approveRequest,
   rejectRequest,
 } from '../../../../services/requestsService';
+import DocumentPreview from '../DocumentPreview';
+import DynamicRequestForm from '../DynamicRequestForm';
 
 import RequestDrawerHeader from './RequestDrawerHeader';
 import RequestApprovalTimeline from './RequestApprovalTimeline';
 import './RequestDetailDrawer.css';
-
-function formatFieldValue(value, type) {
-  if (value === undefined || value === null || value === '') return '—';
-  if (type === 'checkbox') return value ? '✓' : '—';
-  return String(value);
-}
 
 function RequestDetailDrawer({
   requestId,
@@ -53,6 +54,8 @@ function RequestDetailDrawer({
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectForm] = Form.useForm();
   const [approveForm] = Form.useForm();
+  const [approveDynForm] = Form.useForm();
+  const [approveFieldValues, setApproveFieldValues] = useState({});
 
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: queryKeys.requests.detail(requestId),
@@ -68,7 +71,10 @@ function RequestDetailDrawer({
   }, [open]);
 
   useEffect(() => {
-    if (approveOpen) approveForm.resetFields();
+    if (approveOpen) {
+      approveForm.resetFields();
+      setApproveFieldValues({});
+    }
   }, [approveOpen, approveForm]);
 
   useEffect(() => {
@@ -84,8 +90,16 @@ function RequestDetailDrawer({
     && request?.status === 'SUBMITTED'
     && pendingStep?.approver?.id === user?.id;
 
-  const formFields = request?.requestType?.formTemplate?.fields ?? [];
+  const templateDoc = request?.templateSnapshot ?? request?.requestType?.formTemplate;
   const formData = request?.formData ?? {};
+  // Legacy (pre-6B) request types still carry the old flat `{ fields: [...] }`
+  // shape — guard against generateHTML() choking on a non-TipTap document.
+  const hasTiptapDoc = templateDoc?.type === 'doc';
+
+  const previewFormData = useMemo(
+    () => ({ ...formData, ...approveFieldValues }),
+    [formData, approveFieldValues],
+  );
 
   const fulfillmentHint = useMemo(() => {
     if (!showFulfillmentContext || !request) return null;
@@ -123,9 +137,16 @@ function RequestDetailDrawer({
   }, [request, t]);
 
   async function handleApprove() {
-    const values = await approveForm.validateFields();
+    const [values, ownedFieldValues] = await Promise.all([
+      approveForm.validateFields(),
+      hasTiptapDoc ? approveDynForm.validateFields() : Promise.resolve({}),
+    ]);
     await run(
-      () => approveRequest(requestId, { comment: values.comment || null }),
+      () => approveRequest(requestId, {
+        comment:        values.comment || null,
+        signatureImage: values.signatureImage,
+        formData:       ownedFieldValues,
+      }),
       {
         successMsg: t('approvals.approved'),
         onSuccess:  () => {
@@ -224,19 +245,15 @@ function RequestDetailDrawer({
               </div>
             </div>
 
-            {formFields.length > 0 && (
+            {hasTiptapDoc && (
               <div className="rdd__section">
                 <h3 className="rdd__section-title">{t('detail.formData')}</h3>
-                <div className="rdd__field-list">
-                  {formFields.map((field) => (
-                    <div key={field.name} className="rdd__field">
-                      <span className="rdd__field-label">{field.label}</span>
-                      <span className="rdd__field-value">
-                        {formatFieldValue(formData[field.name], field.type)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <DocumentPreview
+                  formTemplate={templateDoc}
+                  formData={formData}
+                  approvalSteps={request.approvalSteps}
+                  chainPreset={request.requestType?.approvalChainPreset}
+                />
               </div>
             )}
 
@@ -250,14 +267,61 @@ function RequestDetailDrawer({
         onCancel={() => setApproveOpen(false)}
         onOk={handleApprove}
         okText={t('approvals.approve')}
+        width={960}
+        className="rdd__approve-modal"
         destroyOnHidden
       >
-        {approveOpen && (
-          <Form form={approveForm} layout="vertical">
-            <Form.Item name="comment" label={t('approvals.commentOptional')}>
-              <Input.TextArea rows={3} />
-            </Form.Item>
-          </Form>
+        {approveOpen && pendingStep && (
+          <Row gutter={20}>
+            <Col xs={24} lg={12}>
+              <Card size="small" className="rdd__approve-card">
+                {hasTiptapDoc && (
+                  <>
+                    <Typography.Title level={5} className="rdd__approve-subheading">
+                      {t('approvals.yourResponse')}
+                    </Typography.Title>
+                    <DynamicRequestForm
+                      formTemplate={templateDoc}
+                      activeOwner={pendingStep.stepType}
+                      formData={formData}
+                      user={user}
+                      initialValues={formData}
+                      onValuesChange={setApproveFieldValues}
+                      form={approveDynForm}
+                    />
+                    <div className="rdd__approve-divider" />
+                  </>
+                )}
+                <Typography.Title level={5} className="rdd__approve-subheading">
+                  {t('approvals.signOff')}
+                </Typography.Title>
+                <Form form={approveForm} layout="vertical">
+                  <Form.Item name="comment" label={t('approvals.commentOptional')}>
+                    <Input.TextArea rows={3} />
+                  </Form.Item>
+                  <Form.Item
+                    name="signatureImage"
+                    label={t('approvals.signature.label')}
+                    rules={[{ required: true, message: t('approvals.signature.required') }]}
+                  >
+                    <SignaturePad />
+                  </Form.Item>
+                </Form>
+              </Card>
+            </Col>
+            <Col xs={24} lg={12}>
+              <Card size="small" title={t('new.preview')} className="rdd__approve-card">
+                {hasTiptapDoc && (
+                  <DocumentPreview
+                    formTemplate={templateDoc}
+                    formData={previewFormData}
+                    approvalSteps={request.approvalSteps}
+                    chainPreset={request.requestType?.approvalChainPreset}
+                  />
+                )}
+              </Card>
+            </Col>
+          </Row>
         )}
       </Modal>
 

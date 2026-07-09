@@ -97,7 +97,11 @@ export async function login(cin, password) {
     { expiresIn: process.env.JWT_EXPIRES_IN || JWT_DEFAULT_EXPIRES_IN }
   );
 
-  return { token, user };
+  // Return the full profile shape (matches GET /auth/me) so the frontend has
+  // managerId etc. immediately, without waiting for SessionGuard's next check.
+  const fullUser = await UserModel.findById(user.id);
+
+  return { token, user: fullUser };
 }
 
 // ─── getMe ────────────────────────────────────────────────────────────────────

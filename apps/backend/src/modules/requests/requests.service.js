@@ -9,9 +9,9 @@
 import { RequestModel } from '../../models/request.model.js';
 import { RequestTypeModel } from '../../models/request-type.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
-import { validateFormData } from '../../lib/form-template.js';
-import { assertCanSubmitRequests, buildApprovalSteps } from '../../lib/approval-chain.js';
-import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, REQUEST_SORT_FIELDS, REQUEST_STATUS } from '../../lib/constants.js';
+import { validateFormData, filterFormDataByOwner, applyComputedFields } from '../../lib/tiptap-template.js';
+import { assertCanSubmitRequests, buildApprovalSteps, resolveFieldOwners } from '../../lib/approval-chain.js';
+import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, REQUEST_SORT_FIELDS, REQUEST_STATUS, FIELD_OWNERS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { ROLES } from '../../lib/roles.js';
@@ -43,29 +43,36 @@ function assertHasRoutingInfo(user) {
 async function persistSubmittedRequest({ type, requester, title, description, formData }) {
   assertCanSubmitRequests(requester);
   assertHasRoutingInfo(requester);
-  validateFormData(type.formTemplate, formData);
 
   const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
+  const fieldOwners = resolveFieldOwners({ requesterId: requester.id, approvalSteps });
+  const ownedFormData = applyComputedFields(
+    type.formTemplate,
+    filterFormDataByOwner(type.formTemplate, formData, fieldOwners, requester.id),
+  );
+  validateFormData(type.formTemplate, ownedFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
+
   const status = resolveSubmitStatus(type.approvalChainPreset);
   const now = new Date();
-  let assigneeId = null;
-  let assignedAt = null;
 
-  // Auto-assign only when the request skips approval (NONE preset → APPROVED).
-  if (status === REQUEST_STATUS.APPROVED) {
-    assigneeId = await resolveAssigneeId(requester);
-    assignedAt = assigneeId ? now : null;
-  }
+  // Auto-assign immediately on submit, regardless of chain length — routing
+  // is based on the requester's subsidiary/site, which doesn't change during
+  // approval, so there's no reason to defer it. Fulfillment itself still
+  // stays gated on APPROVED (see requests.assignment.js).
+  const assigneeId = await resolveAssigneeId(requester);
+  const assignedAt = assigneeId ? now : null;
 
   return RequestModel.createRequest(
     {
-      title:         title ?? type.name,
-      description:   description ?? null,
+      title:            title ?? type.name,
+      description:      description ?? null,
       status,
-      formData,
-      submittedAt:   now,
-      requesterId:   requester.id,
-      requestTypeId: type.id,
+      formData:         ownedFormData,
+      templateVersion:  type.templateVersion,
+      templateSnapshot: type.formTemplate,
+      submittedAt:      now,
+      requesterId:      requester.id,
+      requestTypeId:    type.id,
       assigneeId,
       assignedAt,
     },
@@ -190,15 +197,19 @@ export async function createRequest(data, user) {
     return request;
   }
 
-  validateFormData(type.formTemplate, data.formData, { partial: true });
+  const fieldOwners = resolveFieldOwners({ requesterId: user.id, approvalSteps: [] });
+  const ownedFormData = filterFormDataByOwner(type.formTemplate, data.formData, fieldOwners, user.id);
+  validateFormData(type.formTemplate, ownedFormData, { partial: true, ownerScope: FIELD_OWNERS.REQUESTER });
 
   const request = await RequestModel.createRequest({
-    title:         data.title ?? type.name,
-    description:   data.description ?? null,
-    status:        REQUEST_STATUS.DRAFT,
-    formData:      data.formData,
-    requesterId:   user.id,
-    requestTypeId: type.id,
+    title:            data.title ?? type.name,
+    description:      data.description ?? null,
+    status:           REQUEST_STATUS.DRAFT,
+    formData:         ownedFormData,
+    templateVersion:  type.templateVersion,
+    templateSnapshot: type.formTemplate,
+    requesterId:      user.id,
+    requestTypeId:    type.id,
   });
 
   await writeAuditLog({
@@ -228,16 +239,20 @@ export async function updateRequest(id, data, user) {
     );
   }
 
-  const type = await requireActiveType(request.requestType.id);
+  await requireActiveType(request.requestType.id);
 
+  let ownedFormData = data.formData;
   if (data.formData) {
-    validateFormData(type.formTemplate, data.formData, { partial: true });
+    const templateDoc = request.templateSnapshot ?? request.requestType.formTemplate;
+    const fieldOwners = resolveFieldOwners({ requesterId: request.requester.id, approvalSteps: [] });
+    ownedFormData = filterFormDataByOwner(templateDoc, data.formData, fieldOwners, user.id);
+    validateFormData(templateDoc, ownedFormData, { partial: true, ownerScope: FIELD_OWNERS.REQUESTER });
   }
 
   const updated = await RequestModel.updateRequest(id, {
     ...(data.title !== undefined && { title: data.title }),
     ...(data.description !== undefined && { description: data.description }),
-    ...(data.formData !== undefined && { formData: data.formData }),
+    ...(data.formData !== undefined && { formData: ownedFormData }),
   });
 
   await writeAuditLog({
@@ -272,21 +287,21 @@ export async function submitRequest(id, user) {
 
   assertCanSubmitRequests(requester);
   assertHasRoutingInfo(requester);
-  validateFormData(type.formTemplate, request.formData ?? {});
+  const templateDoc = request.templateSnapshot ?? type.formTemplate;
+  const finalFormData = applyComputedFields(templateDoc, request.formData ?? {});
+  validateFormData(templateDoc, finalFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
 
   const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
   const status = resolveSubmitStatus(type.approvalChainPreset);
   const now = new Date();
-  let assigneeId = null;
-  let assignedAt = null;
 
-  if (status === REQUEST_STATUS.APPROVED) {
-    assigneeId = await resolveAssigneeId(requester);
-    assignedAt = assigneeId ? now : null;
-  }
+  // Auto-assign immediately on submit, regardless of chain length — see
+  // persistSubmittedRequest() above for the rationale.
+  const assigneeId = await resolveAssigneeId(requester);
+  const assignedAt = assigneeId ? now : null;
 
   const updated = await RequestModel.submitDraft(id, {
-    status, approvalSteps, assigneeId, assignedAt,
+    status, approvalSteps, assigneeId, assignedAt, formData: finalFormData,
   });
 
   await writeAuditLog({

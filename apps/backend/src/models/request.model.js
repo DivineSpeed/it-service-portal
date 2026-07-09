@@ -18,13 +18,14 @@ const approverBriefSelect = {
 };
 
 export const approvalStepSelect = {
-  id:        true,
-  order:     true,
-  stepType:  true,
-  status:    true,
-  comment:   true,
-  decidedAt: true,
-  approver:  { select: approverBriefSelect },
+  id:             true,
+  order:          true,
+  stepType:       true,
+  status:         true,
+  comment:        true,
+  decidedAt:      true,
+  signatureImage: true,
+  approver:       { select: approverBriefSelect },
 };
 
 const approvalStepListSelect = {
@@ -63,8 +64,12 @@ export const requestListSelect = {
 
 export const requestDetailSelect = {
   ...requestListSelect,
-  description: true,
-  formData:    true,
+  description:      true,
+  formData:         true,
+  templateVersion:  true,
+  templateSnapshot: true,
+  pdfPath:          true,
+  pdfGeneratedAt:   true,
   requestType: { select: requestTypeDetailSelect },
   approvalSteps: {
     select:  approvalStepSelect,
@@ -127,7 +132,7 @@ export const RequestModel = {
       select: requestDetailSelect,
     }),
 
-  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined }) =>
+  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined, formData = undefined }) =>
     prisma.$transaction(async (tx) => {
       await tx.request.update({
         where: { id },
@@ -136,6 +141,7 @@ export const RequestModel = {
           submittedAt: new Date(),
           ...(assigneeId !== undefined && { assigneeId }),
           ...(assignedAt !== undefined && { assignedAt }),
+          ...(formData !== undefined && { formData }),
         },
       });
 
@@ -191,20 +197,26 @@ export const RequestModel = {
     tx.request.findUnique({
       where: { id: requestId },
       select: {
-        id:     true,
-        status: true,
+        id:              true,
+        status:          true,
+        requesterId:     true,
+        formData:        true,
+        templateSnapshot: true,
         approvalSteps: {
-          select: { id: true, order: true, status: true, approverId: true },
+          select: { id: true, order: true, stepType: true, status: true, approverId: true },
           orderBy: { order: 'asc' },
         },
       },
     }),
 
-  markStepDecision: (tx, stepId, status, comment) =>
+  markStepDecision: (tx, stepId, status, comment, signatureImage = null) =>
     tx.approvalStep.update({
       where: { id: stepId },
-      data:  { status, comment, decidedAt: new Date() },
+      data:  { status, comment, decidedAt: new Date(), signatureImage },
     }),
+
+  updateFormDataTx: (tx, requestId, formData) =>
+    tx.request.update({ where: { id: requestId }, data: { formData } }),
 
   markStepPending: (tx, stepId) =>
     tx.approvalStep.update({

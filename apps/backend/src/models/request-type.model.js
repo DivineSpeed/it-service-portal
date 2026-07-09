@@ -19,8 +19,9 @@ export const requestTypeListSelect = {
 
 export const requestTypeDetailSelect = {
   ...requestTypeListSelect,
-  categoryId:   true,
-  formTemplate: true,
+  categoryId:      true,
+  formTemplate:    true,
+  templateVersion: true,
 };
 
 const typeOrder = [

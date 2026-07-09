@@ -6,6 +6,7 @@ import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { assertFound } from '../../lib/assertFound.js';
 import { isHiddenFromViewer } from '../../lib/authz.js';
+import { validateTemplateDoc } from '../../lib/tiptap-template.js';
 
 async function requireType(id) {
   return assertFound(
@@ -45,6 +46,7 @@ export async function getRequestTypeById(id, { viewerRole } = {}) {
 
 export async function createRequestType(data, actorId) {
   await requireCategoryId(data.categoryId);
+  validateTemplateDoc(data.formTemplate, { approvalChainPreset: data.approvalChainPreset });
 
   const type = await RequestTypeModel.create({
     name:                data.name,
@@ -68,15 +70,24 @@ export async function createRequestType(data, actorId) {
 }
 
 export async function updateRequestType(id, data, actorId) {
-  await requireType(id);
+  const existing = await requireType(id);
   if (data.categoryId) await requireCategoryId(data.categoryId);
+
+  if (data.formTemplate !== undefined) {
+    validateTemplateDoc(data.formTemplate, {
+      approvalChainPreset: data.approvalChainPreset ?? existing.approvalChainPreset,
+    });
+  }
 
   const type = await RequestTypeModel.update(id, {
     ...(data.name !== undefined && { name: data.name }),
     ...(data.description !== undefined && { description: data.description }),
     ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
     ...(data.approvalChainPreset !== undefined && { approvalChainPreset: data.approvalChainPreset }),
-    ...(data.formTemplate !== undefined && { formTemplate: data.formTemplate }),
+    ...(data.formTemplate !== undefined && {
+      formTemplate:    data.formTemplate,
+      templateVersion: existing.templateVersion + 1,
+    }),
     ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
     ...(data.isActive !== undefined && { isActive: data.isActive }),
   });

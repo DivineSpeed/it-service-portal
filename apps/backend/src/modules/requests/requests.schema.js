@@ -49,7 +49,9 @@ export const requestIdParamsSchema = z.object({
 });
 
 export const approveRequestSchema = z.object({
-  comment: z.string().max(2000).trim().optional().nullable(),
+  comment:        z.string().max(2000).trim().optional().nullable(),
+  formData:       z.record(z.string(), z.unknown()).optional(),
+  signatureImage: z.string().min(1, 'A signature is required'),
 });
 
 export const rejectRequestSchema = z.object({

@@ -2,6 +2,9 @@
   "nav": {
     "dashboard": "Dashboard",
     "requests": "Requests",
+    "myRequests": "My requests",
+    "newRequest": "New request",
+    "approvals": "Approvals",
     "requestCatalog": "Request catalog",
     "assignmentRules": "Assignment rules",
     "users": "Users",
@@ -16,6 +19,9 @@
     "subtitle": {
       "dashboard": "Overview and key metrics",
       "users": "Manage employee accounts and roles",
+      "myRequests": "Track your submitted requests",
+      "newRequest": "Fill out and submit a new request",
+      "approvals": "Requests awaiting your approval",
       "requests": "Review, assign, and fulfill requests",
       "assignmentRules": "Route requests by subsidiary and site",
       "requestCatalog": "Manage categories and request types",

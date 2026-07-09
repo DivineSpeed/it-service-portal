@@ -1,0 +1,25 @@
+/* ─── Root layout grid ───────────────────────────────────────────────────────── */
+
+.manager-layout {
+  display:     flex;
+  min-height:  100vh;
+  background:  var(--color-surface-page);
+}
+
+/* ─── Body (topbar + content) ────────────────────────────────────────────────── */
+
+.manager-layout__body {
+  display:        flex;
+  flex-direction: column;
+  flex:           1;
+  min-width:      0;
+  overflow:       hidden;
+}
+
+/* ─── Scrollable content area ────────────────────────────────────────────────── */
+
+.manager-layout__content {
+  flex:       1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}

@@ -198,6 +198,7 @@ model RequestType {
   name                 String
   description          String?
   formTemplate         Json
+  templateVersion      Int                 @default(1)
   approvalChainPreset  ApprovalChainPreset @default(STANDARD)
   sortOrder            Int                 @default(0)
   isActive             Boolean             @default(true)
@@ -214,17 +215,21 @@ model RequestType {
 }
 
 model Request {
-  id            String        @id @default(uuid())
-  title         String
-  description   String?
-  status        RequestStatus @default(DRAFT)
-  formData      Json?
-  submittedAt   DateTime?
-  assignedAt    DateTime?
-  startedAt     DateTime?
-  completedAt   DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id               String        @id @default(uuid())
+  title            String
+  description      String?
+  status           RequestStatus @default(DRAFT)
+  formData         Json?
+  templateVersion  Int?
+  templateSnapshot Json?
+  pdfPath          String?
+  pdfGeneratedAt   DateTime?
+  submittedAt      DateTime?
+  assignedAt       DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   requesterId   String
   requester     User          @relation("RequestRequester", fields: [requesterId], references: [id])
@@ -244,13 +249,14 @@ model Request {
 }
 
 model ApprovalStep {
-  id         String             @id @default(uuid())
-  order      Int
-  stepType   ApprovalStepType
-  status     ApprovalStepStatus @default(WAITING)
-  comment    String?
-  decidedAt  DateTime?
-  createdAt  DateTime           @default(now())
+  id             String             @id @default(uuid())
+  order          Int
+  stepType       ApprovalStepType
+  status         ApprovalStepStatus @default(WAITING)
+  comment        String?
+  signatureImage String?            @db.Text
+  decidedAt      DateTime?
+  createdAt      DateTime           @default(now())
 
   requestId  String
   request    Request            @relation(fields: [requestId], references: [id], onDelete: Cascade)

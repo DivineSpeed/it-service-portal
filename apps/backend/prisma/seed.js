@@ -374,7 +374,7 @@ async function main() {
           formTemplate:        typeData.formTemplate,
           categoryId,
           sortOrder,
-          isActive:            true,
+          isActive:            typeData.isActive ?? true,
         },
       });
     } else {
