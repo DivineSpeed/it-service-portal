@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev":  "nodemon --env-file=.env src/server.js",
-    "start":"node --env-file=.env src/server.js",
+    "dev": "nodemon --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
     "seed": "prisma generate && node --env-file=.env prisma/seed.js",
     "verify:requests": "node --env-file=.env scripts/verify-requests.js"
   },
@@ -13,7 +13,20 @@
     "seed": "prisma generate && node --env-file=.env prisma/seed.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.712.0",
     "@prisma/client": "^5.22.0",
+    "@tiptap/core": "^3.27.3",
+    "@tiptap/extension-highlight": "^3.27.3",
+    "@tiptap/extension-image": "^3.27.3",
+    "@tiptap/extension-table": "^3.27.3",
+    "@tiptap/extension-table-cell": "^3.27.3",
+    "@tiptap/extension-table-header": "^3.27.3",
+    "@tiptap/extension-table-row": "^3.27.3",
+    "@tiptap/extension-text-align": "^3.27.3",
+    "@tiptap/extension-text-style": "^3.27.3",
+    "@tiptap/html": "^3.27.3",
+    "@tiptap/pm": "^3.27.3",
+    "@tiptap/starter-kit": "^3.27.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -24,6 +37,8 @@
     "jsonwebtoken": "^9.0.2",
     "ldapts": "^8.1.8",
     "morgan": "^1.10.0",
+    "multer": "^2.0.0",
+    "puppeteer": "^25.3.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

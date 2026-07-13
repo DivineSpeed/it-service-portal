@@ -15,6 +15,9 @@
 .dyn-form__readonly-value {
   font-size: 14px;
   color: var(--color-text, #1f2937);
+  /* Preserves line breaks the user actually typed in a multiline field —
+     plain text (not HTML) collapses \n by default without this. */
+  white-space: pre-line;
 }
 
 .dyn-form__readonly--computed .dyn-form__readonly-value {

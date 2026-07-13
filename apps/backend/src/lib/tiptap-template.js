@@ -73,6 +73,12 @@ export function validateTemplateDoc(doc, { approvalChainPreset } = {}) {
     if (v.type === VARIABLE_TYPES.DROPDOWN && !v.options?.length) {
       issues.push({ field: v.name, message: `Dropdown "${v.name}" requires at least one option` });
     }
+    if (v.type === VARIABLE_TYPES.SIGNATURE && v.owner === FIELD_OWNERS.REQUESTER) {
+      issues.push({
+        field: v.name,
+        message: `Variable "${v.name}": the requester's signature is now captured automatically — remove this field instead of authoring it manually`,
+      });
+    }
 
     if (!v.owner || !Object.values(FIELD_OWNERS).includes(v.owner)) {
       issues.push({ field: v.name, message: `Variable "${v.name}" has an invalid owner` });

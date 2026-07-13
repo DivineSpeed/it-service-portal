@@ -7,25 +7,84 @@
 /** Minimal valid doc — used as a fallback when there's truly nothing to show. */
 export const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
 
+// Served through the authenticated template-assets route, seeded into object
+// storage at backend boot (apps/backend/src/modules/template-assets) — not a
+// bundled frontend asset, so the default letterhead stays consistent with
+// how every other image in the app is served.
+const SYSTEM_LOGO_URL = '/api/v1/template-assets/system/dick.png';
+
+function rightAlignedField({ label, name, type, prefill, required = false }) {
+  return {
+    type: 'paragraph',
+    attrs: { textAlign: 'right' },
+    content: [
+      { type: 'text', text: `${label} : ` },
+      {
+        type: 'variable',
+        attrs: {
+          name, label, type, required, owner: 'REQUESTER', prefill, options: null, value: null,
+        },
+      },
+    ],
+  };
+}
+
 /**
- * Starting point for a brand-new request type — a small letterhead (org name
- * + subsidiary line) so admins don't start from a blank page. Fully editable/
- * removable afterward; not linked back to this constant once inserted (each
- * type's formTemplate is independent — matches how branding already works
- * per-type, just pre-filled instead of typed from scratch).
+ * Starting point for a brand-new request type — a small letterhead (logo +
+ * org name/subsidiary on the left, date/filiale/site on the right,
+ * auto-filled for the employee) so admins don't start from a blank page.
+ * Fully editable/removable afterward; not linked back to this constant once
+ * inserted (each type's formTemplate is independent — matches how branding
+ * already works per-type, just pre-filled instead of typed from scratch).
+ *
+ * Uses a borderless 1-row table so the two sides sit on the same row — the
+ * classic "invisible table" layout trick (see `doc-table--borderless` in
+ * DocumentPreview.css) — since a document has no other primitive for true
+ * side-by-side columns.
  */
 export const ROOT_TEMPLATE_DOC = {
   type: 'doc',
   content: [
     {
-      type: 'heading',
-      attrs: { level: 1, textAlign: 'center' },
-      content: [{ type: 'text', text: 'DICK Group' }],
-    },
-    {
-      type: 'paragraph',
-      attrs: { textAlign: 'center' },
-      content: [{ type: 'text', text: 'Filiale de Poulina Group Holding' }],
+      type: 'table',
+      attrs: { borderless: true },
+      content: [
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableCell',
+              content: [
+                { type: 'image', attrs: { src: SYSTEM_LOGO_URL, alt: 'DICK Group', align: 'left', width: 72 } },
+                {
+                  type: 'heading',
+                  attrs: { level: 1, textAlign: 'left' },
+                  content: [{ type: 'text', text: 'DICK Group' }],
+                },
+                {
+                  type: 'paragraph',
+                  attrs: { textAlign: 'left' },
+                  content: [{ type: 'text', text: 'Filiale de Poulina Group Holding' }],
+                },
+              ],
+            },
+            {
+              type: 'tableCell',
+              content: [
+                rightAlignedField({
+                  label: 'Date', name: 'date', type: 'date', prefill: 'submissionDate', required: true,
+                }),
+                rightAlignedField({
+                  label: 'Filiale', name: 'subsidiary', type: 'text', prefill: 'subsidiary',
+                }),
+                rightAlignedField({
+                  label: 'Site', name: 'site', type: 'text', prefill: 'site',
+                }),
+              ],
+            },
+          ],
+        },
+      ],
     },
     { type: 'horizontalRule' },
     { type: 'paragraph' },

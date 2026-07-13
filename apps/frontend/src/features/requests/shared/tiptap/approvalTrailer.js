@@ -52,12 +52,50 @@ function renderStep({ stepType, status, approverName, decidedAt, signatureImage 
 }
 
 /**
+ * The employee's own sign-off — automatic and engine-level (mirrors an
+ * approver's row), not authored in the template. Rendered once the request
+ * has actually been submitted, or as an always-pending preview in the admin
+ * Template Creator (no `submittedAt` there — nothing has actually happened
+ * yet, same as the WAITING approver-step previews below).
+ */
+function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage }, t) {
+  const roleLabel = escapeHtml(t('stepTypes.REQUESTER'));
+  const isSubmitted = Boolean(submittedAt);
+  const statusLabel = escapeHtml(t(isSubmitted ? 'approvalTrailer.requesterStatus' : 'timeline.statusWaiting'));
+  const name = requesterName ? escapeHtml(requesterName) : '—';
+  const dateHtml = isSubmitted
+    ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(submittedAt))}</div>`
+    : '';
+  const signatureHtml = employeeSignatureImage
+    ? `<img class="approval-trailer__signature" src="${escapeHtml(employeeSignatureImage)}" alt="${roleLabel}" />`
+    : `<div class="approval-trailer__signature-placeholder">${escapeHtml(t('approvalTrailer.signaturePending'))}</div>`;
+
+  return `
+    <div class="approval-trailer__step${isSubmitted ? ' approval-trailer__step--approved' : ''}">
+      <div class="approval-trailer__role">${roleLabel}</div>
+      <div class="approval-trailer__approver">${name}</div>
+      <div class="approval-trailer__status">${statusLabel}</div>
+      ${dateHtml}
+      ${signatureHtml}
+    </div>
+  `;
+}
+
+/**
  * @param {object} params
  * @param {Array}  params.approvalSteps — real ApprovalStep records (may be empty/undefined pre-submission)
  * @param {string} params.chainPreset — RequestType.approvalChainPreset, used only when approvalSteps is empty
  * @param {Function} params.t — i18next translator bound to the 'requests' namespace
+ * @param {string} [params.requesterName] — requester's full name, for the automatic employee row
+ * @param {string|Date} [params.submittedAt] — when set, the request has been submitted and the employee row renders
+ * @param {string} [params.employeeSignatureImage] — the employee's signature snapshot URL
+ * @param {boolean} [params.showEmployeeRow] — force the employee row to render as a pending
+ *   preview even without `submittedAt` — used by the admin Template Creator so it shows the same
+ *   employee sign-off block it already previews for approvers, before any real request exists
  */
-export function buildApprovalTrailerHtml({ approvalSteps, chainPreset, t }) {
+export function buildApprovalTrailerHtml({
+  approvalSteps, chainPreset, t, requesterName, submittedAt, employeeSignatureImage, showEmployeeRow,
+}) {
   const steps = approvalSteps?.length
     ? approvalSteps.map((s) => ({
       stepType:       s.stepType,
@@ -70,14 +108,24 @@ export function buildApprovalTrailerHtml({ approvalSteps, chainPreset, t }) {
       stepType, status: 'WAITING', approverName: null, decidedAt: null, signatureImage: null,
     }));
 
-  if (!steps.length) return '';
+  if (!steps.length && !submittedAt && !showEmployeeRow) return '';
 
-  return `
-    <div class="approval-trailer">
+  const employeeHtml = (submittedAt || showEmployeeRow)
+    ? renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage }, t)
+    : '';
+  const approverStepsHtml = steps.length
+    ? `
       <div class="approval-trailer__title">${escapeHtml(t('approvalTrailer.title'))}</div>
       <div class="approval-trailer__steps">
         ${steps.map((step) => renderStep(step, t)).join('')}
       </div>
+    `
+    : '';
+
+  return `
+    <div class="approval-trailer">
+      ${employeeHtml}
+      ${approverStepsHtml}
     </div>
   `;
 }

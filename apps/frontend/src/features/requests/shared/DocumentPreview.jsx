@@ -8,24 +8,32 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import ZoomablePage from '../../../components/ZoomablePage/ZoomablePage';
 import { renderTemplatePreviewHtml } from './tiptap/renderPreview';
 import { buildApprovalTrailerHtml } from './tiptap/approvalTrailer';
 import './DocumentPreview.css';
 
-export default function DocumentPreview({ formTemplate, formData, approvalSteps, chainPreset }) {
+export default function DocumentPreview({
+  formTemplate, formData, approvalSteps, chainPreset, requesterName, submittedAt, employeeSignatureImage,
+  showEmployeeRow,
+}) {
   const { t } = useTranslation('requests');
 
   const html = useMemo(
     () => renderTemplatePreviewHtml(formTemplate, formData)
-      + buildApprovalTrailerHtml({ approvalSteps, chainPreset, t }),
-    [formTemplate, formData, approvalSteps, chainPreset, t],
+      + buildApprovalTrailerHtml({
+        approvalSteps, chainPreset, t, requesterName, submittedAt, employeeSignatureImage, showEmployeeRow,
+      }),
+    [formTemplate, formData, approvalSteps, chainPreset, t, requesterName, submittedAt, employeeSignatureImage, showEmployeeRow],
   );
 
   return (
-    <div
-      className="document-preview"
-      // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <ZoomablePage>
+      <div
+        className="document-preview"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </ZoomablePage>
   );
 }

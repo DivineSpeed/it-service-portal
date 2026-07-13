@@ -15,6 +15,7 @@ import {
   Space,
   Typography,
 } from 'antd';
+import { FilePdfOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
@@ -29,13 +30,20 @@ import {
   getRequestById,
   approveRequest,
   rejectRequest,
+  getRequestPdfUrl,
 } from '../../../../services/requestsService';
+import { saveSignature } from '../../../../services/signaturesService';
 import DocumentPreview from '../DocumentPreview';
 import DynamicRequestForm from '../DynamicRequestForm';
 
 import RequestDrawerHeader from './RequestDrawerHeader';
 import RequestApprovalTimeline from './RequestApprovalTimeline';
+import '../../../../components/SignaturePad/SignatureField.css';
 import './RequestDetailDrawer.css';
+
+// Mirrors the backend's PDF_ELIGIBLE_STATUSES (requests.service.js) — a PDF
+// only ever exists once a request has actually been approved.
+const PDF_ELIGIBLE_STATUSES = ['APPROVED', 'IN_PROGRESS', 'COMPLETED'];
 
 function RequestDetailDrawer({
   requestId,
@@ -48,6 +56,7 @@ function RequestDetailDrawer({
 }) {
   const { t } = useTranslation('requests');
   const user = useAuthStore((s) => s.user);
+  const updateUser = useAuthStore((s) => s.updateUser);
   const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
   const run = useApiAction(msgApi);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -56,6 +65,9 @@ function RequestDetailDrawer({
   const [approveForm] = Form.useForm();
   const [approveDynForm] = Form.useForm();
   const [approveFieldValues, setApproveFieldValues] = useState({});
+  const [signatureValue, setSignatureValue] = useState(null);
+  const [signatureDirty, setSignatureDirty] = useState(false);
+  const [signatureError, setSignatureError] = useState(false);
 
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: queryKeys.requests.detail(requestId),
@@ -74,8 +86,13 @@ function RequestDetailDrawer({
     if (approveOpen) {
       approveForm.resetFields();
       setApproveFieldValues({});
+      // Pre-fill from the approver's saved default signature — they can keep
+      // it as-is or redraw, which updates their default for next time.
+      setSignatureValue(user?.signatureImage ?? null);
+      setSignatureDirty(false);
+      setSignatureError(false);
     }
-  }, [approveOpen, approveForm]);
+  }, [approveOpen, approveForm, user?.signatureImage]);
 
   useEffect(() => {
     if (rejectOpen) rejectForm.resetFields();
@@ -137,15 +154,27 @@ function RequestDetailDrawer({
   }, [request, t]);
 
   async function handleApprove() {
+    if (!signatureValue) {
+      setSignatureError(true);
+      return;
+    }
     const [values, ownedFieldValues] = await Promise.all([
       approveForm.validateFields(),
       hasTiptapDoc ? approveDynForm.validateFields() : Promise.resolve({}),
     ]);
+
+    // Redrawing updates the saved default first — the actual approve call
+    // never carries a signature itself, the backend snapshots the current
+    // default server-side at the moment of approval.
+    if (signatureDirty) {
+      const { url } = await saveSignature(signatureValue);
+      updateUser({ signatureImage: url });
+    }
+
     await run(
       () => approveRequest(requestId, {
-        comment:        values.comment || null,
-        signatureImage: values.signatureImage,
-        formData:       ownedFieldValues,
+        comment:  values.comment || null,
+        formData: ownedFieldValues,
       }),
       {
         successMsg: t('approvals.approved'),
@@ -182,14 +211,23 @@ function RequestDetailDrawer({
         size={580}
         loading={isLoading}
         destroyOnHidden
-        extra={canAct && (
+        extra={(
           <Space>
-            <Button danger onClick={() => setRejectOpen(true)}>
-              {t('approvals.reject')}
-            </Button>
-            <Button type="primary" onClick={() => setApproveOpen(true)}>
-              {t('approvals.approve')}
-            </Button>
+            {request && PDF_ELIGIBLE_STATUSES.includes(request.status) && (
+              <a href={getRequestPdfUrl(request.id)} target="_blank" rel="noreferrer">
+                <Button icon={<FilePdfOutlined />}>{t('detail.downloadPdf')}</Button>
+              </a>
+            )}
+            {canAct && (
+              <>
+                <Button danger onClick={() => setRejectOpen(true)}>
+                  {t('approvals.reject')}
+                </Button>
+                <Button type="primary" onClick={() => setApproveOpen(true)}>
+                  {t('approvals.approve')}
+                </Button>
+              </>
+            )}
           </Space>
         )}
       >
@@ -253,6 +291,9 @@ function RequestDetailDrawer({
                   formData={formData}
                   approvalSteps={request.approvalSteps}
                   chainPreset={request.requestType?.approvalChainPreset}
+                  requesterName={request.requester?.fullName}
+                  submittedAt={request.submittedAt}
+                  employeeSignatureImage={request.employeeSignatureImage}
                 />
               </div>
             )}
@@ -267,13 +308,14 @@ function RequestDetailDrawer({
         onCancel={() => setApproveOpen(false)}
         onOk={handleApprove}
         okText={t('approvals.approve')}
-        width={960}
+        width="min(1300px, 92vw)"
+        style={{ top: 24 }}
         className="rdd__approve-modal"
         destroyOnHidden
       >
         {approveOpen && pendingStep && (
           <Row gutter={20}>
-            <Col xs={24} lg={12}>
+            <Col xs={24} lg={9}>
               <Card size="small" className="rdd__approve-card">
                 {hasTiptapDoc && (
                   <>
@@ -299,17 +341,27 @@ function RequestDetailDrawer({
                   <Form.Item name="comment" label={t('approvals.commentOptional')}>
                     <Input.TextArea rows={3} />
                   </Form.Item>
-                  <Form.Item
-                    name="signatureImage"
-                    label={t('approvals.signature.label')}
-                    rules={[{ required: true, message: t('approvals.signature.required') }]}
-                  >
-                    <SignaturePad />
-                  </Form.Item>
                 </Form>
+                <div className="signature-field">
+                  <label className="signature-field__label">
+                    {t('approvals.signature.label')}
+                    <span className="signature-field__required">*</span>
+                  </label>
+                  <SignaturePad
+                    value={signatureValue}
+                    onChange={(value) => {
+                      setSignatureValue(value);
+                      setSignatureDirty(true);
+                      setSignatureError(false);
+                    }}
+                  />
+                  {signatureError && (
+                    <div className="signature-field__error">{t('approvals.signature.required')}</div>
+                  )}
+                </div>
               </Card>
             </Col>
-            <Col xs={24} lg={12}>
+            <Col xs={24} lg={15}>
               <Card size="small" title={t('new.preview')} className="rdd__approve-card">
                 {hasTiptapDoc && (
                   <DocumentPreview
@@ -317,6 +369,9 @@ function RequestDetailDrawer({
                     formData={previewFormData}
                     approvalSteps={request.approvalSteps}
                     chainPreset={request.requestType?.approvalChainPreset}
+                    requesterName={request.requester?.fullName}
+                    submittedAt={request.submittedAt}
+                    employeeSignatureImage={request.employeeSignatureImage}
                   />
                 )}
               </Card>

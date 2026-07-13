@@ -64,12 +64,13 @@ export const requestListSelect = {
 
 export const requestDetailSelect = {
   ...requestListSelect,
-  description:      true,
-  formData:         true,
-  templateVersion:  true,
-  templateSnapshot: true,
-  pdfPath:          true,
-  pdfGeneratedAt:   true,
+  description:            true,
+  formData:               true,
+  templateVersion:        true,
+  templateSnapshot:       true,
+  employeeSignatureImage: true,
+  pdfPath:                true,
+  pdfGeneratedAt:         true,
   requestType: { select: requestTypeDetailSelect },
   approvalSteps: {
     select:  approvalStepSelect,
@@ -132,7 +133,7 @@ export const RequestModel = {
       select: requestDetailSelect,
     }),
 
-  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined, formData = undefined }) =>
+  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined, formData = undefined, employeeSignatureImage = undefined }) =>
     prisma.$transaction(async (tx) => {
       await tx.request.update({
         where: { id },
@@ -142,6 +143,7 @@ export const RequestModel = {
           ...(assigneeId !== undefined && { assigneeId }),
           ...(assignedAt !== undefined && { assignedAt }),
           ...(formData !== undefined && { formData }),
+          ...(employeeSignatureImage !== undefined && { employeeSignatureImage }),
         },
       });
 

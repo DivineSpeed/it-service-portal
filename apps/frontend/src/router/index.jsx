@@ -26,6 +26,8 @@ const AssignmentRulesPage = lazy(() => import('../features/requests/admin/pages/
 const RequestCatalogCategoriesPage = lazy(() => import('../features/requests/admin/pages/RequestCatalogCategoriesPage'));
 const RequestCatalogCategoryPage = lazy(() => import('../features/requests/admin/pages/RequestCatalogCategoryPage'));
 const RequestTypeEditorPage = lazy(() => import('../features/requests/admin/pages/RequestTypeEditorPage'));
+const ApprovalPresetsPage = lazy(() => import('../features/requests/admin/pages/ApprovalPresetsPage'));
+const RootTemplateEditorPage = lazy(() => import('../features/requests/admin/pages/RootTemplateEditorPage'));
 
 function Lazy({ children }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -115,6 +117,8 @@ const router = createBrowserRouter([
       { path: 'requests', element: <Lazy><RequestsQueuePage /></Lazy> },
       { path: 'assignment-rules', element: <Lazy><AssignmentRulesPage /></Lazy> },
       { path: 'request-catalog', element: <Lazy><RequestCatalogCategoriesPage /></Lazy> },
+      { path: 'request-catalog/approval-presets', element: <Lazy><ApprovalPresetsPage /></Lazy> },
+      { path: 'request-catalog/root-template', element: <Lazy><RootTemplateEditorPage /></Lazy> },
       { path: 'request-catalog/:categoryId', element: <Lazy><RequestCatalogCategoryPage /></Lazy> },
       { path: 'request-catalog/:categoryId/types/new', element: <Lazy><RequestTypeEditorPage /></Lazy> },
       { path: 'request-catalog/:categoryId/types/:typeId', element: <Lazy><RequestTypeEditorPage readOnly /></Lazy> },

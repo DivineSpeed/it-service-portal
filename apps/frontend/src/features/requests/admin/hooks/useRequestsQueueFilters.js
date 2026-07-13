@@ -119,13 +119,16 @@ export function useRequestsQueueFilters({ setQuery, setSearch }) {
     }, DATE_DEBOUNCE_MS);
   }, [applyDateQuery]);
 
+  // "Older than Nh and still open" (aging/overdue), not "submitted in the
+  // last Nh" — a dispatcher triage queue wants to surface requests it's
+  // been neglecting, not ones that just came in.
   const handleDatePreset = useCallback((preset) => {
     const hours = DATE_PRESET_HOURS[preset];
     if (!hours) return;
-    const from = new Date(Date.now() - hours * 3600000).toISOString();
+    const cutoff = new Date(Date.now() - hours * 3600000).toISOString();
     setDatePreset(preset);
-    setDateRange([dayjs(from), dayjs()]);
-    applyDateQuery(from, undefined);
+    setDateRange([null, dayjs(cutoff)]);
+    applyDateQuery(undefined, cutoff);
   }, [applyDateQuery]);
 
   const handleClearFilters = useCallback(() => {

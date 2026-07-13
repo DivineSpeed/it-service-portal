@@ -47,10 +47,12 @@
   },
   "approvalTrailer": {
     "title": "Approval sign-off",
-    "signaturePending": "Signature pending"
+    "signaturePending": "Signature pending",
+    "requesterStatus": "Submitted"
   },
   "detail": {
     "title": "Request details",
+    "downloadPdf": "Download PDF",
     "formData": "Form responses",
     "approvalSteps": "Approval steps",
     "timeline": "Timeline",
@@ -109,6 +111,18 @@
       "STANDARD_WITH_IT": "Standard + IT",
       "EXECUTIVE_ONLY": "Executive only"
     },
+    "viewApprovalPresets": "Approval presets",
+    "approvalPresets": {
+      "title": "Approval presets",
+      "intro": "Reference only — these chain presets are fixed for now. Customizing them (adding/removing steps per preset) is a possible future addition, not built yet.",
+      "noSteps": "No approval steps — auto-approved on submit."
+    },
+    "editLetterhead": "Edit letterhead",
+    "rootTemplate": {
+      "title": "Root / letterhead template",
+      "hint": "This is the starting content for brand-new request types (e.g. the logo and header). Editing it only affects types created afterward — existing types keep their own content unchanged.",
+      "saved": "Root template saved."
+    },
     "actions": "Actions",
     "view": "View",
     "edit": "Edit",
@@ -135,7 +149,6 @@
       "back": "Back to types",
       "typeNamePlaceholder": "e.g. Internet Access",
       "validationIssues": "Please fix the following before saving:",
-      "trailerPreviewHint": "Preview only — this sign-off block is generated automatically for each approver when the request is filled; it is not part of the editable document.",
       "undo": "Undo",
       "redo": "Redo",
       "paragraph": "Paragraph",
@@ -150,7 +163,86 @@
       "orderedList": "Numbered list",
       "alignLeft": "Align left",
       "alignCenter": "Align center",
-      "alignRight": "Align right"
+      "alignRight": "Align right",
+      "insertVariable": "Insert variable",
+      "editVariable": "Edit variable",
+      "insert": "Insert",
+      "untitledVariable": "(untitled)",
+      "variableLabel": "Field label",
+      "variableName": "Field key",
+      "variableType": "Field type",
+      "variableOwner": "Filled by",
+      "variablePrefill": "Auto-fill from",
+      "variableRequired": "Required",
+      "variableOptions": "Dropdown options",
+      "addOption": "Add option",
+      "optionValue": "Value",
+      "optionLabel": "Label",
+      "deleteVariable": "Delete this field",
+      "variableLabelRequired": "A field label is required.",
+      "variableNameRequired": "A field key is required.",
+      "variableNameDuplicate": "This field key is already used by another field in this document.",
+      "variableOptionsRequired": "A dropdown field needs at least one option.",
+      "prefillNone": "None",
+      "prefillLabels": {
+        "fullName": "Full name",
+        "department": "Department",
+        "service": "Service",
+        "jobTitle": "Job title",
+        "email": "Email",
+        "subsidiary": "Subsidiary",
+        "site": "Site",
+        "submissionDate": "Submission date (set automatically)"
+      },
+      "variableTypes": {
+        "text": "Text",
+        "number": "Number",
+        "date": "Date",
+        "checkbox": "Checkbox",
+        "dropdown": "Dropdown",
+        "multiline": "Multi-line text",
+        "signature": "Signature"
+      },
+      "fieldCategory": "Category",
+      "fieldTemplate": "Document content",
+      "insertTable": "Insert table",
+      "addRow": "Add row",
+      "addColumn": "Add column",
+      "deleteRow": "Delete row",
+      "deleteColumn": "Delete column",
+      "deleteTable": "Delete table",
+      "tableSize": "{{rows}} × {{cols}}",
+      "insertImage": "Insert image",
+      "imageTooLarge": "Image is too large (max 3MB).",
+      "imageUploadFailed": "Image upload failed. Please try again.",
+      "deleteImage": "Delete image",
+      "resizeImage": "Drag to resize",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset zoom to fit",
+      "imageAlign": {
+        "left": "Wrap left",
+        "center": "Center",
+        "right": "Wrap right",
+        "full": "Full width"
+      },
+      "strikethrough": "Strikethrough",
+      "textColor": "Text color",
+      "highlight": "Highlight",
+      "clearFormatting": "Clear formatting",
+      "indent": "Indent",
+      "outdent": "Outdent",
+      "horizontalRule": "Insert divider line",
+      "fontFamily": "Font",
+      "fontSize": "Size",
+      "fontSerif": "Serif",
+      "fontSans": "Sans-serif",
+      "fontMono": "Monospace",
+      "validationCodes": {
+        "NAME_TOO_SHORT": "must be at least 2 characters long",
+        "NAME_TOO_LONG": "must be at most 120 characters long",
+        "DESCRIPTION_TOO_LONG": "must be at most 2000 characters long"
+      }
     }
   },
   "approvals": {
@@ -215,9 +307,9 @@
     "sortBy": "Sort",
     "clearFilters": "Clear filters",
     "datePreset": {
-      "12h": "Last 12h",
-      "24h": "Last 24h",
-      "48h": "Last 48h"
+      "24h": "24h+",
+      "48h": "48h+ (Warning)",
+      "96h": "96h+ (Critical)"
     }
   },
   "sort": {

@@ -1,0 +1,27 @@
+/**
+ * Shared "required signature" field wrapper — label + SignaturePad + inline
+ * error — used at every actual signing moment (employee submit, employee
+ * draft-submit, approver approve). Not part of SignaturePad.css since that
+ * file only styles the canvas/clear-button itself.
+ */
+
+.signature-field {
+  margin: 16px 0 20px;
+}
+
+.signature-field__label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.signature-field__required {
+  color: var(--color-error, #d4380d);
+  margin-left: 4px;
+}
+
+.signature-field__error {
+  margin-top: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--color-error, #d4380d);
+}

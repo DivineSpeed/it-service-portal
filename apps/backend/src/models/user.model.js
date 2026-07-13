@@ -48,6 +48,7 @@ export const userProfileSelect = {
   createdAt:      true,
   managerId:      true,   // needed for drawer manager tab
   sessionVersion: true,   // needed for force-logout checks
+  signatureImage: true,   // reusable default signature — pre-fills SignaturePad
 };
 
 /**
@@ -60,6 +61,7 @@ export const userSessionSelect = {
   isActive:       true,
   deletedAt:      true,
   sessionVersion: true,
+  signatureImage: true, // needed at submit/approve time to snapshot the current default
 };
 
 // ─── Query Helpers ────────────────────────────────────────────────────────────
@@ -123,6 +125,18 @@ export const UserModel = {
       update: fields,
       create: { cin, username, ...fields },
       select: userPublicSelect,
+    }),
+
+  /**
+   * Set the user's reusable default signature (object-storage URL). Called
+   * whenever someone draws a new signature — redrawing always updates the
+   * default (see Phase 6F5 signatures module).
+   */
+  setSignatureImage: (id, signatureImage) =>
+    prisma.user.update({
+      where:  { id },
+      data:   { signatureImage },
+      select: { id: true, signatureImage: true },
     }),
 
   // ─── Management queries (Sprint 1, Module 3) ────────────────────────────────

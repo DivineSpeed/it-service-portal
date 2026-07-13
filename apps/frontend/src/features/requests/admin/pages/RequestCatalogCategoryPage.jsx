@@ -52,11 +52,12 @@ export default function RequestCatalogCategoryPage() {
   const types = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = category?.requestTypes ?? [];
+    // No re-sort here — preserve the backend's order (updatedAt desc, most
+    // recently touched first; see RequestTypeModel/RequestCategoryModel).
     return list
       .filter((rt) => (showInactive ? true : rt.isActive))
       .filter((rt) => (!presetFilter ? true : rt.approvalChainPreset === presetFilter))
-      .filter((rt) => !q || rt.name.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .filter((rt) => !q || rt.name.toLowerCase().includes(q));
   }, [category, search, showInactive, presetFilter]);
 
   const handleDeactivateType = useCallback(async (rt) => {

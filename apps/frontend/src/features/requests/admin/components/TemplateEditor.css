@@ -4,20 +4,25 @@
   gap: 12px;
 }
 
+/* No ZoomablePage here on purpose (6F7d) — the zoom/scale mechanism helps
+   the read-only fill/approve/view surfaces but made *editing* worse. Just
+   center the true-size canvas with its own scrollbar; sizing/shadow still
+   comes from the shared `.document-preview` class. */
 .template-editor__canvas-wrap {
-  display: flex;
-  justify-content: center;
-  background: var(--color-surface-sunken, #f0f2f5);
-  border-radius: var(--radius-lg, 8px);
-  padding: 32px 16px;
+  overflow: auto;
+  padding: 24px 0;
+}
+
+/* Block-level centering (not flex `justify-content:center`) — centering an
+   overflowing child inside a scrollable flex container clips the reachable
+   scroll range on one side (see ZoomablePage.css for the same pitfall). */
+.template-editor__canvas-wrap .document-preview {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .template-editor__canvas {
-  width: 100%;
-  max-width: 820px;
   min-height: 600px;
-  max-height: none;
-  box-shadow: var(--shadow-sm, 0 1px 4px rgba(0, 0, 0, 0.08));
   cursor: text;
 }
 
@@ -38,10 +43,11 @@
   padding: 6px 10px;
 }
 
-.template-editor__canvas img {
-  max-width: 100%;
-  height: auto;
-}
+/* Image sizing/alignment (.doc-image / .doc-image--*) comes from the shared
+   DocumentPreview.css, which this canvas already inherits via its
+   `.document-preview` class — this used to duplicate/cap it (max-height:120px,
+   a leftover from before the resizable ImageNodeView existed) and was
+   silently overriding every resize past that point. */
 
 /* ─── Approval-trailer preview (read-only, not part of the saved doc) ────── */
 

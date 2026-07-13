@@ -1,6 +1,7 @@
 import { Button, Input, Switch, Tooltip } from 'antd';
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined, ApartmentOutlined, FileImageOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 export default function RequestCategoriesToolbar({
   search,
@@ -30,6 +31,14 @@ export default function RequestCategoriesToolbar({
             <span className="req-catalog__toggle-label">{t('catalog.inactive')}</span>
           </div>
         </Tooltip>
+
+        <Link to="/admin/request-catalog/root-template">
+          <Button icon={<FileImageOutlined />}>{t('catalog.editLetterhead')}</Button>
+        </Link>
+
+        <Link to="/admin/request-catalog/approval-presets">
+          <Button icon={<ApartmentOutlined />}>{t('catalog.viewApprovalPresets')}</Button>
+        </Link>
 
         <Button type="primary" icon={<PlusOutlined />} onClick={onAdd} disabled={addDisabled}>
           {t('catalog.addCategory')}

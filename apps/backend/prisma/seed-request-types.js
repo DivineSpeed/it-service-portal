@@ -104,9 +104,6 @@ const internetTemplateDoc = {
     ),
     paragraph(
       text('Lu et approuvé', true),
-      hardBreak(),
-      text('Signature : ', true),
-      variable({ name: 'employeeSignature', label: 'Signature', type: 'signature', required: true, owner: 'REQUESTER' }),
     ),
     heading(2, 'Avis hiérarchiques'),
     heading(3, 'Avis chef hiérarchique'),

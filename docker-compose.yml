@@ -96,6 +96,26 @@ services:
       timeout: 5s
       retries: 5
 
+  # ─── MinIO (S3-compatible object storage) ────────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: itportal_minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: itportal
+      MINIO_ROOT_PASSWORD: minio_dev_2024
+    ports:
+      - "9000:9000"    # S3 API
+      - "9001:9001"    # Web console — http://localhost:9001
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # ─── RabbitMQ (Message Queue + Management UI) ────────────────────────────────
   rabbitmq:
     image: rabbitmq:3-management-alpine
@@ -125,3 +145,4 @@ volumes:
   pgadmin_data:
   redis_data:
   rabbitmq_data:
+  minio_data:

@@ -10,8 +10,9 @@ import { ERROR_CODES } from '../../lib/error-codes.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { filterFormDataByOwner, validateFormData } from '../../lib/tiptap-template.js';
 import { resolveFieldOwners } from '../../lib/approval-chain.js';
-import { requireRequest, resolveAssigneeId } from './requests.helpers.js';
+import { requireRequest, resolveAssigneeId, finalizePdfForRequest } from './requests.helpers.js';
 import { canViewRequest } from './requests.authz.js';
+import { snapshotUserSignature } from '../signatures/signatures.service.js';
 
 function mapApprovalError(result) {
   switch (result?.error) {
@@ -89,24 +90,30 @@ function processRejection(requestId, approverId, comment) {
   });
 }
 
-export async function approveRequest(id, { comment, formData, signatureImage }, user) {
+export async function approveRequest(id, { comment, formData }, user) {
   const request = await requireRequest(id);
   if (!canViewRequest(user, request)) {
     throw createError(403, 'Insufficient permissions');
   }
 
+  const signatureImage = await snapshotUserSignature(user.signatureImage);
+
   let updated = mapApprovalError(
     await processApproval(id, user.id, comment ?? null, formData, signatureImage),
   );
 
-  if (updated.status === REQUEST_STATUS.APPROVED && !updated.assignee) {
-    const assigneeId = await resolveAssigneeId(updated.requester);
-    if (assigneeId) {
-      updated = await RequestModel.updateRequest(id, {
-        assigneeId,
-        assignedAt: new Date(),
-      });
+  if (updated.status === REQUEST_STATUS.APPROVED) {
+    if (!updated.assignee) {
+      const assigneeId = await resolveAssigneeId(updated.requester);
+      if (assigneeId) {
+        updated = await RequestModel.updateRequest(id, {
+          assigneeId,
+          assignedAt: new Date(),
+        });
+      }
     }
+
+    await finalizePdfForRequest(id);
   }
 
   await writeAuditLog({

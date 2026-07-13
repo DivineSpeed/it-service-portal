@@ -1,0 +1,83 @@
+.zoomable-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zoomable-page__frame {
+  background: var(--color-surface-sunken, #eef0f3);
+  border-radius: var(--radius-lg, 8px);
+  padding: 28px 20px;
+  max-height: 75vh;
+  overflow: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge/IE */
+}
+
+/* Chrome/Safari/Edge (Chromium) — scrolling itself is untouched, only the
+   scrollbar track/thumb is hidden. */
+.zoomable-page__frame::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reserves the correctly-scaled footprint in the surrounding layout — the
+   inner content always renders at its true, unscaled size (see below), so
+   without this the frame would keep the pre-scale amount of whitespace
+   around a shrunk page.
+
+   Centered via block-level `margin: 0 auto`, not flex `justify-content:
+   center` — centering an overflowing child inside a scrollable *flex*
+   container is a known pitfall: the browser adds equal invisible space on
+   both sides for centering, but the scrollbar can only reach into one side,
+   so at higher zoom levels part of the page becomes visually present but
+   unreachable by scrolling. Block centering has no such clipping problem. */
+.zoomable-page__sizer {
+  margin: 0 auto;
+}
+
+/* Renders at `naturalWidth` internally — every proportion, wrap point, and
+   table column is exactly what it would be on a full-size page — then
+   scaled down as one unit. transform-origin stays top-left so growth/shrink
+   is predictable relative to the sizer box it's positioned in. */
+.zoomable-page__content {
+  transform-origin: top left;
+}
+
+.zoomable-page__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  align-self: center;
+}
+
+.zoomable-page__controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-subtle, #e5e7eb);
+  background: var(--color-surface-card, #fff);
+  border-radius: var(--radius-md, 6px);
+  color: var(--color-text-secondary, #4b5563);
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.zoomable-page__controls button:hover:not(:disabled) {
+  background: var(--color-brand-navy-alpha-07, rgba(0, 0, 0, 0.06));
+  color: var(--color-brand-navy, #1f2937);
+}
+
+.zoomable-page__controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.zoomable-page__zoom-level {
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
+}

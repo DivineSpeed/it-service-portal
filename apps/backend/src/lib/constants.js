@@ -40,6 +40,7 @@ export const AUDIT_ACTIONS = Object.freeze({
   REQUEST_CATEGORY_CREATED: 'REQUEST_CATEGORY_CREATED',
   REQUEST_CATEGORY_UPDATED: 'REQUEST_CATEGORY_UPDATED',
   REQUEST_CATEGORY_DELETED: 'REQUEST_CATEGORY_DELETED',
+  ROOT_TEMPLATE_UPDATED: 'ROOT_TEMPLATE_UPDATED',
 });
 
 export const ENTITY_TYPES = Object.freeze({
@@ -47,6 +48,7 @@ export const ENTITY_TYPES = Object.freeze({
   REQUEST:          'Request',
   REQUEST_TYPE:     'RequestType',
   REQUEST_CATEGORY: 'RequestCategory',
+  ROOT_TEMPLATE:    'RootTemplate',
 });
 
 // ─── LDAP ─────────────────────────────────────────────────────────────────────

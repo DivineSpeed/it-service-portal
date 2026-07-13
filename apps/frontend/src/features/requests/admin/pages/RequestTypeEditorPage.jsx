@@ -18,9 +18,19 @@ import {
   updateRequestType,
 } from '../../../../services/requestTypesService';
 import { useApprovalPresetLabels } from '../../shared/approvalPresets';
-import { ROOT_TEMPLATE_DOC } from '../../shared/tiptap/template';
+import { getRootTemplate } from '../../../../services/rootTemplateService';
 import TemplateEditor from '../components/TemplateEditor';
+import '../pages/RequestCatalog.css';
 import './RequestTypeEditorPage.css';
+
+/** Maps a schema field path to a translated label for the error list. */
+const FIELD_LABEL_KEYS = {
+  name:                'catalog.name',
+  description:         'catalog.description',
+  categoryId:          'catalog.template.fieldCategory',
+  approvalChainPreset: 'catalog.preset',
+  formTemplate:        'catalog.template.fieldTemplate',
+};
 
 export default function RequestTypeEditorPage({ readOnly = false }) {
   const { categoryId, typeId } = useParams();
@@ -35,13 +45,18 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
   const [description, setDescription] = useState('');
   const [approvalChainPreset, setApprovalChainPreset] = useState(presets[1] ?? presets[0]);
   const [isActive, setIsActive] = useState(true);
-  const [doc, setDoc] = useState(() => (isEditMode ? null : ROOT_TEMPLATE_DOC));
+  const [doc, setDoc] = useState(null);
   const [fieldErrors, setFieldErrors] = useState([]);
   const [saving, setSaving] = useState(false);
 
+  // Same key + same queryFn shape as RequestCatalogCategoryPage's own query for
+  // this category — they must match exactly, otherwise whichever page fetches
+  // last clobbers the other's cache entry for this key (one without
+  // `requestTypes`, one with), and invalidation from here can make the
+  // category page skip its own refetch and show stale data.
   const { data: category } = useQuery({
     queryKey: queryKeys.requestCategories.detail(categoryId),
-    queryFn:  () => getRequestCategoryById(categoryId),
+    queryFn:  () => getRequestCategoryById(categoryId, { includeTypes: 'true' }),
     enabled:  Boolean(categoryId),
   });
 
@@ -49,6 +64,15 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
     queryKey: queryKeys.requestTypes.detail(typeId),
     queryFn:  () => getRequestTypeById(typeId),
     enabled:  isEditMode,
+  });
+
+  // Create mode only: fetch the current starter template from the backend
+  // instead of a bundled constant, so an admin's edit to it (via the
+  // "Edit letterhead" page) is picked up by every type created afterward.
+  const { data: rootTemplate } = useQuery({
+    queryKey: queryKeys.rootTemplate,
+    queryFn:  getRootTemplate,
+    enabled:  !isEditMode,
   });
 
   useEffect(() => {
@@ -60,9 +84,20 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
     setDoc(existingType.formTemplate);
   }, [existingType]);
 
+  useEffect(() => {
+    if (isEditMode || !rootTemplate) return;
+    setDoc(rootTemplate);
+  }, [isEditMode, rootTemplate]);
+
   const presetOptions = presets.map((p) => ({ value: p, label: getLabel(p) }));
 
   async function handleSave() {
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setFieldErrors([{ field: 'name', message: 'NAME_TOO_SHORT' }]);
+      return;
+    }
+
     setSaving(true);
     setFieldErrors([]);
     try {
@@ -161,9 +196,11 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
           message={t('catalog.template.validationIssues')}
           description={
             <ul>
-              {fieldErrors.map((f) => (
-                <li key={f.field}>{f.field}: {f.message}</li>
-              ))}
+              {fieldErrors.map((f) => {
+                const fieldLabel = t(FIELD_LABEL_KEYS[f.field] ?? '', { defaultValue: f.field });
+                const message = t(`catalog.template.validationCodes.${f.message}`, { defaultValue: f.message });
+                return <li key={`${f.field}-${f.message}`}>{fieldLabel}: {message}</li>;
+              })}
             </ul>
           }
         />

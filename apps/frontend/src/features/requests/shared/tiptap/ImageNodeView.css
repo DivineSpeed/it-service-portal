@@ -1,0 +1,79 @@
+.image-nodeview {
+  position: relative;
+  cursor: default;
+}
+
+.image-nodeview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  transition: outline-color 0.1s;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+}
+
+.image-nodeview:hover img {
+  outline-color: #c6cad3;
+}
+
+.image-nodeview--selected img {
+  outline-color: #4a5063;
+}
+
+.image-nodeview__toolbar {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  background: #1c1f26;
+  border-radius: 6px;
+  padding: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 5;
+  white-space: nowrap;
+}
+
+.image-nodeview__toolbar button {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #d8dbe2;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.image-nodeview__toolbar button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.image-nodeview__toolbar button.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.image-nodeview__delete {
+  color: #f3a3a3 !important;
+  margin-left: 2px;
+}
+
+.image-nodeview__handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #4a5063;
+  cursor: nwse-resize;
+  z-index: 5;
+}

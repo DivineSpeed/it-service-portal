@@ -5,6 +5,7 @@ import { validate, validateQuery, validateParams } from '../../middleware/valida
 import {
   createRequest,
   getRequest,
+  getRequestPdf,
   listRequests,
   updateRequest,
   submitRequest,
@@ -39,6 +40,7 @@ router.post('/:id/reject', validateParams(requestIdParamsSchema), validate(rejec
 router.patch('/:id/assign', requireDispatcher, validateParams(requestIdParamsSchema), validate(assignRequestSchema), assignRequest);
 router.post('/:id/start', validateParams(requestIdParamsSchema), startRequest);
 router.post('/:id/complete', validateParams(requestIdParamsSchema), completeRequest);
+router.get('/:id/pdf', validateParams(requestIdParamsSchema), getRequestPdf);
 router.get('/:id', validateParams(requestIdParamsSchema), getRequest);
 router.patch('/:id', validateParams(requestIdParamsSchema), validate(updateRequestSchema), updateRequest);
 

@@ -2,8 +2,8 @@
  * MyRequestsPage — employee/manager list of own requests.
  */
 
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
-import { Alert, Button, Select, Table, Tooltip } from 'antd';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Modal, Select, Table, Tooltip } from 'antd';
 import { PlusOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -16,11 +16,14 @@ import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
+import { saveSignature } from '../../../../services/signaturesService';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
 import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
+import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
 import { formatDate } from '../../../../utils/format';
 
 import '../../../users/admin/pages/UsersPage.css';
+import '../../../../components/SignaturePad/SignatureField.css';
 
 const RequestDetailDrawer = lazy(() => import('../../shared/RequestDetailDrawer'));
 
@@ -33,6 +36,7 @@ export default function MyRequestsPage() {
   const { t } = useTranslation('requests');
   const basePath = useBasePath();
   const user = useAuthStore((s) => s.user);
+  const updateUser = useAuthStore((s) => s.updateUser);
   const canSubmit = Boolean(user?.managerId);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
@@ -40,6 +44,19 @@ export default function MyRequestsPage() {
 
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [selectedId, setSelectedId] = useState(null);
+  const [submitTarget, setSubmitTarget] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [signatureValue, setSignatureValue] = useState(null);
+  const [signatureDirty, setSignatureDirty] = useState(false);
+  const [signatureError, setSignatureError] = useState(false);
+
+  useEffect(() => {
+    if (submitTarget) {
+      setSignatureValue(user?.signatureImage ?? null);
+      setSignatureDirty(false);
+      setSignatureError(false);
+    }
+  }, [submitTarget, user?.signatureImage]);
 
   const { data, meta, loading, setQuery, refetch } = usePaginatedQuery(getRequests, {
     queryKey: queryKeys.requests.root,
@@ -57,12 +74,28 @@ export default function MyRequestsPage() {
     setQuery((q) => ({ ...q, page: 1, status: value || undefined }));
   }, [setQuery]);
 
-  const handleSubmitDraft = useCallback(async (record) => {
-    await run(() => submitRequest(record.id), {
-      successMsg: t('new.submitted'),
-      onSuccess: refreshRequests,
-    });
-  }, [run, t, refreshRequests]);
+  const handleConfirmSubmit = useCallback(async () => {
+    if (!signatureValue) {
+      setSignatureError(true);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      if (signatureDirty) {
+        const { url } = await saveSignature(signatureValue);
+        updateUser({ signatureImage: url });
+      }
+      await run(() => submitRequest(submitTarget.id), {
+        successMsg: t('new.submitted'),
+        onSuccess: () => {
+          setSubmitTarget(null);
+          refreshRequests();
+        },
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }, [run, t, refreshRequests, submitTarget, signatureValue, signatureDirty, updateUser]);
 
   const statusOptions = useMemo(() => [
     { value: undefined, label: t('filters.allStatuses') },
@@ -115,20 +148,16 @@ export default function MyRequestsPage() {
           </ConfirmAction>
 
           {record.status === REQUEST_STATUS.DRAFT && canSubmit && (
-            <ConfirmAction
-              tooltip={t('actions.submit')}
-              confirm={t('actions.confirmSubmit', { title: record.title })}
-              onConfirm={() => handleSubmitDraft(record)}
-            >
-              <button type="button" className="adt__icon-btn">
+            <Tooltip title={t('actions.submit')}>
+              <button type="button" className="adt__icon-btn" onClick={() => setSubmitTarget(record)}>
                 <SendOutlined />
               </button>
-            </ConfirmAction>
+            </Tooltip>
           )}
         </div>
       ),
     },
-  ], [t, canSubmit, handleSubmitDraft]);
+  ], [t, canSubmit]);
 
   return (
     <div className="admin-dashboard">
@@ -187,6 +216,34 @@ export default function MyRequestsPage() {
           />
         </Suspense>
       )}
+
+      <Modal
+        title={submitTarget ? t('actions.confirmSubmit', { title: submitTarget.title }) : ''}
+        open={Boolean(submitTarget)}
+        onCancel={() => setSubmitTarget(null)}
+        onOk={handleConfirmSubmit}
+        okText={t('actions.submit')}
+        confirmLoading={submitting}
+        destroyOnHidden
+      >
+        <div className="signature-field">
+          <label className="signature-field__label">
+            {t('approvals.signature.label')}
+            <span className="signature-field__required">*</span>
+          </label>
+          <SignaturePad
+            value={signatureValue}
+            onChange={(value) => {
+              setSignatureValue(value);
+              setSignatureDirty(true);
+              setSignatureError(false);
+            }}
+          />
+          {signatureError && (
+            <div className="signature-field__error">{t('approvals.signature.required')}</div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -11,12 +11,16 @@ import { RequestTypeModel } from '../../models/request-type.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { validateFormData, filterFormDataByOwner, applyComputedFields } from '../../lib/tiptap-template.js';
 import { assertCanSubmitRequests, buildApprovalSteps, resolveFieldOwners } from '../../lib/approval-chain.js';
+import { snapshotUserSignature } from '../signatures/signatures.service.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, REQUEST_SORT_FIELDS, REQUEST_STATUS, FIELD_OWNERS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { ROLES } from '../../lib/roles.js';
 import { isDispatcher, canViewRequest } from './requests.authz.js';
-import { requireRequest, requireRequester, resolveAssigneeId } from './requests.helpers.js';
+import { requireRequest, requireRequester, resolveAssigneeId, finalizePdfForRequest } from './requests.helpers.js';
+import { getObjectStream } from '../../lib/object-storage.js';
+
+const PDF_ELIGIBLE_STATUSES = [REQUEST_STATUS.APPROVED, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.COMPLETED];
 
 async function requireActiveType(requestTypeId) {
   const type = await RequestTypeModel.findById(requestTypeId);
@@ -52,6 +56,8 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   );
   validateFormData(type.formTemplate, ownedFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
 
+  const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
+
   const status = resolveSubmitStatus(type.approvalChainPreset);
   const now = new Date();
 
@@ -62,7 +68,7 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   const assigneeId = await resolveAssigneeId(requester);
   const assignedAt = assigneeId ? now : null;
 
-  return RequestModel.createRequest(
+  const created = await RequestModel.createRequest(
     {
       title:            title ?? type.name,
       description:      description ?? null,
@@ -70,6 +76,7 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
       formData:         ownedFormData,
       templateVersion:  type.templateVersion,
       templateSnapshot: type.formTemplate,
+      employeeSignatureImage,
       submittedAt:      now,
       requesterId:      requester.id,
       requestTypeId:    type.id,
@@ -78,6 +85,15 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
     },
     approvalSteps,
   );
+
+  // NONE-preset types skip the approval chain entirely and land here already
+  // APPROVED — the only other PDF trigger (chain-completion) never fires for
+  // them, so this is their sole generation point.
+  if (created.status === REQUEST_STATUS.APPROVED) {
+    await finalizePdfForRequest(created.id);
+  }
+
+  return created;
 }
 
 function buildRequestOrderBy(sortBy = 'submittedAt', sortOrder = 'desc') {
@@ -170,6 +186,32 @@ export async function getRequestById(id, user) {
     throw createError(403, 'Insufficient permissions');
   }
   return request;
+}
+
+/**
+ * Streams a request's archived PDF, generating it on the spot if it's
+ * somehow still missing (the eager generation at APPROVED-transition time
+ * failed, or hasn't run yet for some other reason) — this lazy path is the
+ * only "retry" the PDF pipeline needs; every download attempt doubles as one.
+ */
+export async function getRequestPdf(id, user) {
+  let request = await requireRequest(id);
+  if (!canViewRequest(user, request)) {
+    throw createError(403, 'Insufficient permissions');
+  }
+  if (!PDF_ELIGIBLE_STATUSES.includes(request.status)) {
+    throw createError(404, 'No PDF available for this request yet', ERROR_CODES.PDF_NOT_AVAILABLE);
+  }
+
+  if (!request.pdfPath) {
+    await finalizePdfForRequest(id);
+    request = await requireRequest(id);
+  }
+  if (!request.pdfPath) {
+    throw createError(500, 'PDF generation failed — try again shortly', ERROR_CODES.PDF_NOT_AVAILABLE);
+  }
+
+  return getObjectStream(request.pdfPath);
 }
 
 export async function createRequest(data, user) {
@@ -291,6 +333,8 @@ export async function submitRequest(id, user) {
   const finalFormData = applyComputedFields(templateDoc, request.formData ?? {});
   validateFormData(templateDoc, finalFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
 
+  const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
+
   const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
   const status = resolveSubmitStatus(type.approvalChainPreset);
   const now = new Date();
@@ -301,8 +345,12 @@ export async function submitRequest(id, user) {
   const assignedAt = assigneeId ? now : null;
 
   const updated = await RequestModel.submitDraft(id, {
-    status, approvalSteps, assigneeId, assignedAt, formData: finalFormData,
+    status, approvalSteps, assigneeId, assignedAt, formData: finalFormData, employeeSignatureImage,
   });
+
+  if (updated.status === REQUEST_STATUS.APPROVED) {
+    await finalizePdfForRequest(updated.id);
+  }
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.REQUEST_SUBMITTED,

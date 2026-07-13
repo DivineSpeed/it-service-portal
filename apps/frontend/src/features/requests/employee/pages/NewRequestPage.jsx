@@ -2,7 +2,7 @@
  * NewRequestPage — pick a type, fill dynamic form, save draft or submit.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Col, Row, Typography } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -12,12 +12,15 @@ import { message } from 'antd';
 
 import DynamicRequestForm from '../../shared/DynamicRequestForm';
 import DocumentPreview from '../../shared/DocumentPreview';
+import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { getRequestCatalog } from '../../../../services/requestCategoriesService';
 import { getRequestTypeById } from '../../../../services/requestTypesService';
 import { createRequest } from '../../../../services/requestsService';
+import { saveSignature } from '../../../../services/signaturesService';
+import '../../../../components/SignaturePad/SignatureField.css';
 
 const { Title, Paragraph } = Typography;
 
@@ -32,12 +35,21 @@ export default function NewRequestPage() {
   const navigate = useNavigate();
   const basePath = useBasePath();
   const user = useAuthStore((s) => s.user);
+  const updateUser = useAuthStore((s) => s.updateUser);
   const canSubmit = Boolean(user?.managerId);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
   const [liveFormData, setLiveFormData] = useState({});
+  const [signatureValue, setSignatureValue] = useState(null);
+  const [signatureDirty, setSignatureDirty] = useState(false);
+  const [signatureError, setSignatureError] = useState(false);
+
+  useEffect(() => {
+    setSignatureValue(user?.signatureImage ?? null);
+    setSignatureDirty(false);
+  }, [user?.signatureImage]);
 
   const { data: catalog = [], isLoading: catalogLoading } = useQuery({
     queryKey: queryKeys.requestCategories.catalog,
@@ -58,8 +70,22 @@ export default function NewRequestPage() {
 
 
   async function persist(formData, submit) {
+    if (submit && !signatureValue) {
+      setSignatureError(true);
+      return;
+    }
+
     setSubmitting(true);
     try {
+      // Signing only happens at actual submission — a draft save never
+      // requires or touches the signature. Redrawing updates the saved
+      // default first; the create/submit call itself never carries a
+      // signature payload, the backend snapshots the current default.
+      if (submit && signatureDirty) {
+        const { url } = await saveSignature(signatureValue);
+        updateUser({ signatureImage: url });
+      }
+
       await run(
         () => createRequest({ requestTypeId: typeId, formData, submit }),
         {
@@ -136,7 +162,25 @@ export default function NewRequestPage() {
                   saveDraft:    t('actions.saveDraft'),
                   submit:       t('actions.submitRequest'),
                 }}
-              />
+              >
+                <div className="signature-field">
+                  <label className="signature-field__label">
+                    {t('approvals.signature.label')}
+                    <span className="signature-field__required">*</span>
+                  </label>
+                  <SignaturePad
+                    value={signatureValue}
+                    onChange={(value) => {
+                      setSignatureValue(value);
+                      setSignatureDirty(true);
+                      setSignatureError(false);
+                    }}
+                  />
+                  {signatureError && (
+                    <div className="signature-field__error">{t('approvals.signature.required')}</div>
+                  )}
+                </div>
+              </DynamicRequestForm>
             </Card>
           </Col>
           <Col xs={24} lg={12}>
@@ -145,6 +189,9 @@ export default function NewRequestPage() {
                 formTemplate={requestType.formTemplate}
                 formData={liveFormData}
                 chainPreset={requestType.approvalChainPreset}
+                requesterName={user?.fullName}
+                employeeSignatureImage={signatureValue}
+                showEmployeeRow
               />
             </Card>
           </Col>

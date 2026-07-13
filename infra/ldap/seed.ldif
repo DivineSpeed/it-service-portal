@@ -103,6 +103,60 @@ physicalDeliveryOfficeName: HQ
 employeeNumber: 15000004
 userPassword: Dispatcher@123
 
+# General Director — Hichem Mansouri (Sprint 2 special-approver chain holder)
+dn: uid=gd.poulina,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: gd.poulina
+cn: Hichem Mansouri
+sn: Mansouri
+givenName: Hichem
+mail: gd.poulina@poulina.local
+title: General Director
+departmentNumber: Executive
+ou: PGH
+physicalDeliveryOfficeName: HQ
+employeeNumber: 15000001
+userPassword: Director@123
+
+# Head of IT — Dick — Nadia Boussetta (Sprint 2 special-approver chain holder)
+dn: uid=it.dick,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: it.dick
+cn: Nadia Boussetta
+sn: Boussetta
+givenName: Nadia
+mail: it.dick@poulina.local
+title: Head of IT - Dick
+departmentNumber: Information Technology
+ou: DICK
+physicalDeliveryOfficeName: Tunis
+employeeNumber: 15000002
+userPassword: ItDick@123
+
+# Head of IT — PGH — Fares Jebali (Sprint 2 special-approver chain holder)
+dn: uid=it.pgh,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: it.pgh
+cn: Fares Jebali
+sn: Jebali
+givenName: Fares
+mail: it.pgh@poulina.local
+title: Head of IT - PGH
+departmentNumber: Information Technology
+ou: PGH
+physicalDeliveryOfficeName: HQ
+employeeNumber: 15000003
+userPassword: ItPgh@123
+
 # ─── Groups ──────────────────────────────────────────────────────────────────
 
 dn: cn=Employees,ou=Groups,dc=poulina,dc=local
@@ -114,9 +168,12 @@ dn: cn=Managers,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: Managers
 member: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+member: uid=gd.poulina,ou=Users,dc=poulina,dc=local
 
 dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: ITAdmins
 member: uid=admin.it,ou=Users,dc=poulina,dc=local
 member: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
+member: uid=it.dick,ou=Users,dc=poulina,dc=local
+member: uid=it.pgh,ou=Users,dc=poulina,dc=local

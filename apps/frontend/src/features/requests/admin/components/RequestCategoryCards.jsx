@@ -1,4 +1,4 @@
-import { Button, Card, Tooltip } from 'antd';
+import { Card, Tooltip } from 'antd';
 import { EditOutlined, StopOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
@@ -33,13 +33,9 @@ export default function RequestCategoryCards({
               </Tooltip>
               {cat.isActive ? (
                 <Tooltip title={t('catalog.deactivate')}>
-                  <Button
-                    type="text"
-                    size="small"
-                    danger
-                    icon={<StopOutlined />}
-                    onClick={() => onDeactivate(cat)}
-                  />
+                  <button type="button" className="req-catalog__deactivate-btn" onClick={() => onDeactivate(cat)}>
+                    <StopOutlined />
+                  </button>
                 </Tooltip>
               ) : (
                 <Tooltip title={t('catalog.reactivate')}>

@@ -31,6 +31,7 @@ export const queryKeys = {
   assignmentRules: {
     root: ['assignmentRules'],
   },
+  rootTemplate: ['rootTemplate'],
   requests: {
     root:   ['requests'],
     detail: (id) => ['requests', id],

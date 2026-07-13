@@ -58,3 +58,10 @@ export async function completeRequest(id) {
   const { data } = await api.post(`/requests/${id}/complete`);
   return data.data;
 }
+
+/** Auth is cookie-based (see api.js), so a plain URL works as a direct
+ * download link — no fetch/blob step needed, same as how signature/logo
+ * images are already consumed elsewhere in this app. */
+export function getRequestPdfUrl(id) {
+  return `${api.defaults.baseURL}requests/${id}/pdf`;
+}

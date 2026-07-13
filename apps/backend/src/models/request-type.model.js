@@ -26,8 +26,7 @@ export const requestTypeDetailSelect = {
 
 const typeOrder = [
   { category: { sortOrder: 'asc' } },
-  { sortOrder: 'asc' },
-  { name: 'asc' },
+  { updatedAt: 'desc' },
 ];
 
 function buildTypeWhere({ activeOnly = true, categoryId, categorySlug } = {}) {

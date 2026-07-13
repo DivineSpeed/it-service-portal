@@ -16,6 +16,7 @@ import { PrismaClient } from '@prisma/client';
 import { REQUEST_CATEGORIES } from './seed-request-categories.js';
 import { REQUEST_TYPES } from './seed-request-types.js';
 import { seedDemoRequests } from './seed-requests.js';
+import { ROOT_TEMPLATE_DOC } from './seed-root-template.js';
 
 const prisma = new PrismaClient();
 
@@ -389,6 +390,16 @@ async function main() {
   console.log('   → Seeding demo requests (lifecycle QA)…');
   const demoCount = await seedDemoRequests(prisma);
   console.log(`   ✓  ${demoCount} demo requests upserted`);
+
+  // Create-only — once an admin edits the live root template via the UI,
+  // re-running the seed must never clobber it.
+  console.log('   → Seeding root template (create-only, never overwritten)…');
+  await prisma.rootTemplate.upsert({
+    where:  { id: 'root' },
+    update: {},
+    create: { id: 'root', content: ROOT_TEMPLATE_DOC },
+  });
+  console.log('   ✓  root template ensured');
 
   console.log('✅  Seed complete.');
 }

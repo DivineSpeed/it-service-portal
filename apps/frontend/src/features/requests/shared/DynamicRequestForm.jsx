@@ -11,33 +11,17 @@ import { useEffect } from 'react';
 import { Form, Input, InputNumber, Select, Checkbox, Button, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
 import SignaturePad from '../../../components/SignaturePad/SignaturePad';
+import { VARIABLE_TYPES } from '../../../constants/requestVariables';
 import { extractVariables, formatVariableValue } from './tiptap/template';
+import { USER_PREFILL_MAP, COMPUTED_PREFILLS, computedPreviewValue } from './tiptap/prefillOptions';
 import './DynamicRequestForm.css';
-
-const PREFILL_MAP = {
-  fullName:   'fullName',
-  department: 'department',
-  service:    'department',
-  jobTitle:   'jobTitle',
-  email:      'email',
-  subsidiary: 'subsidiary',
-};
-
-/** Prefill sources that are computed by the server at submit time — never a
- * client-editable input, just an informational preview client-side. */
-const COMPUTED_PREFILLS = new Set(['submissionDate']);
-
-function computedPreviewValue(prefill) {
-  if (prefill === 'submissionDate') return new Date().toISOString().slice(0, 10);
-  return null;
-}
 
 function buildInitialValues(variables, user, initialValues = {}) {
   const values = { ...initialValues };
 
   for (const v of variables) {
     if (values[v.name] !== undefined) continue;
-    const userKey = v.prefill ? PREFILL_MAP[v.prefill] : null;
+    const userKey = v.prefill ? USER_PREFILL_MAP[v.prefill] : null;
     if (userKey && user?.[userKey]) {
       values[v.name] = user[userKey];
     }
@@ -46,21 +30,34 @@ function buildInitialValues(variables, user, initialValues = {}) {
   return values;
 }
 
+/** A computed-prefill field (e.g. `submissionDate`) is never a registered
+ * `Form.Item` (it's not editable), so it's never part of AntD's own
+ * `onValuesChange` payload — merge its live preview value back in on every
+ * emission, or it silently drops out of the parent's tracked form data the
+ * moment any other field changes. */
+function withComputedPreviewValues(variables, values) {
+  const next = { ...values };
+  for (const v of variables) {
+    if (COMPUTED_PREFILLS.has(v.prefill)) next[v.name] = computedPreviewValue(v.prefill);
+  }
+  return next;
+}
+
 function renderField(variable) {
   switch (variable.type) {
-    case 'multiline':
+    case VARIABLE_TYPES.MULTILINE:
       return <Input.TextArea rows={4} />;
-    case 'dropdown':
+    case VARIABLE_TYPES.DROPDOWN:
       return (
         <Select options={(variable.options ?? []).map((o) => ({ value: o.value, label: o.label }))} />
       );
-    case 'date':
+    case VARIABLE_TYPES.DATE:
       return <Input type="date" />;
-    case 'number':
+    case VARIABLE_TYPES.NUMBER:
       return <InputNumber style={{ width: '100%' }} />;
-    case 'checkbox':
+    case VARIABLE_TYPES.CHECKBOX:
       return <Checkbox>{variable.label}</Checkbox>;
-    case 'signature':
+    case VARIABLE_TYPES.SIGNATURE:
       return <SignaturePad />;
     default:
       return <Input />;
@@ -68,7 +65,7 @@ function renderField(variable) {
 }
 
 function formatReadOnlyValue(value, variable) {
-  if (variable.type === 'signature') return value ? '✓' : null;
+  if (variable.type === VARIABLE_TYPES.SIGNATURE) return value ? '✓' : null;
   return formatVariableValue(variable, value);
 }
 
@@ -85,6 +82,7 @@ export default function DynamicRequestForm({
   canSubmit = true,
   labels = {},
   form: externalForm,
+  children,
 }) {
   const { t } = useTranslation('requests');
   const [internalForm] = Form.useForm();
@@ -94,12 +92,7 @@ export default function DynamicRequestForm({
   useEffect(() => {
     const values = buildInitialValues(variables, user, initialValues);
     form.setFieldsValue(values);
-
-    const previewValues = { ...values };
-    for (const v of variables) {
-      if (COMPUTED_PREFILLS.has(v.prefill)) previewValues[v.name] = computedPreviewValue(v.prefill);
-    }
-    onValuesChange?.(previewValues);
+    onValuesChange?.(withComputedPreviewValues(variables, values));
     // Re-seed only when the template or the signed-in user actually changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, formTemplate, user]);
@@ -118,10 +111,12 @@ export default function DynamicRequestForm({
       form={form}
       layout="vertical"
       onFinish={handleFinish}
-      onValuesChange={(_, all) => onValuesChange?.(all)}
+      onValuesChange={(_, all) => onValuesChange?.(withComputedPreviewValues(variables, all))}
     >
       {variables.map((variable) => {
-        if (COMPUTED_PREFILLS.has(variable.prefill)) {
+        const hasStoredValue = formData?.[variable.name] != null;
+
+        if (COMPUTED_PREFILLS.has(variable.prefill) && !hasStoredValue) {
           return (
             <div key={variable.name} className="dyn-form__readonly dyn-form__readonly--computed">
               <span className="dyn-form__readonly-label">{variable.label}</span>
@@ -132,7 +127,7 @@ export default function DynamicRequestForm({
           );
         }
 
-        if (variable.owner !== activeOwner) {
+        if (variable.owner !== activeOwner || COMPUTED_PREFILLS.has(variable.prefill)) {
           const value = formatReadOnlyValue(formData?.[variable.name], variable);
           return (
             <div key={variable.name} className="dyn-form__readonly">
@@ -156,6 +151,8 @@ export default function DynamicRequestForm({
           </Form.Item>
         );
       })}
+
+      {children}
 
       {(onSaveDraft || onSubmit) && (
         <Space>

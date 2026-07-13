@@ -47,10 +47,12 @@
   },
   "approvalTrailer": {
     "title": "Signatures d'approbation",
-    "signaturePending": "Signature en attente"
+    "signaturePending": "Signature en attente",
+    "requesterStatus": "Soumis"
   },
   "detail": {
     "title": "Détails de la demande",
+    "downloadPdf": "Télécharger le PDF",
     "formData": "Réponses du formulaire",
     "approvalSteps": "Étapes d'approbation",
     "timeline": "Chronologie",
@@ -109,6 +111,18 @@
       "STANDARD_WITH_IT": "Standard + IT",
       "EXECUTIVE_ONLY": "Direction uniquement"
     },
+    "viewApprovalPresets": "Préréglages d'approbation",
+    "approvalPresets": {
+      "title": "Préréglages d'approbation",
+      "intro": "Référence uniquement — ces préréglages de circuit sont fixes pour l'instant. Les personnaliser (ajouter/retirer des étapes par préréglage) est une évolution possible, pas encore développée.",
+      "noSteps": "Aucune étape d'approbation — approuvée automatiquement à la soumission."
+    },
+    "editLetterhead": "Modifier l'en-tête",
+    "rootTemplate": {
+      "title": "Modèle racine / en-tête",
+      "hint": "Ceci est le contenu de départ des nouveaux types de demande (logo, en-tête). Le modifier n'affecte que les types créés par la suite — les types existants gardent leur propre contenu inchangé.",
+      "saved": "Modèle racine enregistré."
+    },
     "actions": "Actions",
     "view": "Voir",
     "edit": "Modifier",
@@ -135,7 +149,6 @@
       "back": "Retour aux types",
       "typeNamePlaceholder": "Ex. Accès Internet",
       "validationIssues": "Veuillez corriger les points suivants avant d'enregistrer :",
-      "trailerPreviewHint": "Aperçu uniquement — ce bloc de signature est généré automatiquement pour chaque approbateur lors du remplissage de la demande ; il ne fait pas partie du document modifiable.",
       "undo": "Annuler",
       "redo": "Rétablir",
       "paragraph": "Paragraphe",
@@ -150,7 +163,86 @@
       "orderedList": "Liste numérotée",
       "alignLeft": "Aligner à gauche",
       "alignCenter": "Centrer",
-      "alignRight": "Aligner à droite"
+      "alignRight": "Aligner à droite",
+      "insertVariable": "Insérer un champ",
+      "editVariable": "Modifier le champ",
+      "insert": "Insérer",
+      "untitledVariable": "(sans titre)",
+      "variableLabel": "Libellé du champ",
+      "variableName": "Clé du champ",
+      "variableType": "Type de champ",
+      "variableOwner": "Rempli par",
+      "variablePrefill": "Pré-rempli depuis",
+      "variableRequired": "Obligatoire",
+      "variableOptions": "Options de la liste",
+      "addOption": "Ajouter une option",
+      "optionValue": "Valeur",
+      "optionLabel": "Libellé",
+      "deleteVariable": "Supprimer ce champ",
+      "variableLabelRequired": "Un libellé de champ est requis.",
+      "variableNameRequired": "Une clé de champ est requise.",
+      "variableNameDuplicate": "Cette clé de champ est déjà utilisée par un autre champ de ce document.",
+      "variableOptionsRequired": "Un champ liste déroulante nécessite au moins une option.",
+      "prefillNone": "Aucun",
+      "prefillLabels": {
+        "fullName": "Nom complet",
+        "department": "Département",
+        "service": "Service",
+        "jobTitle": "Poste",
+        "email": "Email",
+        "subsidiary": "Filiale",
+        "site": "Site",
+        "submissionDate": "Date de soumission (définie automatiquement)"
+      },
+      "variableTypes": {
+        "text": "Texte",
+        "number": "Nombre",
+        "date": "Date",
+        "checkbox": "Case à cocher",
+        "dropdown": "Liste déroulante",
+        "multiline": "Texte multiligne",
+        "signature": "Signature"
+      },
+      "fieldCategory": "Catégorie",
+      "fieldTemplate": "Contenu du document",
+      "insertTable": "Insérer un tableau",
+      "addRow": "Ajouter une ligne",
+      "addColumn": "Ajouter une colonne",
+      "deleteRow": "Supprimer la ligne",
+      "deleteColumn": "Supprimer la colonne",
+      "deleteTable": "Supprimer le tableau",
+      "tableSize": "{{rows}} × {{cols}}",
+      "insertImage": "Insérer une image",
+      "imageTooLarge": "L'image est trop volumineuse (3 Mo maximum).",
+      "imageUploadFailed": "Échec de l'import de l'image. Veuillez réessayer.",
+      "deleteImage": "Supprimer l'image",
+      "resizeImage": "Glisser pour redimensionner",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "zoomReset": "Réinitialiser le zoom",
+      "imageAlign": {
+        "left": "Habiller à gauche",
+        "center": "Centrer",
+        "right": "Habiller à droite",
+        "full": "Pleine largeur"
+      },
+      "strikethrough": "Barré",
+      "textColor": "Couleur du texte",
+      "highlight": "Surligner",
+      "clearFormatting": "Effacer la mise en forme",
+      "indent": "Augmenter le retrait",
+      "outdent": "Diminuer le retrait",
+      "horizontalRule": "Insérer une ligne de séparation",
+      "fontFamily": "Police",
+      "fontSize": "Taille",
+      "fontSerif": "Serif",
+      "fontSans": "Sans-serif",
+      "fontMono": "Monospace",
+      "validationCodes": {
+        "NAME_TOO_SHORT": "doit contenir au moins 2 caractères",
+        "NAME_TOO_LONG": "doit contenir au plus 120 caractères",
+        "DESCRIPTION_TOO_LONG": "doit contenir au plus 2000 caractères"
+      }
     }
   },
   "approvals": {
@@ -215,9 +307,9 @@
     "sortBy": "Tri",
     "clearFilters": "Effacer les filtres",
     "datePreset": {
-      "12h": "12 dernières h",
-      "24h": "24 dernières h",
-      "48h": "48 dernières h"
+      "24h": "24h+",
+      "48h": "48h+ (Avertissement)",
+      "96h": "96h+ (Critique)"
     }
   },
   "sort": {

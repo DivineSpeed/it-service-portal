@@ -22,6 +22,17 @@ export async function getRequest(req, res, next) {
   }
 }
 
+export async function getRequestPdf(req, res, next) {
+  try {
+    const { stream, contentType } = await requestsService.getRequestPdf(req.params.id, req.user);
+    res.setHeader('Content-Type', contentType ?? 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="request-${req.params.id}.pdf"`);
+    stream.pipe(res);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function createRequest(req, res, next) {
   try {
     const request = await requestsService.createRequest(req.body, req.user);

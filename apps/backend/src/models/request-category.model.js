@@ -36,7 +36,7 @@ const nestedTypeSelect = {
   isActive:            true,
 };
 
-const typeOrder = [{ sortOrder: 'asc' }, { name: 'asc' }];
+const typeOrder = [{ updatedAt: 'desc' }];
 
 export const RequestCategoryModel = {
   findById: (id) =>

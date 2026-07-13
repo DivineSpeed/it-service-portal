@@ -1,0 +1,35 @@
+.variable-nodeview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  background: #f3f4f6;
+  cursor: pointer;
+  font-size: 0.9em;
+  line-height: 1.4;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.variable-nodeview:hover {
+  background: #e5e7eb;
+  border-color: #6b7280;
+}
+
+.variable-nodeview__label {
+  font-weight: 500;
+  color: #111827;
+}
+
+.variable-nodeview__required {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.variable-nodeview__owner {
+  font-size: 0.8em;
+  color: #6b7280;
+  border-left: 1px solid #d1d5db;
+  padding-left: 4px;
+}

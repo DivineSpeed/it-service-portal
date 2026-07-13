@@ -19,14 +19,18 @@ export const DEFAULT_REQUEST_SORT = Object.freeze({
   sortOrder: SORT_ORDER.DESC,
 });
 
+/** "Older than N hours and still sitting in the queue" presets — reuse the
+ * same aging thresholds already used to color queue rows (see
+ * `admin/utils/requestQueueUtils.js`'s `getRequestAgeLevel`: 48h = warning,
+ * 96h = critical), rather than an arbitrary recency window. */
 export const DATE_PRESETS = Object.freeze({
-  H12: '12h',
   H24: '24h',
   H48: '48h',
+  H96: '96h',
 });
 
 export const DATE_PRESET_HOURS = Object.freeze({
-  [DATE_PRESETS.H12]: 12,
   [DATE_PRESETS.H24]: 24,
   [DATE_PRESETS.H48]: 48,
+  [DATE_PRESETS.H96]: 96,
 });

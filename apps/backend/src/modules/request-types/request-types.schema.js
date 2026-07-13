@@ -13,9 +13,14 @@ const formTemplateSchema = z.object({
   content: z.array(z.record(z.string(), z.unknown())),
 });
 
+/**
+ * Custom messages are short codes (not free text) so the frontend can
+ * translate them — same convention as ERROR_CODES elsewhere in this app.
+ * See RequestTypeEditorPage.jsx's field-error rendering.
+ */
 export const createRequestTypeSchema = z.object({
-  name:                z.string().min(2).max(120).trim(),
-  description:         z.string().max(2000).trim().optional().nullable(),
+  name:                z.string().min(2, 'NAME_TOO_SHORT').max(120, 'NAME_TOO_LONG').trim(),
+  description:         z.string().max(2000, 'DESCRIPTION_TOO_LONG').trim().optional().nullable(),
   categoryId:          z.string().min(1).max(64),
   approvalChainPreset: z.enum(Object.values(APPROVAL_CHAIN_PRESETS)),
   formTemplate:        formTemplateSchema,
@@ -24,8 +29,8 @@ export const createRequestTypeSchema = z.object({
 });
 
 export const updateRequestTypeSchema = z.object({
-  name:                z.string().min(2).max(120).trim().optional(),
-  description:         z.string().max(2000).trim().optional().nullable(),
+  name:                z.string().min(2, 'NAME_TOO_SHORT').max(120, 'NAME_TOO_LONG').trim().optional(),
+  description:         z.string().max(2000, 'DESCRIPTION_TOO_LONG').trim().optional().nullable(),
   categoryId:          z.string().min(1).max(64).optional(),
   approvalChainPreset: z.enum(Object.values(APPROVAL_CHAIN_PRESETS)).optional(),
   formTemplate:        formTemplateSchema.optional(),

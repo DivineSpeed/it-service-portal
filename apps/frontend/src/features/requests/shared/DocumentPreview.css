@@ -1,18 +1,28 @@
+/* ─── Page framing ───────────────────────────────────────────────────────── */
+/* A real "page on a desk" — fixed A4 width, print-consistent margins, a soft
+   shadow instead of a flat border. Always renders at its true, full
+   `naturalWidth` (see ZoomablePage, which wraps this and visually scales it
+   to fit whatever container it's given) — three earlier rounds of trying to
+   responsively squeeze this page's own internals into arbitrary narrower
+   widths kept fighting reality; every proportion below assumes the page is
+   rendering at its real size. */
+
 .document-preview {
   background: #fff;
-  color: #1f2937;
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: 6px;
-  padding: 24px 28px;
+  color: #1c1f26;
+  width: 794px; /* A4 width at 96dpi */
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  border-radius: 2px;
+  padding: 48px 56px;
+  font-family: Georgia, "Times New Roman", Times, serif;
   font-size: 14px;
-  line-height: 1.6;
-  max-height: 70vh;
-  overflow-y: auto;
+  line-height: 1.65;
 }
 
 .document-preview h1,
 .document-preview h2,
 .document-preview h3 {
+  font-weight: 700;
   margin-top: 1.2em;
   margin-bottom: 0.4em;
 }
@@ -22,103 +32,256 @@
   margin-top: 0;
 }
 
+/* The app's global reset (`*{margin:0;padding:0}` in global.css) zeroes the
+   browser's default list indentation along with everything else — without
+   restoring it here, bullet/numbered lists rendered flush-left with no
+   indentation at all, at *every* nesting depth (which also made the nested
+   marker-style change above invisible, since nested vs. top-level items
+   looked structurally identical). */
+.document-preview ul,
+.document-preview ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.document-preview li {
+  margin-bottom: 0.2em;
+}
+
 .document-preview blockquote {
   margin: 0.8em 0;
   padding: 8px 14px;
-  border-left: 3px solid var(--color-border, #d9d9d9);
-  background: #fafafa;
-  color: #4b5563;
+  border-left: 3px solid #9aa1ad;
+  background: #f4f5f7;
+  color: #3d4250;
 }
 
+/* Per-type min-width (not one flat value for every field) — reserving space
+   close to a field's expected answer length up front means less jump when it
+   goes from the empty placeholder to a real value. Also deliberately the
+   *same* font-weight on both states (color/italic alone mark "empty") —
+   different weights render identical text at different pixel widths, which
+   was silently contributing to the same jump even for same-length answers. */
 .document-preview .variable-node {
   display: inline-block;
-  min-width: 40px;
-  padding: 0 4px;
-  border-bottom: 1px solid #9ca3af;
-  font-weight: 500;
+  min-width: 8ch;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  padding: 0 3px;
   color: #111827;
+  transition: min-width 0.15s ease;
 }
+
+.document-preview .variable-node--empty {
+  color: #9199a8;
+  font-style: italic;
+}
+
+.document-preview .variable-node--text { min-width: 12ch; }
+.document-preview .variable-node--number { min-width: 6ch; }
+.document-preview .variable-node--date { min-width: 10ch; }
+.document-preview .variable-node--dropdown { min-width: 14ch; }
+.document-preview .variable-node--multiline { min-width: 20ch; }
+.document-preview .variable-node--checkbox { min-width: 0; }
 
 .document-preview .variable-node__signature {
   max-height: 48px;
   vertical-align: middle;
 }
 
+/* Nested list markers — browsers already vary bullet shape per depth
+   (disc/circle/square) automatically, but not ordered-list numbering, which
+   needs explicit styling to go 1,2,3 → a,b,c → i,ii,iii like Word does. */
+.document-preview ol {
+  list-style-type: decimal;
+}
+
+.document-preview ol ol {
+  list-style-type: lower-alpha;
+}
+
+.document-preview ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.document-preview table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  width: 100%;
+  /* Locks column widths to the table's initial/resized proportions — without
+     this, a longer answer typed into one cell can make the browser recompute
+     every column's width and cascade the shift through the whole table. */
+  table-layout: fixed;
+}
+
+.document-preview th,
+.document-preview td {
+  border: 1px solid var(--color-border, #d9d9d9);
+  padding: 6px 10px;
+}
+
+/* "Invisible table" trick — used for layout (e.g. the default letterhead's
+   logo/title-vs-date/filiale/site columns), where a real content table's
+   grid lines would look wrong. */
+.document-preview table.doc-table--borderless,
+.document-preview table.doc-table--borderless th,
+.document-preview table.doc-table--borderless td {
+  border: none;
+  background: transparent;
+  vertical-align: top;
+}
+
+/* ─── Images ─────────────────────────────────────────────────────────────── */
+/* Alignment-based floating (not free-drag positioning, which wouldn't
+   paginate cleanly for the eventual PDF pipeline): left/right float so
+   paragraph text wraps beside the image instead of it always taking the
+   full row; center/full stay block-level. Shared by both the read-only
+   `<img>` (renderHTML) and the editor's NodeView wrapper (ImageNodeView). */
+
+.document-preview .doc-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.document-preview .doc-image--center {
+  margin: 0 auto 12px;
+}
+
+.document-preview .doc-image--left {
+  float: left;
+  margin: 4px 16px 12px 0;
+}
+
+.document-preview .doc-image--right {
+  float: right;
+  margin: 4px 0 12px 16px;
+}
+
+.document-preview .doc-image--full {
+  width: 100%;
+  margin: 0 0 12px;
+}
+
 /* ─── Approval trailer ───────────────────────────────────────────────────── */
+/* Full-width stacked rows, one per approver, each with a shaded banner header
+   — mirrors the paper form's "Avis chef hiérarchique :" convention. Kept to
+   grayscale throughout (borders/weight/style, not color) since these print
+   in black-and-white for audit. */
 
 .document-preview .approval-trailer {
   margin-top: 32px;
   padding-top: 16px;
-  border-top: 1px solid var(--color-border, #e5e7eb);
+  border-top: 1px solid #9aa1ad;
+  font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
 }
 
 .document-preview .approval-trailer__title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #6b7280;
+  letter-spacing: 0.06em;
+  color: #4a5063;
   margin-bottom: 12px;
 }
 
 .document-preview .approval-trailer__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 
 .document-preview .approval-trailer__step {
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: 6px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: #fafafa;
+  border: 1px solid #9aa1ad;
+  border-radius: 2px;
+  background: #fff;
+  overflow: hidden;
 }
 
 .document-preview .approval-trailer__step--approved {
-  border-color: #b7eb8f;
-  background: #f6ffed;
+  border-width: 1.5px;
+  border-color: #4a5063;
 }
 
 .document-preview .approval-trailer__step--rejected {
-  border-color: #ffa39e;
-  background: #fff1f0;
+  border-style: dashed;
 }
 
 .document-preview .approval-trailer__role {
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #eceff2;
+  border-bottom: 1px solid #9aa1ad;
+  padding: 6px 14px;
+}
+
+.document-preview .approval-trailer__approver,
+.document-preview .approval-trailer__status,
+.document-preview .approval-trailer__date {
+  font-size: 12.5px;
+  color: #3d4250;
+  padding: 0 14px;
 }
 
 .document-preview .approval-trailer__approver {
-  font-size: 13px;
-  color: #374151;
+  margin-top: 8px;
+  font-weight: 600;
 }
 
 .document-preview .approval-trailer__status {
-  font-size: 12px;
   color: #6b7280;
 }
 
 .document-preview .approval-trailer__date {
-  font-size: 12px;
-  color: #9ca3af;
+  color: #8b93a3;
 }
 
 .document-preview .approval-trailer__signature {
+  display: block;
   max-height: 48px;
-  max-width: 100%;
+  max-width: 160px;
   object-fit: contain;
-  margin-top: 4px;
+  margin: 6px 14px 12px;
 }
 
 .document-preview .approval-trailer__signature-placeholder {
   font-size: 12px;
-  color: #b0b4bb;
+  color: #9199a8;
   font-style: italic;
-  border-bottom: 1px dashed #d9d9d9;
-  padding-bottom: 12px;
-  margin-top: 4px;
+  border-bottom: 1px dotted #b0b4bb;
+  padding: 0 14px 10px;
+  margin: 6px 14px 12px;
+}
+
+/* ─── Print ───────────────────────────────────────────────────────────────── */
+/* Lets the document itself (not the surrounding app chrome) print/export
+   cleanly via the browser's native print-to-PDF today, and doubles as most
+   of the CSS groundwork the eventual Puppeteer-based PDF pipeline (Phase 6E)
+   will need, since it'll reuse this same generateHTML() output. */
+@media print {
+  .document-preview-frame {
+    background: none;
+    padding: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .document-preview {
+    box-shadow: none;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+  }
+
+  .approval-trailer {
+    break-inside: avoid;
+  }
+
+  .approval-trailer__step {
+    break-inside: avoid;
+  }
 }

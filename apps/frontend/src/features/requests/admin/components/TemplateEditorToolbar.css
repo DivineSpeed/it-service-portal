@@ -55,3 +55,30 @@
 .template-editor-toolbar__heading-select {
   width: 110px;
 }
+
+.template-editor-toolbar__font-select {
+  width: 130px;
+}
+
+.template-editor-toolbar__size-select {
+  width: 72px;
+}
+
+.template-editor-toolbar__indent-glyph {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.template-editor-toolbar__color-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.template-editor-toolbar__color-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
