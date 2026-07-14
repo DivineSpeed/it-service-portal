@@ -13,6 +13,7 @@ import { message } from 'antd';
 import DynamicRequestForm from '../../shared/DynamicRequestForm';
 import DocumentPreview from '../../shared/DocumentPreview';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
+import RequestCategoryCards from '../../admin/components/RequestCategoryCards';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
@@ -20,23 +21,27 @@ import { getRequestCatalog } from '../../../../services/requestCategoriesService
 import { getRequestTypeById } from '../../../../services/requestTypesService';
 import { createRequest } from '../../../../services/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
+import { isExemptFromLineManager } from '../../../../constants/requestRouting';
+import '../../admin/pages/RequestCatalog.css';
 import '../../../../components/SignaturePad/SignatureField.css';
 
 const { Title, Paragraph } = Typography;
 
-function useBasePath() {
+function useRequestsBasePath() {
   const { pathname } = useLocation();
-  return pathname.startsWith('/manager') ? '/manager' : '/employee';
+  if (pathname.startsWith('/manager')) return '/manager/requests';
+  if (pathname.startsWith('/admin')) return '/admin/my-requests';
+  return '/employee/requests';
 }
 
 export default function NewRequestPage() {
-  const { typeId } = useParams();
+  const { categoryId, typeId } = useParams();
   const { t } = useTranslation('requests');
   const navigate = useNavigate();
-  const basePath = useBasePath();
+  const basePath = useRequestsBasePath();
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
-  const canSubmit = Boolean(user?.managerId);
+  const canSubmit = Boolean(user?.managerId) || isExemptFromLineManager(user?.jobTitle);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -63,10 +68,11 @@ export default function NewRequestPage() {
     enabled:  Boolean(typeId),
   });
 
-  const flatTypes = useMemo(
-    () => catalog.flatMap((cat) => (cat.requestTypes ?? []).map((rt) => ({ ...rt, categoryName: cat.name }))),
-    [catalog],
+  const selectedCategory = useMemo(
+    () => catalog.find((cat) => cat.id === categoryId),
+    [catalog, categoryId],
   );
+  const typesInCategory = selectedCategory?.requestTypes ?? [];
 
 
   async function persist(formData, submit) {
@@ -92,7 +98,7 @@ export default function NewRequestPage() {
           successMsg: submit ? t('new.submitted') : t('new.draftSaved'),
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
-            navigate(`${basePath}/requests`);
+            navigate(basePath);
           },
         },
       );
@@ -106,9 +112,25 @@ export default function NewRequestPage() {
       <div style={{ padding: 24 }}>
         {ctxHolder}
         <Alert type="warning" message={t('noManagerBanner')} showIcon />
-        <Link to={`${basePath}/requests`} style={{ display: 'inline-block', marginTop: 16 }}>
+        <Link to={basePath} style={{ display: 'inline-block', marginTop: 16 }}>
           <Button icon={<ArrowLeftOutlined />}>{t('new.back')}</Button>
         </Link>
+      </div>
+    );
+  }
+
+  if (!categoryId) {
+    return (
+      <div style={{ padding: 24 }}>
+        {ctxHolder}
+        <SpaceBetweenHeader title={t('new.pickCategory')} backTo={basePath} t={t} />
+        <div style={{ marginTop: 16 }}>
+          <RequestCategoryCards
+            categories={catalog}
+            loading={catalogLoading}
+            onNavigate={(catId) => navigate(`${basePath}/new/${catId}`)}
+          />
+        </div>
       </div>
     );
   }
@@ -117,22 +139,29 @@ export default function NewRequestPage() {
     return (
       <div style={{ padding: 24 }}>
         {ctxHolder}
-        <SpaceBetweenHeader title={t('new.pickType')} backTo={`${basePath}/requests`} t={t} />
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          {flatTypes.map((rt) => (
-            <Col key={rt.id} xs={24} sm={12} lg={8}>
-              <Card
-                hoverable
-                loading={catalogLoading}
-                onClick={() => navigate(`${basePath}/requests/new/${rt.id}`)}
-              >
-                <Title level={5}>{rt.name}</Title>
-                <Paragraph type="secondary">{rt.categoryName}</Paragraph>
-                {rt.description && <Paragraph ellipsis={{ rows: 2 }}>{rt.description}</Paragraph>}
-              </Card>
-            </Col>
+        <SpaceBetweenHeader
+          title={selectedCategory?.name ?? t('new.pickType')}
+          backTo={`${basePath}/new`}
+          backLabelKey="new.backToCategories"
+          t={t}
+        />
+        <div className="req-catalog__cards" style={{ marginTop: 16 }}>
+          {typesInCategory.map((rt) => (
+            <Card
+              key={rt.id}
+              className="req-catalog__card"
+              hoverable
+              loading={catalogLoading}
+              onClick={() => navigate(`${basePath}/new/${categoryId}/${rt.id}`)}
+            >
+              <Title level={5}>{rt.name}</Title>
+              {rt.description && <Paragraph ellipsis={{ rows: 2 }} type="secondary">{rt.description}</Paragraph>}
+            </Card>
           ))}
-        </Row>
+        </div>
+        {!catalogLoading && typesInCategory.length === 0 && (
+          <Paragraph type="secondary" style={{ marginTop: 16 }}>{t('new.noTypesInCategory')}</Paragraph>
+        )}
       </div>
     );
   }
@@ -140,7 +169,11 @@ export default function NewRequestPage() {
   return (
     <div style={{ padding: 24 }}>
       {ctxHolder}
-      <SpaceBetweenHeader title={requestType?.name ?? t('new.fillForm')} backTo={`${basePath}/requests/new`} t={t} />
+      <SpaceBetweenHeader
+        title={requestType?.name ?? t('new.fillForm')}
+        backTo={`${basePath}/new/${categoryId}`}
+        t={t}
+      />
       {typeLoading || !requestType ? (
         <Card loading style={{ marginTop: 16 }} />
       ) : (
@@ -201,11 +234,11 @@ export default function NewRequestPage() {
   );
 }
 
-function SpaceBetweenHeader({ title, backTo, t }) {
+function SpaceBetweenHeader({ title, backTo, backLabelKey = 'new.back', t }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
       <Link to={backTo}>
-        <Button icon={<ArrowLeftOutlined />}>{t('new.back')}</Button>
+        <Button icon={<ArrowLeftOutlined />}>{t(backLabelKey)}</Button>
       </Link>
       <Title level={3} style={{ margin: 0 }}>{title}</Title>
     </div>

@@ -10,6 +10,7 @@ import {
   updateRequest,
   submitRequest,
   listPendingApprovals,
+  listApprovalHistory,
   approveRequest,
   rejectRequest,
   assignRequest,
@@ -24,6 +25,7 @@ import {
   approveRequestSchema,
   rejectRequestSchema,
   listPendingApprovalQuerySchema,
+  listApprovalHistoryQuerySchema,
   assignRequestSchema,
 } from './requests.schema.js';
 
@@ -33,6 +35,7 @@ router.use(authenticate);
 
 router.get('/', validateQuery(listRequestsQuerySchema), listRequests);
 router.get('/pending-approval', validateQuery(listPendingApprovalQuerySchema), listPendingApprovals);
+router.get('/approval-history', validateQuery(listApprovalHistoryQuerySchema), listApprovalHistory);
 router.post('/', validate(createRequestSchema), createRequest);
 router.post('/:id/submit', validateParams(requestIdParamsSchema), submitRequest);
 router.post('/:id/approve', validateParams(requestIdParamsSchema), validate(approveRequestSchema), approveRequest);

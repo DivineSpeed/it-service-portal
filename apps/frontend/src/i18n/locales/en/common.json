@@ -5,6 +5,7 @@
     "myRequests": "My requests",
     "newRequest": "New request",
     "approvals": "Approvals",
+    "history": "History",
     "requestCatalog": "Request catalog",
     "approvalPresets": "Approval presets",
     "editLetterhead": "Edit letterhead",
@@ -15,6 +16,7 @@
     "settings": "Settings",
     "workstations": "Workstations",
     "access": "Access Management",
+    "myTeam": "My Team",
     "logout": "Sign Out",
     "logoutConfirm": "Sign out of your account?",
     "logoutYes": "Sign Out",
@@ -24,6 +26,7 @@
       "myRequests": "Track your submitted requests",
       "newRequest": "Fill out and submit a new request",
       "approvals": "Requests awaiting your approval",
+      "history": "Requests you've approved or rejected",
       "requests": "Review, assign, and fulfill requests",
       "assignmentRules": "Route requests by subsidiary and site",
       "requestCatalog": "Manage categories and request types",
@@ -31,8 +34,12 @@
       "access": "Permissions and access policies",
       "knowledge": "Internal documentation and guides",
       "notifications": "Alerts and system messages",
-      "settings": "Portal configuration"
+      "settings": "Portal configuration",
+      "myTeam": "See your direct reports"
     }
+  },
+  "comingSoon": {
+    "message": "This section isn't built yet — check back soon."
   },
   "sidebar": {
     "collapse": "Collapse",

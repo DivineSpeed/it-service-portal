@@ -72,6 +72,18 @@ export async function listPendingApprovals(req, res, next) {
   }
 }
 
+export async function listApprovalHistory(req, res, next) {
+  try {
+    const { requests, total, page, limit } = await requestsService.listApprovalHistory(
+      req.user,
+      req.query,
+    );
+    sendPaginated(res, requests, { total, page, limit });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function approveRequest(req, res, next) {
   try {
     const request = await requestsService.approveRequest(

@@ -13,7 +13,6 @@
  */
 
 import { CHAIN_STEP_SEQUENCES } from '../../../../constants/approvalChain';
-import { formatDateTime } from '../../../../utils/format';
 
 const STATUS_LABEL_KEY = {
   PENDING:  'timeline.statusPending',
@@ -29,16 +28,44 @@ function escapeHtml(value) {
   }[c]));
 }
 
+// The trailer is archived-document styling, meant to render identically to
+// the backend PDF regardless of the viewer's own browser locale — so unlike
+// the app's shared formatDateTime() (which deliberately respects the
+// viewer's locale elsewhere, e.g. RequestApprovalTimeline), this always
+// formats in French, matching approval-trailer.js's hardcoded 'fr-FR'.
+function formatTrailerDateTime(value) {
+  if (!value) return null;
+  return new Date(value).toLocaleString('fr-FR', {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+/**
+ * A SKIPPED step will never be decided (the chain ended before reaching it —
+ * e.g. an earlier rejection) — "Signature en attente" ("pending") is
+ * misleading there since nothing is actually pending. Every other
+ * no-signature case (WAITING/PENDING/REJECTED-without-one) genuinely still
+ * awaits a decision, so the "pending" wording stays correct for those.
+ */
+function signatureBlockHtml({ status, signatureImage, roleLabel }, t) {
+  if (signatureImage) {
+    return `<img class="approval-trailer__signature" src="${escapeHtml(signatureImage)}" alt="${roleLabel}" />`;
+  }
+  if (status === 'SKIPPED') {
+    return `<div class="approval-trailer__signature-placeholder">${escapeHtml(t('approvalTrailer.signatureNotApplicable'))}</div>`;
+  }
+  return `<div class="approval-trailer__signature-placeholder">${escapeHtml(t('approvalTrailer.signaturePending'))}</div>`;
+}
+
 function renderStep({ stepType, status, approverName, decidedAt, signatureImage }, t) {
   const roleLabel = escapeHtml(t(`stepTypes.${stepType}`, { defaultValue: stepType }));
   const statusLabel = escapeHtml(t(STATUS_LABEL_KEY[status] ?? 'timeline.statusWaiting'));
   const name = approverName ? escapeHtml(approverName) : '—';
   const dateHtml = decidedAt
-    ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(decidedAt))}</div>`
+    ? `<div class="approval-trailer__date">${escapeHtml(formatTrailerDateTime(decidedAt))}</div>`
     : '';
-  const signatureHtml = signatureImage
-    ? `<img class="approval-trailer__signature" src="${escapeHtml(signatureImage)}" alt="${roleLabel}" />`
-    : `<div class="approval-trailer__signature-placeholder">${escapeHtml(t('approvalTrailer.signaturePending'))}</div>`;
+  const signatureHtml = signatureBlockHtml({ status, signatureImage, roleLabel }, t);
 
   return `
     <div class="approval-trailer__step approval-trailer__step--${escapeHtml(status.toLowerCase())}">
@@ -64,11 +91,12 @@ function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage
   const statusLabel = escapeHtml(t(isSubmitted ? 'approvalTrailer.requesterStatus' : 'timeline.statusWaiting'));
   const name = requesterName ? escapeHtml(requesterName) : '—';
   const dateHtml = isSubmitted
-    ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(submittedAt))}</div>`
+    ? `<div class="approval-trailer__date">${escapeHtml(formatTrailerDateTime(submittedAt))}</div>`
     : '';
-  const signatureHtml = employeeSignatureImage
-    ? `<img class="approval-trailer__signature" src="${escapeHtml(employeeSignatureImage)}" alt="${roleLabel}" />`
-    : `<div class="approval-trailer__signature-placeholder">${escapeHtml(t('approvalTrailer.signaturePending'))}</div>`;
+  const signatureHtml = signatureBlockHtml(
+    { status: isSubmitted ? 'APPROVED' : 'WAITING', signatureImage: employeeSignatureImage, roleLabel },
+    t,
+  );
 
   return `
     <div class="approval-trailer__step${isSubmitted ? ' approval-trailer__step--approved' : ''}">

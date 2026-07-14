@@ -12,7 +12,7 @@ import { writeAuditLog } from '../../lib/audit.js';
 import { validateFormData, filterFormDataByOwner, applyComputedFields } from '../../lib/tiptap-template.js';
 import { assertCanSubmitRequests, buildApprovalSteps, resolveFieldOwners } from '../../lib/approval-chain.js';
 import { snapshotUserSignature } from '../signatures/signatures.service.js';
-import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, REQUEST_SORT_FIELDS, REQUEST_STATUS, FIELD_OWNERS } from '../../lib/constants.js';
+import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, APPROVAL_STEP_STATUS, REQUEST_SORT_FIELDS, REQUEST_STATUS, FIELD_OWNERS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { ROLES } from '../../lib/roles.js';
@@ -30,8 +30,23 @@ async function requireActiveType(requestTypeId) {
   return type;
 }
 
-function resolveSubmitStatus(preset) {
+function resolveSubmitStatus(preset, approvalSteps) {
+  // Also lands on APPROVED when every step auto-approved (e.g. GD submitting
+  // an EXECUTIVE_ONLY request) — same instant-approve treatment as NONE.
+  if (approvalSteps.length > 0 && approvalSteps.every((s) => s.status === APPROVAL_STEP_STATUS.APPROVED)) {
+    return REQUEST_STATUS.APPROVED;
+  }
   return preset === APPROVAL_CHAIN_PRESETS.NONE ? REQUEST_STATUS.APPROVED : REQUEST_STATUS.SUBMITTED;
+}
+
+/** Patches the requester's own signature into any auto-approved step — same
+ * person, same moment, avoids a second object-storage snapshot copy. */
+function attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage) {
+  for (const step of approvalSteps) {
+    if (step.status === APPROVAL_STEP_STATUS.APPROVED) {
+      step.signatureImage = employeeSignatureImage;
+    }
+  }
 }
 
 function assertHasRoutingInfo(user) {
@@ -57,8 +72,9 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   validateFormData(type.formTemplate, ownedFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
 
   const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
+  attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage);
 
-  const status = resolveSubmitStatus(type.approvalChainPreset);
+  const status = resolveSubmitStatus(type.approvalChainPreset, approvalSteps);
   const now = new Date();
 
   // Auto-assign immediately on submit, regardless of chain length — routing
@@ -107,6 +123,7 @@ export async function listRequests(
   {
     page,
     limit,
+    mine,
     status,
     statuses,
     search,
@@ -125,11 +142,17 @@ export async function listRequests(
 ) {
   const where = {};
 
-  // Employee/Manager: own requests only
-  // IT Admin:
-  //   - Dispatcher sees all non-draft requests
-  //   - Regular IT admin sees assigned non-draft requests only
-  if (user.role === ROLES.IT_ADMINISTRATOR) {
+  // mine=true always means "requests I personally submitted", regardless of
+  // role — this is what any role's own "My Requests" page needs, distinct
+  // from the IT-admin fulfillment queue below (which is the default view for
+  // that role when mine isn't set, e.g. the dispatcher's RequestsQueuePage).
+  if (mine) {
+    where.requesterId = user.id;
+  } else if (user.role === ROLES.IT_ADMINISTRATOR) {
+    // Employee/Manager: own requests only
+    // IT Admin:
+    //   - Dispatcher sees all non-draft requests
+    //   - Regular IT admin sees assigned non-draft requests only
     where.NOT = { status: REQUEST_STATUS.DRAFT };
     if (!isDispatcher(user)) {
       where.assigneeId = user.id;
@@ -140,7 +163,10 @@ export async function listRequests(
 
   const resolvedSearch = (search ?? q)?.trim();
   if (resolvedSearch) {
-    where.title = { contains: resolvedSearch, mode: 'insensitive' };
+    where.OR = [
+      { title: { contains: resolvedSearch, mode: 'insensitive' } },
+      { requestType: { name: { contains: resolvedSearch, mode: 'insensitive' } } },
+    ];
   }
 
   if (requestTypeId) where.requestTypeId = requestTypeId;
@@ -158,7 +184,8 @@ export async function listRequests(
 
   // Assignee filtering is meaningful only for IT admins, and only dispatcher can
   // query unassigned / arbitrary assignees. For regular IT admin it's always self.
-  if (user.role === ROLES.IT_ADMINISTRATOR && isDispatcher(user)) {
+  // Never applies to a mine=true "my own requests" query.
+  if (!mine && user.role === ROLES.IT_ADMINISTRATOR && isDispatcher(user)) {
     if (unassigned === true) where.assigneeId = null;
     else if (assigneeId) where.assigneeId = assigneeId;
   }
@@ -336,7 +363,8 @@ export async function submitRequest(id, user) {
   const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
 
   const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
-  const status = resolveSubmitStatus(type.approvalChainPreset);
+  attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage);
+  const status = resolveSubmitStatus(type.approvalChainPreset, approvalSteps);
   const now = new Date();
 
   // Auto-assign immediately on submit, regardless of chain length — see
@@ -364,10 +392,21 @@ export async function submitRequest(id, user) {
   return updated;
 }
 
-export async function listPendingApprovals(user, { page, limit } = {}) {
+export async function listPendingApprovals(user, { page, limit, search, q } = {}) {
+  const resolvedSearch = (search ?? q)?.trim();
   const [requests, total] = await Promise.all([
-    RequestModel.findPendingForApprover({ approverId: user.id, page, limit }),
-    RequestModel.countPendingForApprover(user.id),
+    RequestModel.findPendingForApprover({ approverId: user.id, page, limit, search: resolvedSearch }),
+    RequestModel.countPendingForApprover({ approverId: user.id, search: resolvedSearch }),
+  ]);
+
+  return { requests, total, page, limit };
+}
+
+export async function listApprovalHistory(user, { page, limit, search, q, status, statuses } = {}) {
+  const resolvedSearch = (search ?? q)?.trim();
+  const [requests, total] = await Promise.all([
+    RequestModel.findDecidedForApprover({ approverId: user.id, page, limit, search: resolvedSearch, status, statuses }),
+    RequestModel.countDecidedForApprover({ approverId: user.id, search: resolvedSearch, status, statuses }),
   ]);
 
   return { requests, total, page, limit };

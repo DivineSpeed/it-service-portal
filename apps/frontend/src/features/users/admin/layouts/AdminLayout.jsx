@@ -12,6 +12,9 @@ import {
   DashboardOutlined,
   TeamOutlined,
   FileTextOutlined,
+  FileAddOutlined,
+  CheckSquareOutlined,
+  HistoryOutlined,
   BookOutlined,
   BellOutlined,
   LaptopOutlined,
@@ -32,6 +35,10 @@ const COLLAPSE_KEY = 'admin-sidebar-collapsed';
 const ROUTE_META = {
   '/admin/dashboard':        { titleKey: 'nav.dashboard',        subtitleKey: 'nav.subtitle.dashboard',        Icon: DashboardOutlined },
   '/admin/users':            { titleKey: 'nav.users',            subtitleKey: 'nav.subtitle.users',            Icon: TeamOutlined },
+  '/admin/my-requests/new':  { titleKey: 'nav.newRequest',       subtitleKey: 'nav.subtitle.newRequest',       Icon: FileAddOutlined },
+  '/admin/my-requests':      { titleKey: 'nav.myRequests',       subtitleKey: 'nav.subtitle.myRequests',       Icon: FileTextOutlined },
+  '/admin/approvals':        { titleKey: 'nav.approvals',        subtitleKey: 'nav.subtitle.approvals',        Icon: CheckSquareOutlined },
+  '/admin/history':          { titleKey: 'nav.history',          subtitleKey: 'nav.subtitle.history',          Icon: HistoryOutlined },
   '/admin/requests':         { titleKey: 'nav.requests',         subtitleKey: 'nav.subtitle.requests',         Icon: FileTextOutlined },
   '/admin/assignment-rules': { titleKey: 'nav.assignmentRules',  subtitleKey: 'nav.subtitle.assignmentRules',  Icon: ApartmentOutlined },
   '/admin/request-catalog':  { titleKey: 'nav.requestCatalog',   subtitleKey: 'nav.subtitle.requestCatalog',   Icon: AppstoreOutlined },
@@ -41,7 +48,6 @@ const ROUTE_META = {
   '/admin/access':           { titleKey: 'nav.access',           subtitleKey: 'nav.subtitle.access',           Icon: SafetyOutlined },
   '/admin/knowledge':        { titleKey: 'nav.knowledge',        subtitleKey: 'nav.subtitle.knowledge',        Icon: BookOutlined },
   '/admin/notifications':    { titleKey: 'nav.notifications',    subtitleKey: 'nav.subtitle.notifications',    Icon: BellOutlined },
-  '/admin/settings':         { titleKey: 'nav.settings',         subtitleKey: 'nav.subtitle.settings',         Icon: DashboardOutlined },
 };
 
 export default function AdminLayout() {
@@ -55,6 +61,10 @@ export default function AdminLayout() {
       return [
         { key: 'dashboard',        label: t('nav.dashboard'),        icon: <DashboardOutlined />,  path: '/admin/dashboard'        },
         { key: 'users',            label: t('nav.users'),            icon: <TeamOutlined />,       path: '/admin/users'            },
+        { type: 'separator',       key: 'sep-d0' },
+        { key: 'my-requests',      label: t('nav.myRequests'),       icon: <FileTextOutlined />,   path: '/admin/my-requests'      },
+        { key: 'approvals',        label: t('nav.approvals'),        icon: <CheckSquareOutlined />, path: '/admin/approvals'        },
+        { key: 'history',          label: t('nav.history'),          icon: <HistoryOutlined />,    path: '/admin/history'          },
         { type: 'separator',       key: 'sep-d1' },
         { key: 'requests',         label: t('nav.requests'),         icon: <FileTextOutlined />,   path: '/admin/requests'         },
         { key: 'assignment-rules', label: t('nav.assignmentRules'),  icon: <ApartmentOutlined />,  path: '/admin/assignment-rules' },
@@ -67,6 +77,10 @@ export default function AdminLayout() {
     return [
       { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: '/admin/dashboard'    },
       { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: '/admin/users'        },
+      { type: 'separator',   key: 'sep0' },
+      { key: 'my-requests',  label: t('nav.myRequests'),   icon: <FileTextOutlined />,  path: '/admin/my-requests'  },
+      { key: 'approvals',    label: t('nav.approvals'),    icon: <CheckSquareOutlined />, path: '/admin/approvals'   },
+      { key: 'history',      label: t('nav.history'),      icon: <HistoryOutlined />,   path: '/admin/history'      },
       { type: 'separator',   key: 'sep1' },
       { key: 'requests',     label: t('nav.requests'),     icon: <FileTextOutlined />,  path: '/admin/requests'     },
       { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: '/admin/workstations' },

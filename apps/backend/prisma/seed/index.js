@@ -1,22 +1,29 @@
 /**
- * prisma/seed.js — Development database seeder.
+ * prisma/seed/index.js — Development database seeder.
  *
- * Creates ~22 realistic mock users spread across Poulina Group Holding
- * departments. Safe to re-run: uses upsert on CIN (idempotent).
+ * Phase 6.5 reset: wipes all Requests/ApprovalSteps/RequestAssignmentRules and
+ * every User except the 7 core LDAP-backed test accounts, then reseeds a
+ * roster spread across 3 subsidiaries (HX-1/HX-2/HX-3, abstract codes — no
+ * real subsidiary/site names) × 6 sites (ST-1..ST-6). Safe to re-run: uses
+ * upsert on CIN (idempotent) after the reset step.
  *
  * Run with:
  *   npm run seed
  *   npx prisma db seed
  *
- * Note: seeded users have no LDAP entry, so they cannot log in.
- * They exist purely for admin-portal testing (grouping, bulk actions, stats).
+ * Note: only the 7 core accounts below have an LDAP entry (see
+ * infra/ldap/seed.ldif) and can log in. Every other seeded user is DB-only —
+ * they exist purely for admin-portal testing (grouping, bulk actions, stats,
+ * RequestAssignmentRule coverage, demo-request submitters).
  */
 
 import { PrismaClient } from '@prisma/client';
-import { REQUEST_CATEGORIES } from './seed-request-categories.js';
-import { REQUEST_TYPES } from './seed-request-types.js';
-import { seedDemoRequests } from './seed-requests.js';
-import { ROOT_TEMPLATE_DOC } from './seed-root-template.js';
+import { REQUEST_CATEGORIES } from './request-categories.js';
+import { REQUEST_TYPES } from './request-types.js';
+import { seedDemoRequests } from './demo-requests.js';
+import { ROOT_TEMPLATE_DOC } from './root-template.js';
+import { createSeedSignatureGenerator, deterministicSignatureFilename } from './generate-signature.js';
+import { putObject } from '../../src/lib/object-storage.js';
 
 const prisma = new PrismaClient();
 
@@ -25,233 +32,272 @@ const prisma = new PrismaClient();
 /** Returns a Date N days ago */
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
+// ─── Reset (Phase 6.5) ─────────────────────────────────────────────────────────
+//
+// Wipes every Request (cascades ApprovalStep), every RequestAssignmentRule,
+// and the 2 leftover junk RequestType rows left behind by a prior
+// verify-requests.js run. Users are handled separately and NOT wholesale
+// deleted-and-recreated: only usernames that have genuinely fallen out of the
+// USERS roster below get removed. Every user still in the roster is left
+// alone here and simply upserted afterwards — deleting-then-recreating a
+// still-current user would silently wipe fields the seed data doesn't own
+// (e.g. `signatureImage`, set by the user through the app, not by this
+// script) every single re-run, which is exactly the bug that bit us once
+// already (Phase 6.5b) when a full reseed erased 17 real drawn signatures.
+
+async function resetData(intendedUsernames) {
+  console.log('🗑  Resetting requests, assignment rules, and stale users…');
+
+  await prisma.request.deleteMany({});
+  await prisma.requestAssignmentRule.deleteMany({});
+  await prisma.requestType.deleteMany({
+    where: { OR: [{ name: { startsWith: 'Test Type' } }, { name: { startsWith: 'Instant Approve' } }] },
+  });
+
+  const toRemove = await prisma.user.findMany({
+    where:  { username: { notIn: intendedUsernames } },
+    select: { id: true },
+  });
+  const ids = toRemove.map((u) => u.id);
+
+  if (ids.length) {
+    await prisma.auditLog.deleteMany({ where: { userId: { in: ids } } });
+    await prisma.conversation.deleteMany({ where: { userId: { in: ids } } }); // cascades Message
+    await prisma.article.deleteMany({ where: { authorId: { in: ids } } });
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  }
+
+  console.log(`   ✓  removed ${ids.length} stale users, all requests, all assignment rules`);
+}
+
 // ─── User definitions ─────────────────────────────────────────────────────────
 //
 // Two-pass approach:
 //   Pass 1 — upsert every user WITHOUT managerId
 //   Pass 2 — patch managerId using CIN lookups (avoids ordering issues)
 //
-// CINs 10000000–10000003 = the 3 existing LDAP users (kept in sync)
+// Subsidiary/site are abstract codes on purpose (no real names): 3
+// subsidiaries HX-1/HX-2/HX-3 × 6 sites ST-1..ST-6 = 18 combinations, one
+// RequestAssignmentRule per combo (see below).
 
 const USERS = [
-  // ── Information Technology ──────────────────────────────────────────────────
+  // ── Core (LDAP-backed — see infra/ldap/seed.ldif) ───────────────────────────
   {
     cin: '11223344', username: 'admin.it',       fullName: 'Mohamed Trabelsi',
     email: 'admin.it@poulina.local',       department: 'Information Technology',
-    subsidiary: 'PGH',
-    site: 'HQ',
+    subsidiary: 'HX-2',
+    site: 'ST-2',
     jobTitle: 'IT Administrator',  role: 'IT_ADMINISTRATOR', isActive: true,
     lastLoginAt: daysAgo(1),  createdAt: daysAgo(120),
+    _managerCin: '15000002',
   },
   {
     cin: '87654321', username: 'sana.chaabane',  fullName: 'Sana Chaabane',
     email: 'sana.chaabane@poulina.local',  department: 'Information Technology',
-    subsidiary: 'PGH',
-    site: 'HQ',
+    subsidiary: 'HX-2',
+    site: 'ST-2',
     jobTitle: 'IT Manager',        role: 'MANAGER',          isActive: true,
     lastLoginAt: daysAgo(2),  createdAt: daysAgo(115),
-    _managerCin: '11223344',
+    _managerCin: '15000001',
   },
   {
     cin: '12345678', username: 'ahmed.benali',   fullName: 'Ahmed Ben Ali',
     email: 'ahmed.benali@poulina.local',   department: 'Information Technology',
-    subsidiary: 'DICK',
-    site: 'Tunis',
+    subsidiary: 'HX-1',
+    site: 'ST-1',
     jobTitle: 'Software Developer', role: 'EMPLOYEE',        isActive: true,
     lastLoginAt: daysAgo(3),  createdAt: daysAgo(110),
     _managerCin: '87654321',
   },
+
+  // ── New IT admins (assignment-rule targets, DB-only) ────────────────────────
   {
-    cin: '20000001', username: 'rim.trabelsi',   fullName: 'Rim Trabelsi',
-    email: 'rim.trabelsi@poulina.local',   department: 'Information Technology',
-    subsidiary: 'DICK',
-    site: 'Tunis',
-    jobTitle: 'Systems Engineer',  role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: null,            createdAt: daysAgo(5),   // added this week
+    cin: '21000001', username: 'fedi.kammoun',  fullName: 'Fedi Kammoun',
+    email: 'fedi.kammoun@poulina.local',  department: 'Information Technology',
+    subsidiary: 'HX-1', site: 'ST-4',
+    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000002',
+  },
+  {
+    cin: '21000002', username: 'rym.belhaj',    fullName: 'Rym Belhaj',
+    email: 'rym.belhaj@poulina.local',    department: 'Information Technology',
+    subsidiary: 'HX-2', site: 'ST-3',
+    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000002',
+  },
+  {
+    cin: '21000003', username: 'anis.chaouch',  fullName: 'Anis Chaouch',
+    email: 'anis.chaouch@poulina.local',  department: 'Information Technology',
+    subsidiary: 'HX-2', site: 'ST-4',
+    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000002',
+  },
+  {
+    cin: '21000004', username: 'salma.trabelsi', fullName: 'Salma Trabelsi',
+    email: 'salma.trabelsi@poulina.local', department: 'Information Technology',
+    subsidiary: 'HX-3', site: 'ST-1',
+    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000002',
+  },
+
+  // ── 3 department managers (DB-only), all report to GD ───────────────────────
+  {
+    cin: '22000001', username: 'sami.cherif',   fullName: 'Sami Chérif',
+    email: 'sami.cherif@poulina.local',   department: 'Operations',
+    subsidiary: 'HX-1', site: 'ST-5',
+    jobTitle: 'Operations Manager', role: 'MANAGER', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000001',
+  },
+  {
+    cin: '22000002', username: 'nadia.ayari',   fullName: 'Nadia Ayari',
+    email: 'nadia.ayari@poulina.local',   department: 'Finance',
+    subsidiary: 'HX-2', site: 'ST-3',
+    jobTitle: 'Finance Manager', role: 'MANAGER', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '15000001',
+  },
+  // Demoted to regular employees (only 3 dept managers under GD) — reassigned
+  // under Sami/Nadia below; their former reports move to Sana/Sami/Nadia too.
+  {
+    cin: '22000003', username: 'walid.krichen', fullName: 'Walid Krichen',
+    email: 'walid.krichen@poulina.local', department: 'Human Resources',
+    subsidiary: 'HX-2', site: 'ST-4',
+    jobTitle: 'Senior HR Specialist', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '22000001',
+  },
+  {
+    cin: '22000004', username: 'ines.ghariani',  fullName: 'Inès Ghariani',
+    email: 'ines.ghariani@poulina.local',  department: 'Logistics',
+    subsidiary: 'HX-3', site: 'ST-1',
+    jobTitle: 'Senior Logistics Analyst', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(30),
+    _managerCin: '22000002',
+  },
+
+  // ── New employees (DB-only) ─────────────────────────────────────────────────
+  {
+    cin: '23000001', username: 'youssef.malek', fullName: 'Youssef Malek',
+    email: 'youssef.malek@poulina.local', department: 'Information Technology',
+    subsidiary: 'HX-1', site: 'ST-2',
+    jobTitle: 'Support Technician', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '87654321',
   },
-
-  // ── Finance ─────────────────────────────────────────────────────────────────
   {
-    cin: '30000001', username: 'leila.hamdi',    fullName: 'Leila Hamdi',
-    email: 'leila.hamdi@poulina.local',    department: 'Finance',
-    jobTitle: 'Finance Manager',   role: 'MANAGER',          isActive: true,
-    lastLoginAt: daysAgo(10), createdAt: daysAgo(200),
+    cin: '23000002', username: 'sabrine.aloui', fullName: 'Sabrine Aloui',
+    email: 'sabrine.aloui@poulina.local', department: 'Operations',
+    subsidiary: 'HX-1', site: 'ST-4',
+    jobTitle: 'Operations Analyst', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000001',
   },
   {
-    cin: '30000002', username: 'karim.bouaziz',  fullName: 'Karim Bouaziz',
-    email: 'karim.bouaziz@poulina.local',  department: 'Finance',
-    subsidiary: 'PGH',
-    site: 'Tunis',
-    jobTitle: 'Financial Analyst', role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: daysAgo(7),  createdAt: daysAgo(180),
-    _managerCin: '30000001',
+    cin: '23000003', username: 'hamza.bouzid',  fullName: 'Hamza Bouzid',
+    email: 'hamza.bouzid@poulina.local',  department: 'Operations',
+    subsidiary: 'HX-1', site: 'ST-6',
+    jobTitle: 'Operations Technician', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000001',
   },
   {
-    cin: '30000003', username: 'nour.ferchichi', fullName: 'Nour Ferchichi',
-    email: 'nour.ferchichi@poulina.local',  department: 'Finance',
-    jobTitle: 'Accountant',        role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: null,            createdAt: daysAgo(4),   // added this week
-    _managerCin: '30000001',
+    cin: '23000004', username: 'emna.sfaxi',    fullName: 'Emna Sfaxi',
+    email: 'emna.sfaxi@poulina.local',    department: 'Finance',
+    subsidiary: 'HX-2', site: 'ST-1',
+    jobTitle: 'Accountant', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000002',
   },
   {
-    cin: '30000004', username: 'yasmine.jemaa',  fullName: 'Yasmine Jemaa',
-    email: 'yasmine.jemaa@poulina.local',  department: 'Finance',
-    jobTitle: 'Budget Controller', role: 'EMPLOYEE',         isActive: false, // inactive
-    lastLoginAt: daysAgo(60), createdAt: daysAgo(160),
-    _managerCin: '30000001',
-  },
-
-  // ── Human Resources ──────────────────────────────────────────────────────────
-  {
-    cin: '40000001', username: 'rania.mzoughi',  fullName: 'Rania Mzoughi',
-    email: 'rania.mzoughi@poulina.local',  department: 'Human Resources',
-    jobTitle: 'HR Manager',        role: 'MANAGER',          isActive: true,
-    lastLoginAt: daysAgo(5),  createdAt: daysAgo(220),
+    cin: '23000005', username: 'aymen.jendoubi', fullName: 'Aymen Jendoubi',
+    email: 'aymen.jendoubi@poulina.local', department: 'Finance',
+    subsidiary: 'HX-2', site: 'ST-2',
+    jobTitle: 'Financial Analyst', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000002',
   },
   {
-    cin: '40000002', username: 'tarek.boughzala', fullName: 'Tarek Boughzala',
-    email: 'tarek.boughzala@poulina.local', department: 'Human Resources',
-    jobTitle: 'HR Specialist',     role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: daysAgo(8),  createdAt: daysAgo(200),
-    _managerCin: '40000001',
+    cin: '23000006', username: 'mouna.bahri',   fullName: 'Mouna Bahri',
+    email: 'mouna.bahri@poulina.local',   department: 'Human Resources',
+    subsidiary: 'HX-2', site: 'ST-5',
+    jobTitle: 'HR Specialist', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '87654321',
   },
   {
-    cin: '40000003', username: 'ines.khelifi',   fullName: 'Inès Khelifi',
-    email: 'ines.khelifi@poulina.local',   department: 'Human Resources',
-    jobTitle: 'Recruitment Officer', role: 'EMPLOYEE',       isActive: true,
-    lastLoginAt: null,            createdAt: daysAgo(2),   // added this week
-    _managerCin: '40000001',
-  },
-
-  // ── Operations ───────────────────────────────────────────────────────────────
-  {
-    cin: '50000001', username: 'sami.gharbi',    fullName: 'Sami Gharbi',
-    email: 'sami.gharbi@poulina.local',    department: 'Operations',
-    jobTitle: 'Operations Manager', role: 'MANAGER',         isActive: true,
-    lastLoginAt: daysAgo(15), createdAt: daysAgo(300),
+    cin: '23000007', username: 'chaker.riahi',  fullName: 'Chaker Riahi',
+    email: 'chaker.riahi@poulina.local',  department: 'Human Resources',
+    subsidiary: 'HX-2', site: 'ST-6',
+    jobTitle: 'HR Officer', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '87654321',
   },
   {
-    cin: '50000002', username: 'anis.selmi',     fullName: 'Anis Selmi',
-    email: 'anis.selmi@poulina.local',     department: 'Operations',
-    jobTitle: 'Operations Analyst', role: 'EMPLOYEE',        isActive: true,
-    lastLoginAt: daysAgo(20), createdAt: daysAgo(250),
-    _managerCin: '50000001',
+    cin: '23000008', username: 'rania.zouari',  fullName: 'Rania Zouari',
+    email: 'rania.zouari@poulina.local',  department: 'Logistics',
+    subsidiary: 'HX-3', site: 'ST-2',
+    jobTitle: 'Logistics Coordinator', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000001',
   },
   {
-    cin: '50000003', username: 'wafa.dridi',     fullName: 'Wafa Dridi',
-    email: 'wafa.dridi@poulina.local',     department: 'Operations',
-    jobTitle: 'Logistics Coordinator', role: 'EMPLOYEE',     isActive: false, // inactive
-    lastLoginAt: daysAgo(90), createdAt: daysAgo(280),
-    _managerCin: '50000001',
-  },
-  {
-    cin: '50000004', username: 'malek.soussi',   fullName: 'Malek Soussi',
-    email: 'malek.soussi@poulina.local',   department: 'Operations',
-    jobTitle: 'Supply Chain Analyst', role: 'EMPLOYEE',      isActive: true,
-    lastLoginAt: null,            createdAt: daysAgo(6),   // added this week
-    _managerCin: '50000001',
+    cin: '23000009', username: 'bilel.nasri',   fullName: 'Bilel Nasri',
+    email: 'bilel.nasri@poulina.local',   department: 'Logistics',
+    subsidiary: 'HX-3', site: 'ST-3',
+    jobTitle: 'Logistics Analyst', role: 'EMPLOYEE', isActive: true,
+    lastLoginAt: null, createdAt: daysAgo(20),
+    _managerCin: '22000002',
   },
 
-  // ── Legal ────────────────────────────────────────────────────────────────────
-  {
-    cin: '60000001', username: 'donia.rekik',    fullName: 'Donia Rekik',
-    email: 'donia.rekik@poulina.local',    department: 'Legal',
-    jobTitle: 'Legal Counsel',     role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: daysAgo(12), createdAt: daysAgo(140),
-  },
-  {
-    cin: '60000002', username: 'mehdi.toumi',    fullName: 'Mehdi Toumi',
-    email: 'mehdi.toumi@poulina.local',    department: 'Legal',
-    jobTitle: 'Compliance Officer', role: 'EMPLOYEE',        isActive: true,
-    lastLoginAt: daysAgo(25), createdAt: daysAgo(130),
-  },
-
-  // ── Procurement ──────────────────────────────────────────────────────────────
-  {
-    cin: '70000001', username: 'faten.khalfallah', fullName: 'Faten Khalfallah',
-    email: 'faten.khalfallah@poulina.local', department: 'Procurement',
-    jobTitle: 'Procurement Manager', role: 'MANAGER',        isActive: true,
-    lastLoginAt: daysAgo(9),  createdAt: daysAgo(190),
-  },
-  {
-    cin: '70000002', username: 'bilel.arfaoui',  fullName: 'Bilel Arfaoui',
-    email: 'bilel.arfaoui@poulina.local',  department: 'Procurement',
-    jobTitle: 'Purchasing Officer', role: 'EMPLOYEE',        isActive: true,
-    lastLoginAt: daysAgo(14), createdAt: daysAgo(170),
-    _managerCin: '70000001',
-  },
-
-  // ── Marketing & Communications ───────────────────────────────────────────────
-  {
-    cin: '80000001', username: 'sara.benhassen', fullName: 'Sara Benhassen',
-    email: 'sara.benhassen@poulina.local', department: 'Marketing & Communications',
-    jobTitle: 'Marketing Specialist', role: 'EMPLOYEE',      isActive: true,
-    lastLoginAt: daysAgo(18), createdAt: daysAgo(155),
-  },
-  {
-    cin: '80000002', username: 'zied.mabrouk',   fullName: 'Zied Mabrouk',
-    email: 'zied.mabrouk@poulina.local',   department: 'Marketing & Communications',
-    jobTitle: 'Digital Communications Officer', role: 'EMPLOYEE', isActive: true,
-    lastLoginAt: null,            createdAt: daysAgo(3),   // added this week
-  },
-
-  // ── Internal Audit ───────────────────────────────────────────────────────────
-  {
-    cin: '90000001', username: 'hanen.ghariani',  fullName: 'Hanen Ghariani',
-    email: 'hanen.ghariani@poulina.local',  department: 'Internal Audit',
-    jobTitle: 'Senior Auditor',    role: 'EMPLOYEE',         isActive: true,
-    lastLoginAt: daysAgo(22), createdAt: daysAgo(210),
-  },
-  {
-    cin: '90000002', username: 'omar.boussema',  fullName: 'Omar Boussema',
-    email: 'omar.boussema@poulina.local',  department: 'Internal Audit',
-    jobTitle: 'Internal Auditor',  role: 'EMPLOYEE',         isActive: false, // inactive
-    lastLoginAt: daysAgo(45), createdAt: daysAgo(200),
-  },
-
-  // ── Sprint 2 — special approval-chain holders (mock AD titles) ───────────────
+  // ── Sprint 2 — special approval-chain holders (mock AD titles, LDAP-backed) ──
   {
     cin: '15000001', username: 'gd.poulina',     fullName: 'Hichem Mansouri',
     email: 'gd.poulina@poulina.local',     department: 'Executive',
-    subsidiary: 'PGH',
-    site: 'HQ',
+    subsidiary: 'HX-2',
+    site: 'ST-2',
     jobTitle: 'General Director',  role: 'MANAGER',          isActive: true,
     lastLoginAt: daysAgo(4),  createdAt: daysAgo(400),
-    _managerCin: '11223344',
+    // No manager — GD is the top of the chart.
   },
   {
     cin: '15000002', username: 'it.dick',        fullName: 'Nadia Boussetta',
     email: 'it.dick@poulina.local',        department: 'Information Technology',
-    subsidiary: 'DICK',
-    site: 'Tunis',
+    subsidiary: 'HX-1',
+    site: 'ST-1',
     jobTitle: 'Head of IT - Dick', role: 'IT_ADMINISTRATOR', isActive: true,
     lastLoginAt: daysAgo(3),  createdAt: daysAgo(350),
-    _managerCin: '15000001',
+    _managerCin: '15000003',
   },
   {
     cin: '15000003', username: 'it.pgh',         fullName: 'Fares Jebali',
     email: 'it.pgh@poulina.local',         department: 'Information Technology',
-    subsidiary: 'PGH',
-    site: 'HQ',
+    subsidiary: 'HX-2',
+    site: 'ST-2',
     jobTitle: 'Head of IT - PGH',  role: 'IT_ADMINISTRATOR', isActive: true,
     lastLoginAt: daysAgo(6),  createdAt: daysAgo(340),
-    _managerCin: '15000001',
+    // No manager — Head of IT-PGH has no line manager either.
   },
   {
     cin: '15000004', username: 'dispatcher.it',   fullName: 'Amira Ben Youssef',
     email: 'dispatcher.it@poulina.local',   department: 'Information Technology',
-    subsidiary: 'PGH',
-    site: 'HQ',
+    subsidiary: 'HX-2',
+    site: 'ST-2',
     jobTitle: 'IT Dispatcher', role: 'IT_ADMINISTRATOR', isActive: true,
     lastLoginAt: daysAgo(2), createdAt: daysAgo(200),
-    _managerCin: '15000001',
+    _managerCin: '15000002',
   },
 ];
 
 // ─── Main seed ────────────────────────────────────────────────────────────────
 
 async function main() {
+  await resetData(USERS.map((u) => u.username));
+
   console.log('🌱  Seeding users…');
 
   // Pass 1: upsert all users without manager relationships
@@ -266,6 +312,7 @@ async function main() {
         subsidiary: data.subsidiary ?? null,
         site:       data.site ?? null,
         jobTitle:   data.jobTitle,
+        role:       data.role,
         isActive:   data.isActive,
       },
       create: {
@@ -287,36 +334,86 @@ async function main() {
 
   console.log(`   ✓  ${USERS.length} users upserted`);
 
-  // Pass 2: assign managers by resolving CINs → IDs
-  const usersWithManager = USERS.filter((u) => u._managerCin);
+  // Pass 2: assign managers by resolving CINs → IDs. Runs for every user (not
+  // just ones with a manager) so a user whose _managerCin was *removed*
+  // (e.g. org-chart change) gets managerId explicitly cleared to null rather
+  // than keeping a stale value from a previous seed run.
+  let managersAssigned = 0;
 
-  for (const u of usersWithManager) {
-    const [target, manager] = await Promise.all([
-      prisma.user.findUnique({ where: { cin: u.cin },            select: { id: true } }),
-      prisma.user.findUnique({ where: { cin: u._managerCin },    select: { id: true } }),
-    ]);
-    if (target && manager) {
-      await prisma.user.update({
-        where: { id: target.id },
-        data:  { managerId: manager.id },
-      });
+  for (const u of USERS) {
+    const target = await prisma.user.findUnique({ where: { cin: u.cin }, select: { id: true } });
+    if (!target) continue;
+
+    let managerId = null;
+    if (u._managerCin) {
+      const manager = await prisma.user.findUnique({ where: { cin: u._managerCin }, select: { id: true } });
+      managerId = manager?.id ?? null;
     }
+
+    await prisma.user.update({ where: { id: target.id }, data: { managerId } });
+    if (managerId) managersAssigned += 1;
   }
 
-  console.log(`   ✓  ${usersWithManager.length} manager relationships assigned`);
+  console.log(`   ✓  ${managersAssigned} manager relationships assigned`);
+
+  // ── Signatures ───────────────────────────────────────────────────────────────
+  // Every seeded user gets a real, distinct signature — not just the ones
+  // referenced by demo-requests.js's demo fixtures. A real drawn signature
+  // (yours or a coworker's) is never touched; this only ever fills in an
+  // account that has genuinely never signed anything.
+  console.log('   → Ensuring every user has a signature…');
+
+  const signatureGenerator = createSeedSignatureGenerator();
+  let signaturesGenerated = 0;
+  try {
+    for (const u of USERS) {
+      const existing = await prisma.user.findUnique({
+        where:  { cin: u.cin },
+        select: { id: true, username: true, signatureImage: true },
+      });
+      if (!existing || existing.signatureImage) continue;
+
+      const filename = deterministicSignatureFilename(existing.username);
+      const buffer = await signatureGenerator.generate(existing.username);
+      await putObject(`signatures/${filename}`, buffer, 'image/png');
+      await prisma.user.update({
+        where: { id: existing.id },
+        data:  { signatureImage: `/api/v1/signatures/${filename}` },
+      });
+      signaturesGenerated += 1;
+    }
+  } finally {
+    await signatureGenerator.close();
+  }
+
+  console.log(`   ✓  ${signaturesGenerated} signature(s) generated (everyone else already had one)`);
 
   // ── Request assignment rules (Phase 5) ──────────────────────────────────────
   console.log('   → Seeding request assignment rules…');
 
-  const [itAdmin, itPgh] = await Promise.all([
-    prisma.user.findUnique({ where: { username: 'admin.it' }, select: { id: true } }),
-    prisma.user.findUnique({ where: { username: 'it.pgh'  }, select: { id: true } }),
+  const [adminIt, fediKammoun, rymBelhaj, anisChaouch, salmaTrabelsi] = await Promise.all([
+    prisma.user.findUnique({ where: { username: 'admin.it' },       select: { id: true } }),
+    prisma.user.findUnique({ where: { username: 'fedi.kammoun' },   select: { id: true } }),
+    prisma.user.findUnique({ where: { username: 'rym.belhaj' },     select: { id: true } }),
+    prisma.user.findUnique({ where: { username: 'anis.chaouch' },   select: { id: true } }),
+    prisma.user.findUnique({ where: { username: 'salma.trabelsi' }, select: { id: true } }),
   ]);
 
-  const RULES = [
-    { subsidiary: 'DICK', site: 'Tunis', assigneeUserId: itAdmin?.id },
-    { subsidiary: 'PGH',  site: 'HQ',    assigneeUserId: itPgh?.id },
-  ].filter((r) => r.assigneeUserId);
+  const SITES = ['ST-1', 'ST-2', 'ST-3', 'ST-4', 'ST-5', 'ST-6'];
+  // HX-3/ST-3 deliberately has no rule — bilel.nasri (HX-3/ST-3) submits one of
+  // the demo requests below, so it lands genuinely unassigned (real
+  // resolveAssigneeId() behavior, not a hand-set null).
+  const RULE_OWNERS = [
+    { subsidiary: 'HX-1', sites: SITES.slice(0, 3), assigneeUserId: adminIt?.id },
+    { subsidiary: 'HX-1', sites: SITES.slice(3, 6), assigneeUserId: fediKammoun?.id },
+    { subsidiary: 'HX-2', sites: SITES.slice(0, 3), assigneeUserId: rymBelhaj?.id },
+    { subsidiary: 'HX-2', sites: SITES.slice(3, 6), assigneeUserId: anisChaouch?.id },
+    { subsidiary: 'HX-3', sites: SITES.filter((s) => s !== 'ST-3'), assigneeUserId: salmaTrabelsi?.id },
+  ];
+
+  const RULES = RULE_OWNERS
+    .flatMap((o) => o.sites.map((site) => ({ subsidiary: o.subsidiary, site, assigneeUserId: o.assigneeUserId })))
+    .filter((r) => r.assigneeUserId);
 
   for (const r of RULES) {
     await prisma.requestAssignmentRule.upsert({

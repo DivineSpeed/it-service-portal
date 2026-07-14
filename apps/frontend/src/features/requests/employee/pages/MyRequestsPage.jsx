@@ -3,8 +3,8 @@
  */
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Modal, Select, Table, Tooltip } from 'antd';
-import { PlusOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons';
+import { Alert, Button, Input, Modal, Select, Table, Tooltip } from 'antd';
+import { PlusOutlined, EyeOutlined, SendOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,11 +15,13 @@ import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
+import { isExemptFromLineManager } from '../../../../constants/requestRouting';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
 import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
+import { formatCategoryTitle } from '../../admin/utils/requestQueueUtils';
 import { formatDate } from '../../../../utils/format';
 
 import '../../../users/admin/pages/UsersPage.css';
@@ -27,17 +29,19 @@ import '../../../../components/SignaturePad/SignatureField.css';
 
 const RequestDetailDrawer = lazy(() => import('../../shared/RequestDetailDrawer'));
 
-function useBasePath() {
+function useRequestsBasePath() {
   const { pathname } = useLocation();
-  return pathname.startsWith('/manager') ? '/manager' : '/employee';
+  if (pathname.startsWith('/manager')) return '/manager/requests';
+  if (pathname.startsWith('/admin')) return '/admin/my-requests';
+  return '/employee/requests';
 }
 
 export default function MyRequestsPage() {
   const { t } = useTranslation('requests');
-  const basePath = useBasePath();
+  const basePath = useRequestsBasePath();
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
-  const canSubmit = Boolean(user?.managerId);
+  const canSubmit = Boolean(user?.managerId) || isExemptFromLineManager(user?.jobTitle);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -58,11 +62,11 @@ export default function MyRequestsPage() {
     }
   }, [submitTarget, user?.signatureImage]);
 
-  const { data, meta, loading, setQuery, refetch } = usePaginatedQuery(getRequests, {
+  const { data, meta, loading, search, setSearch, setQuery, refetch } = usePaginatedQuery(getRequests, {
     queryKey: queryKeys.requests.root,
     msgApi,
     errorMsg: t('error.loadFailed'),
-    defaults: {},
+    defaults: { mine: true },
   });
 
   const refreshRequests = useCallback(() => {
@@ -105,21 +109,37 @@ export default function MyRequestsPage() {
   const columns = useMemo(() => [
     {
       title: t('columns.title'),
-      dataIndex: 'title',
       key: 'title',
       ellipsis: true,
-      render: (title) => (
-        <Tooltip title={title}>
-          <span className="adt__user-name">{title}</span>
-        </Tooltip>
-      ),
+      render: (_, r) => {
+        const label = formatCategoryTitle(r);
+        return (
+          <Tooltip title={label}>
+            <span className="adt__user-name">{label}</span>
+          </Tooltip>
+        );
+      },
     },
     {
-      title: t('columns.type'),
-      key: 'type',
+      title: t('columns.currentStep'),
+      key: 'currentStep',
       width: 200,
       ellipsis: true,
-      render: (_, r) => <span className="adt__muted">{r.requestType?.name}</span>,
+      render: (_, r) => {
+        const pending = (r.approvalSteps ?? []).find((s) => s.status === 'PENDING');
+        if (!pending) return <span className="adt__never">—</span>;
+        const stepLabel = t(`stepTypes.${pending.stepType}`, { defaultValue: pending.stepType });
+        const approver = pending.approver?.fullName;
+        const tip = approver ? `${stepLabel} · ${approver}` : stepLabel;
+        return (
+          <Tooltip title={tip}>
+            <div className="adt__user-info">
+              <span className="adt__date">{stepLabel}</span>
+              {approver && <span className="adt__user-email">{approver}</span>}
+            </div>
+          </Tooltip>
+        );
+      },
     },
     {
       title: t('columns.status'),
@@ -169,6 +189,14 @@ export default function MyRequestsPage() {
 
       <div className="admin-dashboard__toolbar">
         <h2 style={{ margin: 0 }}>{t('title')}</h2>
+        <Input
+          prefix={<SearchOutlined className="adt__search-icon" />}
+          placeholder={t('filters.search')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          allowClear
+          className="admin-dashboard__search"
+        />
         <div className="admin-dashboard__filters">
           <Select
             style={{ width: 180 }}
@@ -178,7 +206,7 @@ export default function MyRequestsPage() {
             placeholder={t('filters.status')}
             allowClear
           />
-          <Link to={`${basePath}/requests/new`}>
+          <Link to={`${basePath}/new`}>
             <Button type="primary" icon={<PlusOutlined />} disabled={!canSubmit}>
               {t('newRequest')}
             </Button>

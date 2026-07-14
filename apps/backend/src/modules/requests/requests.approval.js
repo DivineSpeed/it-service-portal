@@ -74,9 +74,9 @@ function processApproval(requestId, approverId, comment, formData, signatureImag
   });
 }
 
-function processRejection(requestId, approverId, comment) {
+function processRejection(requestId, approverId, comment, signatureImage) {
   return transitionApproval(requestId, approverId, async (tx, { snapshot, pendingStep }) => {
-    await RequestModel.markStepDecision(tx, pendingStep.id, APPROVAL_STEP_STATUS.REJECTED, comment);
+    await RequestModel.markStepDecision(tx, pendingStep.id, APPROVAL_STEP_STATUS.REJECTED, comment, signatureImage);
 
     const waitingIds = snapshot.approvalSteps
       .filter((s) => s.status === APPROVAL_STEP_STATUS.WAITING)
@@ -134,8 +134,12 @@ export async function rejectRequest(id, { comment }, user) {
     throw createError(403, 'Insufficient permissions');
   }
 
+  // Matches approveRequest: a rejection is still a real, accountable decision
+  // by this approver, so it carries their signature the same way.
+  const signatureImage = await snapshotUserSignature(user.signatureImage);
+
   const updated = mapApprovalError(
-    await processRejection(id, user.id, comment),
+    await processRejection(id, user.id, comment, signatureImage),
   );
 
   await writeAuditLog({

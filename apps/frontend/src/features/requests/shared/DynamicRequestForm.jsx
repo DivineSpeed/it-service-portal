@@ -110,6 +110,7 @@ export default function DynamicRequestForm({
     <Form
       form={form}
       layout="vertical"
+      className="dyn-form"
       onFinish={handleFinish}
       onValuesChange={(_, all) => onValuesChange?.(withComputedPreviewValues(variables, all))}
     >
@@ -140,22 +141,23 @@ export default function DynamicRequestForm({
         }
 
         return (
-          <Form.Item
-            key={variable.name}
-            name={variable.name}
-            label={variable.type === 'checkbox' ? undefined : variable.label}
-            valuePropName={variable.type === 'checkbox' ? 'checked' : 'value'}
-            rules={variable.required ? [{ required: true, message: t('new.fieldRequired', { label: variable.label }) }] : []}
-          >
-            {renderField(variable)}
-          </Form.Item>
+          <div key={variable.name} className="dyn-form__field">
+            <Form.Item
+              name={variable.name}
+              label={variable.type === 'checkbox' ? undefined : variable.label}
+              valuePropName={variable.type === 'checkbox' ? 'checked' : 'value'}
+              rules={variable.required ? [{ required: true, message: t('new.fieldRequired', { label: variable.label }) }] : []}
+            >
+              {renderField(variable)}
+            </Form.Item>
+          </div>
         );
       })}
 
       {children}
 
       {(onSaveDraft || onSubmit) && (
-        <Space>
+        <Space className="dyn-form__actions">
           {onSaveDraft && (
             <Button onClick={handleDraft} disabled={submitting}>
               {labels.saveDraft ?? 'Save draft'}

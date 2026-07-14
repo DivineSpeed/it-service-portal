@@ -8,19 +8,19 @@ import AuthenticatedShell from '../layouts/AuthenticatedShell';
 
 import LoginPage from '../features/auth/pages/LoginPage';
 import ChatPage from '../chatbot/ChatPage';
+import ComingSoonPage from '../components/ComingSoonPage/ComingSoonPage';
 
 // ─── Lazy-loaded shells & pages (code-split per role / feature) ───────────────
 
 const EmployeeLayout = lazy(() => import('../features/users/employee/layouts/EmployeeLayout'));
 const ManagerLayout = lazy(() => import('../features/users/manager/layouts/ManagerLayout'));
 const AdminLayout = lazy(() => import('../features/users/admin/layouts/AdminLayout'));
-const EmployeeDashboard = lazy(() => import('../features/users/employee/pages/EmployeeDashboard'));
-const ManagerDashboard  = lazy(() => import('../features/users/manager/pages/ManagerDashboard'));
 const DashboardPage     = lazy(() => import('../features/users/admin/pages/DashboardPage'));
 const UsersPage         = lazy(() => import('../features/users/admin/pages/UsersPage'));
 const MyRequestsPage    = lazy(() => import('../features/requests/employee/pages/MyRequestsPage'));
 const NewRequestPage    = lazy(() => import('../features/requests/employee/pages/NewRequestPage'));
 const PendingApprovalsPage = lazy(() => import('../features/requests/shared/PendingApprovalsPage'));
+const ApprovalHistoryPage = lazy(() => import('../features/requests/shared/ApprovalHistoryPage'));
 const RequestsQueuePage    = lazy(() => import('../features/requests/admin/pages/RequestsQueuePage'));
 const AssignmentRulesPage = lazy(() => import('../features/requests/admin/pages/AssignmentRulesPage'));
 const RequestCatalogCategoriesPage = lazy(() => import('../features/requests/admin/pages/RequestCatalogCategoriesPage'));
@@ -79,11 +79,13 @@ const router = createBrowserRouter([
       </RequireRole>
     ),
     children: [
-      { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <Lazy><EmployeeDashboard /></Lazy> },
+      { index: true, element: <Navigate to="requests" replace /> },
       { path: 'requests', element: <Lazy><MyRequestsPage /></Lazy> },
       { path: 'requests/new', element: <Lazy><NewRequestPage /></Lazy> },
-      { path: 'requests/new/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:categoryId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
+      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
     ],
   },
   {
@@ -94,12 +96,16 @@ const router = createBrowserRouter([
       </RequireRole>
     ),
     children: [
-      { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <Lazy><ManagerDashboard /></Lazy> },
+      { index: true, element: <Navigate to="approvals" replace /> },
       { path: 'requests', element: <Lazy><MyRequestsPage /></Lazy> },
       { path: 'requests/new', element: <Lazy><NewRequestPage /></Lazy> },
-      { path: 'requests/new/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:categoryId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'approvals', element: <Lazy><PendingApprovalsPage /></Lazy> },
+      { path: 'history', element: <Lazy><ApprovalHistoryPage /></Lazy> },
+      { path: 'team', element: <ComingSoonPage titleKey="nav.myTeam" /> },
+      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
+      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
     ],
   },
   {
@@ -114,6 +120,11 @@ const router = createBrowserRouter([
       { path: 'dashboard', element: <Lazy><DashboardPage /></Lazy> },
       { path: 'users', element: <Lazy><UsersPage /></Lazy> },
       { path: 'approvals', element: <Lazy><PendingApprovalsPage /></Lazy> },
+      { path: 'history', element: <Lazy><ApprovalHistoryPage /></Lazy> },
+      { path: 'my-requests', element: <Lazy><MyRequestsPage /></Lazy> },
+      { path: 'my-requests/new', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'my-requests/new/:categoryId', element: <Lazy><NewRequestPage /></Lazy> },
+      { path: 'my-requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'requests', element: <Lazy><RequestsQueuePage /></Lazy> },
       { path: 'assignment-rules', element: <Lazy><AssignmentRulesPage /></Lazy> },
       { path: 'request-catalog', element: <Lazy><RequestCatalogCategoriesPage /></Lazy> },
@@ -123,11 +134,10 @@ const router = createBrowserRouter([
       { path: 'request-catalog/:categoryId/types/new', element: <Lazy><RequestTypeEditorPage /></Lazy> },
       { path: 'request-catalog/:categoryId/types/:typeId', element: <Lazy><RequestTypeEditorPage readOnly /></Lazy> },
       { path: 'request-catalog/:categoryId/types/:typeId/edit', element: <Lazy><RequestTypeEditorPage /></Lazy> },
-      { path: 'workstations', element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'access', element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'knowledge', element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'notifications', element: <Lazy><DashboardPage /></Lazy> },
-      { path: 'settings', element: <Lazy><DashboardPage /></Lazy> },
+      { path: 'workstations', element: <ComingSoonPage titleKey="nav.workstations" /> },
+      { path: 'access', element: <ComingSoonPage titleKey="nav.access" /> },
+      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
+      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
     ],
   },
 ],

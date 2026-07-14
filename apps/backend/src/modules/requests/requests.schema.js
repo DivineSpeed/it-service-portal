@@ -21,6 +21,14 @@ export const updateRequestSchema = z.object({
 );
 
 export const listRequestsQuerySchema = paginationSchema.extend({
+  mine: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      if (typeof v === 'boolean') return v;
+      return v === 'true';
+    }),
   status: z.enum([...REQUEST_STATUSES]).optional(),
   statuses: z.array(z.enum([...REQUEST_STATUSES])).min(1).max(10).optional(),
   search: z.string().trim().min(1).max(200).optional(),
@@ -60,7 +68,16 @@ export const rejectRequestSchema = z.object({
   comment: z.string().min(1, 'A reason is required when rejecting').max(2000).trim(),
 });
 
-export const listPendingApprovalQuerySchema = paginationSchema;
+const searchableApprovalQuerySchema = paginationSchema.extend({
+  search: z.string().trim().min(1).max(200).optional(),
+  q: z.string().trim().min(1).max(200).optional(),
+  status: z.enum([...REQUEST_STATUSES]).optional(),
+  statuses: z.array(z.enum([...REQUEST_STATUSES])).min(1).max(10).optional(),
+});
+
+export const listPendingApprovalQuerySchema = searchableApprovalQuerySchema;
+
+export const listApprovalHistoryQuerySchema = searchableApprovalQuerySchema;
 
 export const assignRequestSchema = z.object({
   assigneeUserId: z.string().uuid().nullable(),

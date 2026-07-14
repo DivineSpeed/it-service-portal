@@ -3,16 +3,21 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Button, Table, message } from 'antd';
+import { Input, Table, Tooltip, message } from 'antd';
+import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
 import RequestDetailDrawer from './RequestDetailDrawer';
 import RequestStatusBadge from '../../../components/RequestStatusBadge/RequestStatusBadge';
+import ConfirmAction from '../../../components/ConfirmAction/ConfirmAction';
 import { usePaginatedQuery } from '../../../hooks/usePaginatedQuery';
 import { queryKeys } from '../../../constants/queryKeys';
 import { getPendingApprovals } from '../../../services/requestsService';
+import { formatCategoryTitle } from '../admin/utils/requestQueueUtils';
 import { formatDate } from '../../../utils/format';
+
+import '../../users/admin/pages/UsersPage.css';
 
 export default function PendingApprovalsPage() {
   const { t } = useTranslation('requests');
@@ -20,39 +25,70 @@ export default function PendingApprovalsPage() {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState(null);
 
-  const { data, meta, loading, setQuery } = usePaginatedQuery(getPendingApprovals, {
+  const { data, meta, loading, search, setSearch, setQuery } = usePaginatedQuery(getPendingApprovals, {
     queryKey: queryKeys.requests.pendingApproval,
     msgApi,
     errorMsg: t('approvals.loadFailed'),
   });
 
   const columns = useMemo(() => [
-    { title: t('columns.title'), dataIndex: 'title', key: 'title' },
-    { title: t('columns.type'), key: 'type', render: (_, r) => r.requestType?.name },
+    {
+      title: t('columns.title'),
+      key: 'title',
+      ellipsis: true,
+      render: (_, r) => {
+        const label = formatCategoryTitle(r);
+        return (
+          <Tooltip title={label}>
+            <span className="adt__user-name">{label}</span>
+          </Tooltip>
+        );
+      },
+    },
     {
       title: t('approvals.requester'),
       key: 'requester',
-      render: (_, r) => r.requester?.fullName,
+      width: 200,
+      ellipsis: true,
+      render: (_, r) => {
+        const name = r.requester?.fullName ?? '—';
+        const routing = r.requester?.subsidiary && r.requester?.site
+          ? `${r.requester.subsidiary} / ${r.requester.site}`
+          : null;
+        return (
+          <Tooltip title={routing ? `${name} · ${routing}` : name}>
+            <div className="adt__user-info">
+              <span className="adt__user-name">{name}</span>
+              {routing && <span className="adt__user-email">{routing}</span>}
+            </div>
+          </Tooltip>
+        );
+      },
     },
     {
       title: t('columns.status'),
       dataIndex: 'status',
       key: 'status',
+      width: 130,
       render: (status) => <RequestStatusBadge status={status} />,
     },
     {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      render: (v) => formatDate(v) ?? '—',
+      width: 150,
+      render: (v) => <span className="adt__date">{v ? formatDate(v) : '—'}</span>,
     },
     {
       title: t('columns.actions'),
       key: 'actions',
+      width: 90,
       render: (_, record) => (
-        <Button type="link" onClick={() => setSelectedId(record.id)}>
-          {t('actions.review')}
-        </Button>
+        <ConfirmAction tooltip={t('actions.review')}>
+          <button type="button" className="adt__icon-btn" onClick={() => setSelectedId(record.id)}>
+            <EyeOutlined />
+          </button>
+        </ConfirmAction>
       ),
     },
   ], [t]);
@@ -63,23 +99,37 @@ export default function PendingApprovalsPage() {
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="admin-dashboard">
       {ctxHolder}
-      <h2 style={{ marginBottom: 16 }}>{t('approvals.title')}</h2>
 
-      <Table
-        rowKey="id"
-        loading={loading}
-        columns={columns}
-        dataSource={data}
-        locale={{ emptyText: t('approvals.empty') }}
-        pagination={{
-          current:  meta.page,
-          pageSize: meta.limit,
-          total:    meta.total,
-          onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
-        }}
-      />
+      <div className="admin-dashboard__toolbar">
+        <h2 style={{ margin: 0 }}>{t('approvals.title')}</h2>
+        <Input
+          prefix={<SearchOutlined className="adt__search-icon" />}
+          placeholder={t('filters.search')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          allowClear
+          className="admin-dashboard__search"
+        />
+      </div>
+
+      <div className="admin-dashboard__table-wrap">
+        <Table
+          rowKey="id"
+          loading={loading}
+          columns={columns}
+          dataSource={data}
+          locale={{ emptyText: t('approvals.empty') }}
+          pagination={{
+            current:  meta.page,
+            pageSize: meta.limit,
+            total:    meta.total,
+            showSizeChanger: false,
+            onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
+          }}
+        />
+      </div>
 
       <RequestDetailDrawer
         requestId={selectedId}

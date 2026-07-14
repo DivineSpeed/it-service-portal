@@ -11,6 +11,7 @@ export default function RequestCategoryCards({
   onReactivate,
 }) {
   const { t } = useTranslation('requests');
+  const manageable = Boolean(onEdit || onDeactivate || onReactivate);
 
   return (
     <div className="req-catalog__cards">
@@ -24,7 +25,7 @@ export default function RequestCategoryCards({
               {!cat.isActive && <span className="req-catalog__inactive-pill">({t('catalog.inactive')})</span>}
             </div>
           )}
-          extra={(
+          extra={manageable && (
             <div className="req-catalog__card-actions" onClick={(e) => e.stopPropagation()} role="presentation">
               <Tooltip title={t('catalog.editCategory')}>
                 <button type="button" className="adt__icon-btn" onClick={() => onEdit(cat)}>
@@ -57,7 +58,7 @@ export default function RequestCategoryCards({
             </div>
             <div className="req-catalog__meta-row">
               <span className="req-catalog__meta-label">{t('catalog.types')}</span>
-              <span className="req-catalog__meta-value">{cat._count?.requestTypes ?? 0}</span>
+              <span className="req-catalog__meta-value">{cat._count?.requestTypes ?? cat.requestTypes?.length ?? 0}</span>
             </div>
           </div>
         </Card>

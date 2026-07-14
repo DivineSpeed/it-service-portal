@@ -9,10 +9,13 @@
 import { useMemo } from 'react';
 import { Outlet } from 'react-router-dom';
 import {
-  DashboardOutlined,
   FileTextOutlined,
   FileAddOutlined,
   CheckSquareOutlined,
+  HistoryOutlined,
+  TeamOutlined,
+  BookOutlined,
+  BellOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
@@ -24,10 +27,13 @@ import './ManagerLayout.css';
 const COLLAPSE_KEY = 'manager-sidebar-collapsed';
 
 const ROUTE_META = {
-  '/manager/dashboard':    { titleKey: 'nav.dashboard',   subtitleKey: 'nav.subtitle.dashboard',   Icon: DashboardOutlined },
-  '/manager/requests/new': { titleKey: 'nav.newRequest',  subtitleKey: 'nav.subtitle.newRequest',  Icon: FileAddOutlined },
-  '/manager/requests':     { titleKey: 'nav.myRequests',  subtitleKey: 'nav.subtitle.myRequests',  Icon: FileTextOutlined },
-  '/manager/approvals':    { titleKey: 'nav.approvals',   subtitleKey: 'nav.subtitle.approvals',   Icon: CheckSquareOutlined },
+  '/manager/requests/new': { titleKey: 'nav.newRequest',    subtitleKey: 'nav.subtitle.newRequest',    Icon: FileAddOutlined },
+  '/manager/requests':     { titleKey: 'nav.myRequests',    subtitleKey: 'nav.subtitle.myRequests',    Icon: FileTextOutlined },
+  '/manager/approvals':    { titleKey: 'nav.approvals',     subtitleKey: 'nav.subtitle.approvals',     Icon: CheckSquareOutlined },
+  '/manager/history':      { titleKey: 'nav.history',       subtitleKey: 'nav.subtitle.history',       Icon: HistoryOutlined },
+  '/manager/team':         { titleKey: 'nav.myTeam',        subtitleKey: 'nav.subtitle.myTeam',        Icon: TeamOutlined },
+  '/manager/knowledge':    { titleKey: 'nav.knowledge',     subtitleKey: 'nav.subtitle.knowledge',     Icon: BookOutlined },
+  '/manager/notifications':{ titleKey: 'nav.notifications', subtitleKey: 'nav.subtitle.notifications', Icon: BellOutlined },
 };
 
 export default function ManagerLayout() {
@@ -35,10 +41,14 @@ export default function ManagerLayout() {
   const user = useAuthStore((s) => s.user);
 
   const navItems = useMemo(() => [
-    { key: 'dashboard',  label: t('nav.dashboard'),   icon: <DashboardOutlined />,   path: '/manager/dashboard' },
-    { key: 'requests',   label: t('nav.myRequests'),  icon: <FileTextOutlined />,    path: '/manager/requests'  },
-    { type: 'separator', key: 'sep1' },
-    { key: 'approvals',  label: t('nav.approvals'),   icon: <CheckSquareOutlined />, path: '/manager/approvals' },
+    { key: 'requests',      label: t('nav.myRequests'),    icon: <FileTextOutlined />,    path: '/manager/requests'      },
+    { type: 'separator',    key: 'sep1' },
+    { key: 'approvals',     label: t('nav.approvals'),     icon: <CheckSquareOutlined />, path: '/manager/approvals'     },
+    { key: 'history',       label: t('nav.history'),       icon: <HistoryOutlined />,     path: '/manager/history'      },
+    { key: 'team',          label: t('nav.myTeam'),        icon: <TeamOutlined />,        path: '/manager/team'         },
+    { type: 'separator',    key: 'sep2' },
+    { key: 'knowledge',     label: t('nav.knowledge'),     icon: <BookOutlined />,         path: '/manager/knowledge'     },
+    { key: 'notifications', label: t('nav.notifications'), icon: <BellOutlined />,         path: '/manager/notifications' },
   ], [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

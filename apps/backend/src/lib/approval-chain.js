@@ -11,9 +11,29 @@ import { ERROR_CODES } from './error-codes.js';
 import {
   APPROVAL_TITLES,
   APPROVAL_STEP_TYPES,
+  APPROVAL_STEP_STATUS,
   APPROVAL_CHAIN_PRESETS,
   FIELD_OWNERS,
 } from './constants.js';
+
+// ─── Two distinct auto-approve behaviors — do not merge these ────────────────
+//
+// 1. "No line manager" exemption (isExemptFromLineManager): only GD and Head
+//    of IT - PGH have no manager by design, and only these two are exempted
+//    from the LINE_MANAGER step's usual NO_MANAGER_ASSIGNED block. Deliberately
+//    NOT a generic "no manager" rule — title-gated, on purpose.
+// 2. "Self-approval" (checked inline in buildApprovalSteps, no title gate):
+//    whenever ANY step's resolved approver turns out to be the requester
+//    themselves, that step auto-approves — nobody should have to click
+//    "approve" on their own decision. This can only happen when the
+//    requester genuinely holds that step's approval title (that's the only
+//    way `findActiveUserByJobTitle` could resolve to their own id), so no
+//    extra whitelist is needed — it already covers Head of IT - Dick hitting
+//    his own INFO_RESP_DICK step, not just GD/Head of IT - PGH.
+
+function isExemptFromLineManager(jobTitle) {
+  return jobTitle === APPROVAL_TITLES.GENERAL_DIRECTOR || jobTitle === APPROVAL_TITLES.INFO_RESP_PGH;
+}
 
 /** Ordered step types per chain preset */
 export const CHAIN_STEP_SEQUENCES = Object.freeze({
@@ -59,7 +79,7 @@ export async function findActiveUserByJobTitle(title) {
  * @param {{ managerId?: string|null }} user
  */
 export function assertCanSubmitRequests(user) {
-  if (!user?.managerId) {
+  if (!user?.managerId && !isExemptFromLineManager(user?.jobTitle)) {
     throw createError(
       400,
       'A line manager must be assigned before you can submit requests',
@@ -77,6 +97,11 @@ export function assertCanSubmitRequests(user) {
 export async function resolveApproverId(stepType, requester) {
   if (stepType === APPROVAL_STEP_TYPES.LINE_MANAGER) {
     if (!requester.managerId) {
+      // GD / Head of IT - PGH have no manager by design — stand in as their
+      // own "approver" here so buildApprovalSteps() can auto-approve the step.
+      if (isExemptFromLineManager(requester.jobTitle)) {
+        return requester.id;
+      }
       throw createError(
         400,
         'A line manager must be assigned before submitting this request',
@@ -105,25 +130,50 @@ export async function resolveApproverId(stepType, requester) {
 
 /**
  * Build approval step payloads for a new request (not yet persisted).
- * First step is PENDING; subsequent steps are WAITING.
+ * The first step that isn't auto-approved is PENDING; every one after it is
+ * WAITING. A step auto-approves whenever its resolved approver turns out to
+ * be the requester themselves — no title whitelist here (see the "two
+ * distinct behaviors" note above `isExemptFromLineManager`): this covers both
+ * the LINE_MANAGER stand-in case for GD/Head of IT - PGH (from
+ * `resolveApproverId`) and any titled step whose real titleholder is the one
+ * submitting (e.g. GD's own GENERAL_DIRECTOR step, or Head of IT - Dick's own
+ * INFO_RESP_DICK step). Auto-approved steps still carry a real
+ * `signatureImage` — callers (`requests.service.js`) patch it in from the
+ * requester's own signature snapshot right after calling this, since that's
+ * already computed there for `employeeSignatureImage` and reusing it avoids a
+ * second snapshot copy.
  *
  * @param {string} preset — ApprovalChainPreset value
- * @param {{ id: string, managerId?: string|null }} requester
- * @returns {Promise<Array<{ order: number, stepType: string, approverId: string, status: string }>>}
+ * @param {{ id: string, managerId?: string|null, jobTitle?: string|null }} requester
+ * @returns {Promise<Array<{ order: number, stepType: string, approverId: string, status: string, decidedAt?: Date, comment?: string }>>}
  */
 export async function buildApprovalSteps(preset, requester) {
   const sequence = CHAIN_STEP_SEQUENCES[preset] ?? [];
 
   const steps = [];
+  let pendingAssigned = false;
+
   for (let i = 0; i < sequence.length; i++) {
     const stepType   = sequence[i];
     const approverId = await resolveApproverId(stepType, requester);
-    steps.push({
-      order:      i + 1,
-      stepType,
-      approverId,
-      status:     i === 0 ? 'PENDING' : 'WAITING',
-    });
+
+    if (approverId === requester.id) {
+      const comment = stepType === APPROVAL_STEP_TYPES.LINE_MANAGER
+        ? "Auto-approuvé — le demandeur n'a pas de responsable hiérarchique."
+        : 'Auto-approuvé — le demandeur est lui-même titulaire de ce rôle d’approbation.';
+      steps.push({
+        order: i + 1, stepType, approverId,
+        status:    APPROVAL_STEP_STATUS.APPROVED,
+        decidedAt: new Date(),
+        comment,
+      });
+    } else {
+      steps.push({
+        order: i + 1, stepType, approverId,
+        status: pendingAssigned ? APPROVAL_STEP_STATUS.WAITING : APPROVAL_STEP_STATUS.PENDING,
+      });
+      pendingAssigned = true;
+    }
   }
 
   return steps;

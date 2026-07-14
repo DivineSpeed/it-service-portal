@@ -44,6 +44,22 @@ function formatDateTime(value) {
   });
 }
 
+/**
+ * A SKIPPED step will never be decided (the chain ended before reaching it —
+ * e.g. an earlier rejection) — "Signature en attente" is misleading there
+ * since nothing is actually pending. Every other no-signature case
+ * (WAITING/PENDING/REJECTED-without-one) genuinely still awaits a decision.
+ */
+function signatureBlockHtml(status, signatureImage, roleLabel) {
+  if (signatureImage) {
+    return `<img class="approval-trailer__signature" src="${escapeHtml(signatureImage)}" alt="${roleLabel}" />`;
+  }
+  if (status === 'SKIPPED') {
+    return '<div class="approval-trailer__signature-placeholder">Sans objet</div>';
+  }
+  return '<div class="approval-trailer__signature-placeholder">Signature en attente</div>';
+}
+
 function renderStep({ stepType, status, approverName, decidedAt, signatureImage }) {
   const roleLabel = escapeHtml(STEP_TYPE_LABELS[stepType] ?? stepType);
   const statusLabel = escapeHtml(STATUS_LABELS[status] ?? STATUS_LABELS.WAITING);
@@ -51,9 +67,7 @@ function renderStep({ stepType, status, approverName, decidedAt, signatureImage 
   const dateHtml = decidedAt
     ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(decidedAt))}</div>`
     : '';
-  const signatureHtml = signatureImage
-    ? `<img class="approval-trailer__signature" src="${escapeHtml(signatureImage)}" alt="${roleLabel}" />`
-    : '<div class="approval-trailer__signature-placeholder">Signature en attente</div>';
+  const signatureHtml = signatureBlockHtml(status, signatureImage, roleLabel);
 
   return `
     <div class="approval-trailer__step approval-trailer__step--${escapeHtml(status.toLowerCase())}">
@@ -74,9 +88,7 @@ function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage
   const dateHtml = isSubmitted
     ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(submittedAt))}</div>`
     : '';
-  const signatureHtml = employeeSignatureImage
-    ? `<img class="approval-trailer__signature" src="${escapeHtml(employeeSignatureImage)}" alt="${roleLabel}" />`
-    : '<div class="approval-trailer__signature-placeholder">Signature en attente</div>';
+  const signatureHtml = signatureBlockHtml(isSubmitted ? 'APPROVED' : 'WAITING', employeeSignatureImage, roleLabel);
 
   return `
     <div class="approval-trailer__step${isSubmitted ? ' approval-trailer__step--approved' : ''}">

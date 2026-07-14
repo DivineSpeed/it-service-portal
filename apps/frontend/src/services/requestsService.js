@@ -34,6 +34,11 @@ export async function getPendingApprovals(params = {}) {
   return { data: data.data, meta: data.meta };
 }
 
+export async function getApprovalHistory(params = {}) {
+  const { data } = await api.get('/requests/approval-history', { params });
+  return { data: data.data, meta: data.meta };
+}
+
 export async function approveRequest(id, payload = {}) {
   const { data } = await api.post(`/requests/${id}/approve`, payload);
   return data.data;
@@ -59,9 +64,11 @@ export async function completeRequest(id) {
   return data.data;
 }
 
-/** Auth is cookie-based (see api.js), so a plain URL works as a direct
- * download link — no fetch/blob step needed, same as how signature/logo
- * images are already consumed elsewhere in this app. */
-export function getRequestPdfUrl(id) {
-  return `${api.defaults.baseURL}requests/${id}/pdf`;
+/** Fetched as a blob (not a plain `<a href>`) specifically so the caller can
+ * show a loading state while the backend's lazy PDF (re)generation runs —
+ * that can take a few real seconds the first time, unlike the signature/logo
+ * images this app otherwise links to directly. */
+export async function getRequestPdfBlob(id) {
+  const { data } = await api.get(`requests/${id}/pdf`, { responseType: 'blob' });
+  return data;
 }

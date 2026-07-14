@@ -9,9 +9,10 @@
 import { useMemo } from 'react';
 import { Outlet } from 'react-router-dom';
 import {
-  DashboardOutlined,
   FileTextOutlined,
   FileAddOutlined,
+  BookOutlined,
+  BellOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
@@ -23,9 +24,10 @@ import './EmployeeLayout.css';
 const COLLAPSE_KEY = 'employee-sidebar-collapsed';
 
 const ROUTE_META = {
-  '/employee/dashboard':    { titleKey: 'nav.dashboard',   subtitleKey: 'nav.subtitle.dashboard',   Icon: DashboardOutlined },
-  '/employee/requests/new': { titleKey: 'nav.newRequest',  subtitleKey: 'nav.subtitle.newRequest',  Icon: FileAddOutlined },
-  '/employee/requests':     { titleKey: 'nav.myRequests',  subtitleKey: 'nav.subtitle.myRequests',  Icon: FileTextOutlined },
+  '/employee/requests/new': { titleKey: 'nav.newRequest',    subtitleKey: 'nav.subtitle.newRequest',    Icon: FileAddOutlined },
+  '/employee/requests':     { titleKey: 'nav.myRequests',    subtitleKey: 'nav.subtitle.myRequests',    Icon: FileTextOutlined },
+  '/employee/knowledge':    { titleKey: 'nav.knowledge',     subtitleKey: 'nav.subtitle.knowledge',     Icon: BookOutlined },
+  '/employee/notifications':{ titleKey: 'nav.notifications', subtitleKey: 'nav.subtitle.notifications', Icon: BellOutlined },
 };
 
 export default function EmployeeLayout() {
@@ -33,8 +35,10 @@ export default function EmployeeLayout() {
   const user = useAuthStore((s) => s.user);
 
   const navItems = useMemo(() => [
-    { key: 'dashboard', label: t('nav.dashboard'),   icon: <DashboardOutlined />, path: '/employee/dashboard' },
-    { key: 'requests',  label: t('nav.myRequests'),  icon: <FileTextOutlined />,  path: '/employee/requests'  },
+    { key: 'requests',      label: t('nav.myRequests'),    icon: <FileTextOutlined />, path: '/employee/requests'      },
+    { type: 'separator',    key: 'sep1' },
+    { key: 'knowledge',     label: t('nav.knowledge'),     icon: <BookOutlined />,     path: '/employee/knowledge'     },
+    { key: 'notifications', label: t('nav.notifications'), icon: <BellOutlined />,     path: '/employee/notifications' },
   ], [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -6,6 +6,8 @@
   "columns": {
     "title": "Title",
     "type": "Type",
+    "currentStep": "Current step",
+    "decidedAt": "Decided at",
     "status": "Status",
     "submittedAt": "Submitted",
     "createdAt": "Created",
@@ -13,7 +15,8 @@
   },
   "filters": {
     "status": "Status",
-    "allStatuses": "All statuses"
+    "allStatuses": "All statuses",
+    "search": "Search by title or type"
   },
   "status": {
     "DRAFT": "Draft",
@@ -35,9 +38,12 @@
   },
   "new": {
     "title": "New request",
+    "pickCategory": "Choose a category",
     "pickType": "Choose a request type",
     "fillForm": "Complete the form",
     "back": "Back to types",
+    "backToCategories": "Back to categories",
+    "noTypesInCategory": "No active request types in this category yet.",
     "draftSaved": "Draft saved.",
     "submitted": "Request submitted.",
     "preview": "Live preview",
@@ -48,11 +54,14 @@
   "approvalTrailer": {
     "title": "Approval sign-off",
     "signaturePending": "Signature pending",
+    "signatureNotApplicable": "Not applicable",
     "requesterStatus": "Submitted"
   },
   "detail": {
     "title": "Request details",
     "downloadPdf": "Download PDF",
+    "generatingPdf": "Generating PDF…",
+    "pdfFailed": "Couldn't generate the PDF. Please try again.",
     "formData": "Form responses",
     "approvalSteps": "Approval steps",
     "timeline": "Timeline",
@@ -263,8 +272,15 @@
     "signature": {
       "label": "Signature",
       "clear": "Clear",
-      "required": "A signature is required"
+      "required": "A signature is required",
+      "hint": "Draw your signature",
+      "captured": "Signed"
     }
+  },
+  "history": {
+    "title": "Approval history",
+    "empty": "You haven't decided on any requests yet.",
+    "loadFailed": "Failed to load approval history."
   },
   "queue": {
     "title": "Requests queue",

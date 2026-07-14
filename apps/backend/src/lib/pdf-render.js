@@ -159,7 +159,12 @@ const PDF_STYLES = `
 `;
 
 async function buildHtmlDocument(request) {
-  const merged = mergeFormDataIntoDoc(request.templateSnapshot, request.formData ?? {});
+  // Mirrors DocumentPreview.jsx's own fallback: a request submitted through
+  // the real API always has templateSnapshot frozen at submit time, but
+  // older/seed-fabricated rows can predate that, so fall back to the type's
+  // current live template rather than handing `mergeFormDataIntoDoc` a null doc.
+  const templateDoc = request.templateSnapshot ?? request.requestType?.formTemplate;
+  const merged = mergeFormDataIntoDoc(templateDoc, request.formData ?? {});
   const bodyHtml = renderTemplateHtml(merged);
   const trailerHtml = buildApprovalTrailerHtml({
     approvalSteps:          request.approvalSteps,

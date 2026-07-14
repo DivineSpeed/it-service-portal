@@ -37,5 +37,6 @@ export const queryKeys = {
     detail: (id) => ['requests', id],
     list:   (params) => ['requests', 'list', params],
     pendingApproval: ['requests', 'pending-approval'],
+    approvalHistory: ['requests', 'approval-history'],
   },
 };

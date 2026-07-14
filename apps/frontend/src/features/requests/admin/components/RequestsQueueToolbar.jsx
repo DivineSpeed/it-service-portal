@@ -4,19 +4,10 @@ import { SearchOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/
 import { useTranslation } from 'react-i18next';
 
 import { REQUEST_SORT_BY, SORT_ORDER, DATE_PRESETS } from '../../../../constants/requestSortFields';
-import { REQUEST_STATUS } from '../../../../constants/requestStatus';
+import { NON_DRAFT_REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import './RequestsQueueToolbar.css';
 
 const { RangePicker } = DatePicker;
-
-// Queue-actionable statuses only — DRAFT (employee-only) and EXPIRED (unused) are excluded.
-const STATUS_OPTIONS = [
-  REQUEST_STATUS.SUBMITTED,
-  REQUEST_STATUS.APPROVED,
-  REQUEST_STATUS.IN_PROGRESS,
-  REQUEST_STATUS.COMPLETED,
-  REQUEST_STATUS.REJECTED,
-];
 
 const PRESET_KEYS = [DATE_PRESETS.H24, DATE_PRESETS.H48, DATE_PRESETS.H96];
 
@@ -77,7 +68,7 @@ function RequestsQueueToolbar({
             style={{ minWidth: 148 }}
             value={statuses}
             onChange={onStatusesChange}
-            options={STATUS_OPTIONS.map((s) => ({ value: s, label: t(`status.${s}`) }))}
+            options={NON_DRAFT_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}
           />
 
           <Select

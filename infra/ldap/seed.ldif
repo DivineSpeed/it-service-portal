@@ -25,10 +25,18 @@ ou: Groups
 #   mail                       → mail
 #   title                      → title           (job title)
 #   departmentNumber           → department
-#   ou                         → subsidiary       (business unit, e.g. DICK / PGH)
-#   physicalDeliveryOfficeName → site             (office, e.g. Tunis / HQ)
+#   ou                         → subsidiary       (business unit code, e.g. HX-1 / HX-2 / HX-3)
+#   physicalDeliveryOfficeName → site             (site code, e.g. ST-1..ST-6)
 #
 # In ldapjs search filter: (uid=<username>)  →  on real AD: (sAMAccountName=<username>)
+#
+# ─── Org chart (Phase 6.5b) ──────────────────────────────────────────────────
+# GD (no manager)
+#   └─ Sana Chaabane, Sami Chérif, Nadia Ayari (3 department managers)
+#        └─ all other employees, split across the 3
+# Head of IT - PGH (no manager)
+#   └─ Head of IT - Dick
+#        └─ all IT admins (admin.it, dispatcher.it, + 4 mock IT admins)
 
 # Employee — Ahmed Ben Ali
 dn: uid=ahmed.benali,ou=Users,dc=poulina,dc=local
@@ -43,13 +51,13 @@ givenName: Ahmed
 mail: ahmed.benali@poulina.local
 title: Software Developer
 departmentNumber: Information Technology
-ou: DICK
-physicalDeliveryOfficeName: Tunis
+ou: HX-1
+physicalDeliveryOfficeName: ST-1
 employeeNumber: 12345678
 manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
 userPassword: Employee@123
 
-# Manager — Sana Chaabane
+# Manager — Sana Chaabane (reports to GD)
 dn: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -62,12 +70,13 @@ givenName: Sana
 mail: sana.chaabane@poulina.local
 title: IT Manager
 departmentNumber: Information Technology
-ou: DICK
-physicalDeliveryOfficeName: Tunis
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
 employeeNumber: 87654321
+manager: uid=gd.poulina,ou=Users,dc=poulina,dc=local
 userPassword: Manager@123
 
-# IT Administrator — Mohamed Trabelsi
+# IT Administrator — Mohamed Trabelsi (reports to Head of IT - Dick)
 dn: uid=admin.it,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -80,12 +89,13 @@ givenName: Mohamed
 mail: admin.it@poulina.local
 title: IT Administrator
 departmentNumber: Information Technology
-ou: PGH
-physicalDeliveryOfficeName: HQ
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
 employeeNumber: 11223344
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
 userPassword: ITAdmin@123
 
-# IT Dispatcher — Amira Ben Youssef
+# IT Dispatcher — Amira Ben Youssef (reports to Head of IT - Dick)
 dn: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -98,12 +108,13 @@ givenName: Amira
 mail: dispatcher.it@poulina.local
 title: IT Dispatcher
 departmentNumber: Information Technology
-ou: PGH
-physicalDeliveryOfficeName: HQ
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000004
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
 userPassword: Dispatcher@123
 
-# General Director — Hichem Mansouri (Sprint 2 special-approver chain holder)
+# General Director — Hichem Mansouri (top of the chart, no manager)
 dn: uid=gd.poulina,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -116,12 +127,12 @@ givenName: Hichem
 mail: gd.poulina@poulina.local
 title: General Director
 departmentNumber: Executive
-ou: PGH
-physicalDeliveryOfficeName: HQ
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000001
 userPassword: Director@123
 
-# Head of IT — Dick — Nadia Boussetta (Sprint 2 special-approver chain holder)
+# Head of IT — Dick — Nadia Boussetta (reports to Head of IT - PGH)
 dn: uid=it.dick,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -134,12 +145,13 @@ givenName: Nadia
 mail: it.dick@poulina.local
 title: Head of IT - Dick
 departmentNumber: Information Technology
-ou: DICK
-physicalDeliveryOfficeName: Tunis
+ou: HX-1
+physicalDeliveryOfficeName: ST-1
 employeeNumber: 15000002
+manager: uid=it.pgh,ou=Users,dc=poulina,dc=local
 userPassword: ItDick@123
 
-# Head of IT — PGH — Fares Jebali (Sprint 2 special-approver chain holder)
+# Head of IT — PGH — Fares Jebali (no manager)
 dn: uid=it.pgh,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
@@ -152,10 +164,324 @@ givenName: Fares
 mail: it.pgh@poulina.local
 title: Head of IT - PGH
 departmentNumber: Information Technology
-ou: PGH
-physicalDeliveryOfficeName: HQ
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000003
 userPassword: ItPgh@123
+
+# ─── New IT admins (report to Head of IT - Dick) ─────────────────────────────
+
+dn: uid=fedi.kammoun,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: fedi.kammoun
+cn: Fedi Kammoun
+sn: Kammoun
+givenName: Fedi
+mail: fedi.kammoun@poulina.local
+title: IT Administrator
+departmentNumber: Information Technology
+ou: HX-1
+physicalDeliveryOfficeName: ST-4
+employeeNumber: 21000001
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
+userPassword: Fedi@123
+
+dn: uid=rym.belhaj,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: rym.belhaj
+cn: Rym Belhaj
+sn: Belhaj
+givenName: Rym
+mail: rym.belhaj@poulina.local
+title: IT Administrator
+departmentNumber: Information Technology
+ou: HX-2
+physicalDeliveryOfficeName: ST-3
+employeeNumber: 21000002
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
+userPassword: Rym@123
+
+dn: uid=anis.chaouch,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: anis.chaouch
+cn: Anis Chaouch
+sn: Chaouch
+givenName: Anis
+mail: anis.chaouch@poulina.local
+title: IT Administrator
+departmentNumber: Information Technology
+ou: HX-2
+physicalDeliveryOfficeName: ST-4
+employeeNumber: 21000003
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
+userPassword: Anis@123
+
+dn: uid=salma.trabelsi,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: salma.trabelsi
+cn: Salma Trabelsi
+sn: Trabelsi
+givenName: Salma
+mail: salma.trabelsi@poulina.local
+title: IT Administrator
+departmentNumber: Information Technology
+ou: HX-3
+physicalDeliveryOfficeName: ST-1
+employeeNumber: 21000004
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
+userPassword: Salma@123
+
+# ─── 2 more department managers (report to GD) ───────────────────────────────
+
+dn: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: sami.cherif
+cn: Sami Chérif
+sn: Chérif
+givenName: Sami
+mail: sami.cherif@poulina.local
+title: Operations Manager
+departmentNumber: Operations
+ou: HX-1
+physicalDeliveryOfficeName: ST-5
+employeeNumber: 22000001
+manager: uid=gd.poulina,ou=Users,dc=poulina,dc=local
+userPassword: Sami@123
+
+dn: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: nadia.ayari
+cn: Nadia Ayari
+sn: Ayari
+givenName: Nadia
+mail: nadia.ayari@poulina.local
+title: Finance Manager
+departmentNumber: Finance
+ou: HX-2
+physicalDeliveryOfficeName: ST-3
+employeeNumber: 22000002
+manager: uid=gd.poulina,ou=Users,dc=poulina,dc=local
+userPassword: Nadia@123
+
+# ─── Former managers, demoted to regular employees ───────────────────────────
+
+dn: uid=walid.krichen,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: walid.krichen
+cn: Walid Krichen
+sn: Krichen
+givenName: Walid
+mail: walid.krichen@poulina.local
+title: Senior HR Specialist
+departmentNumber: Human Resources
+ou: HX-2
+physicalDeliveryOfficeName: ST-4
+employeeNumber: 22000003
+manager: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+userPassword: Walid@123
+
+dn: uid=ines.ghariani,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: ines.ghariani
+cn: Inès Ghariani
+sn: Ghariani
+givenName: Inès
+mail: ines.ghariani@poulina.local
+title: Senior Logistics Analyst
+departmentNumber: Logistics
+ou: HX-3
+physicalDeliveryOfficeName: ST-1
+employeeNumber: 22000004
+manager: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+userPassword: Ines@123
+
+# ─── New employees ────────────────────────────────────────────────────────────
+
+dn: uid=youssef.malek,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: youssef.malek
+cn: Youssef Malek
+sn: Malek
+givenName: Youssef
+mail: youssef.malek@poulina.local
+title: Support Technician
+departmentNumber: Information Technology
+ou: HX-1
+physicalDeliveryOfficeName: ST-2
+employeeNumber: 23000001
+manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+userPassword: Youssef@123
+
+dn: uid=sabrine.aloui,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: sabrine.aloui
+cn: Sabrine Aloui
+sn: Aloui
+givenName: Sabrine
+mail: sabrine.aloui@poulina.local
+title: Operations Analyst
+departmentNumber: Operations
+ou: HX-1
+physicalDeliveryOfficeName: ST-4
+employeeNumber: 23000002
+manager: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+userPassword: Sabrine@123
+
+dn: uid=hamza.bouzid,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: hamza.bouzid
+cn: Hamza Bouzid
+sn: Bouzid
+givenName: Hamza
+mail: hamza.bouzid@poulina.local
+title: Operations Technician
+departmentNumber: Operations
+ou: HX-1
+physicalDeliveryOfficeName: ST-6
+employeeNumber: 23000003
+manager: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+userPassword: Hamza@123
+
+dn: uid=emna.sfaxi,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: emna.sfaxi
+cn: Emna Sfaxi
+sn: Sfaxi
+givenName: Emna
+mail: emna.sfaxi@poulina.local
+title: Accountant
+departmentNumber: Finance
+ou: HX-2
+physicalDeliveryOfficeName: ST-1
+employeeNumber: 23000004
+manager: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+userPassword: Emna@123
+
+dn: uid=aymen.jendoubi,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: aymen.jendoubi
+cn: Aymen Jendoubi
+sn: Jendoubi
+givenName: Aymen
+mail: aymen.jendoubi@poulina.local
+title: Financial Analyst
+departmentNumber: Finance
+ou: HX-2
+physicalDeliveryOfficeName: ST-2
+employeeNumber: 23000005
+manager: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+userPassword: Aymen@123
+
+dn: uid=mouna.bahri,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: mouna.bahri
+cn: Mouna Bahri
+sn: Bahri
+givenName: Mouna
+mail: mouna.bahri@poulina.local
+title: HR Specialist
+departmentNumber: Human Resources
+ou: HX-2
+physicalDeliveryOfficeName: ST-5
+employeeNumber: 23000006
+manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+userPassword: Mouna@123
+
+dn: uid=chaker.riahi,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: chaker.riahi
+cn: Chaker Riahi
+sn: Riahi
+givenName: Chaker
+mail: chaker.riahi@poulina.local
+title: HR Officer
+departmentNumber: Human Resources
+ou: HX-2
+physicalDeliveryOfficeName: ST-6
+employeeNumber: 23000007
+manager: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
+userPassword: Chaker@123
+
+dn: uid=rania.zouari,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: rania.zouari
+cn: Rania Zouari
+sn: Zouari
+givenName: Rania
+mail: rania.zouari@poulina.local
+title: Logistics Coordinator
+departmentNumber: Logistics
+ou: HX-3
+physicalDeliveryOfficeName: ST-2
+employeeNumber: 23000008
+manager: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+userPassword: Rania@123
+
+dn: uid=bilel.nasri,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: bilel.nasri
+cn: Bilel Nasri
+sn: Nasri
+givenName: Bilel
+mail: bilel.nasri@poulina.local
+title: Logistics Analyst
+departmentNumber: Logistics
+ou: HX-3
+physicalDeliveryOfficeName: ST-3
+employeeNumber: 23000009
+manager: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+userPassword: Bilel@123
 
 # ─── Groups ──────────────────────────────────────────────────────────────────
 
@@ -163,12 +489,25 @@ dn: cn=Employees,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: Employees
 member: uid=ahmed.benali,ou=Users,dc=poulina,dc=local
+member: uid=youssef.malek,ou=Users,dc=poulina,dc=local
+member: uid=sabrine.aloui,ou=Users,dc=poulina,dc=local
+member: uid=hamza.bouzid,ou=Users,dc=poulina,dc=local
+member: uid=emna.sfaxi,ou=Users,dc=poulina,dc=local
+member: uid=aymen.jendoubi,ou=Users,dc=poulina,dc=local
+member: uid=mouna.bahri,ou=Users,dc=poulina,dc=local
+member: uid=chaker.riahi,ou=Users,dc=poulina,dc=local
+member: uid=rania.zouari,ou=Users,dc=poulina,dc=local
+member: uid=bilel.nasri,ou=Users,dc=poulina,dc=local
+member: uid=walid.krichen,ou=Users,dc=poulina,dc=local
+member: uid=ines.ghariani,ou=Users,dc=poulina,dc=local
 
 dn: cn=Managers,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: Managers
 member: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
 member: uid=gd.poulina,ou=Users,dc=poulina,dc=local
+member: uid=sami.cherif,ou=Users,dc=poulina,dc=local
+member: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
 
 dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
@@ -177,3 +516,7 @@ member: uid=admin.it,ou=Users,dc=poulina,dc=local
 member: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
 member: uid=it.dick,ou=Users,dc=poulina,dc=local
 member: uid=it.pgh,ou=Users,dc=poulina,dc=local
+member: uid=fedi.kammoun,ou=Users,dc=poulina,dc=local
+member: uid=rym.belhaj,ou=Users,dc=poulina,dc=local
+member: uid=anis.chaouch,ou=Users,dc=poulina,dc=local
+member: uid=salma.trabelsi,ou=Users,dc=poulina,dc=local

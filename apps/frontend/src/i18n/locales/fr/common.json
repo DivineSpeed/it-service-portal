@@ -5,6 +5,7 @@
     "myRequests": "Mes demandes",
     "newRequest": "Nouvelle demande",
     "approvals": "Approbations",
+    "history": "Historique",
     "requestCatalog": "Catalogue des demandes",
     "approvalPresets": "Préréglages d'approbation",
     "editLetterhead": "Modifier l'en-tête",
@@ -15,6 +16,7 @@
     "settings": "Paramètres",
     "workstations": "Postes de travail",
     "access": "Gestion des accès",
+    "myTeam": "Mon équipe",
     "logout": "Déconnexion",
     "logoutConfirm": "Se déconnecter de votre compte ?",
     "logoutYes": "Se déconnecter",
@@ -24,6 +26,7 @@
       "myRequests": "Suivre vos demandes soumises",
       "newRequest": "Remplir et soumettre une nouvelle demande",
       "approvals": "Demandes en attente de votre approbation",
+      "history": "Demandes que vous avez approuvées ou rejetées",
       "requests": "Examiner, assigner et traiter les demandes",
       "assignmentRules": "Routage par filiale et site",
       "requestCatalog": "Gérer les catégories et les types de demande",
@@ -31,8 +34,12 @@
       "access": "Permissions et politiques d'accès",
       "knowledge": "Documentation et guides internes",
       "notifications": "Alertes et messages système",
-      "settings": "Configuration du portail"
+      "settings": "Configuration du portail",
+      "myTeam": "Voir vos rapports directs"
     }
+  },
+  "comingSoon": {
+    "message": "Cette section n'est pas encore disponible — revenez bientôt."
   },
   "sidebar": {
     "collapse": "Réduire",

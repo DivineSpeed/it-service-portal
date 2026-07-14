@@ -51,7 +51,10 @@ export async function resolveAssigneeId(requester) {
 export async function finalizePdfForRequest(requestId) {
   try {
     const request = await RequestModel.findById(requestId);
-    if (!request || !request.templateSnapshot) return;
+    // pdf-render.js falls back to the type's live formTemplate when
+    // templateSnapshot is missing (only true for pre-6B/seed-fabricated rows
+    // today) — so the only real "nothing to render" case is no request at all.
+    if (!request) return;
 
     const buffer = await renderRequestPdf(request);
     const key = `requests/${requestId}/final.pdf`;

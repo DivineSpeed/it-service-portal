@@ -29,11 +29,12 @@ export const approvalStepSelect = {
 };
 
 const approvalStepListSelect = {
-  id:       true,
-  order:    true,
-  stepType: true,
-  status:   true,
-  approver: { select: { id: true, fullName: true, jobTitle: true } },
+  id:        true,
+  order:     true,
+  stepType:  true,
+  status:    true,
+  decidedAt: true,
+  approver:  { select: { id: true, fullName: true, jobTitle: true } },
 };
 
 export const requestListSelect = {
@@ -78,6 +79,30 @@ export const requestDetailSelect = {
   },
 };
 
+/** Shared where-clause builder for the "requests where I'm an approver"
+ * queries (pending-approval inbox, decided-approval history) — same search
+ * (title or type name) and optional status filter in both, only the step
+ * statuses being matched (and whether the overall request status is fixed
+ * to SUBMITTED) differ. */
+function buildApproverWhere({ approverId, stepStatuses, fixedStatus, search, status, statuses }) {
+  const where = {
+    approvalSteps: { some: { approverId, status: { in: stepStatuses } } },
+  };
+
+  if (fixedStatus) where.status = fixedStatus;
+  else if (statuses?.length) where.status = { in: statuses };
+  else if (status) where.status = status;
+
+  if (search) {
+    where.OR = [
+      { title: { contains: search, mode: 'insensitive' } },
+      { requestType: { name: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  return where;
+}
+
 // ─── Model API ────────────────────────────────────────────────────────────────
 
 export const RequestModel = {
@@ -111,11 +136,14 @@ export const RequestModel = {
       if (approvalSteps.length > 0) {
         await tx.approvalStep.createMany({
           data: approvalSteps.map((step) => ({
-            requestId:  request.id,
-            order:      step.order,
-            stepType:   step.stepType,
-            approverId: step.approverId,
-            status:     step.status,
+            requestId:      request.id,
+            order:          step.order,
+            stepType:       step.stepType,
+            approverId:     step.approverId,
+            status:         step.status,
+            decidedAt:      step.decidedAt ?? null,
+            comment:        step.comment ?? null,
+            signatureImage: step.signatureImage ?? null,
           })),
         });
       }
@@ -150,11 +178,14 @@ export const RequestModel = {
       if (approvalSteps.length > 0) {
         await tx.approvalStep.createMany({
           data: approvalSteps.map((step) => ({
-            requestId:  id,
-            order:      step.order,
-            stepType:   step.stepType,
-            approverId: step.approverId,
-            status:     step.status,
+            requestId:      id,
+            order:          step.order,
+            stepType:       step.stepType,
+            approverId:     step.approverId,
+            status:         step.status,
+            decidedAt:      step.decidedAt ?? null,
+            comment:        step.comment ?? null,
+            signatureImage: step.signatureImage ?? null,
           })),
         });
       }
@@ -165,27 +196,48 @@ export const RequestModel = {
       });
     }),
 
-  findPendingForApprover: ({ approverId, page, limit }) =>
+  findPendingForApprover: ({ approverId, page, limit, search }) =>
     prisma.request.findMany({
-      where: {
-        status: REQUEST_STATUS.SUBMITTED,
-        approvalSteps: {
-          some: { status: APPROVAL_STEP_STATUS.PENDING, approverId },
-        },
-      },
+      where: buildApproverWhere({
+        fixedStatus: REQUEST_STATUS.SUBMITTED,
+        stepStatuses: [APPROVAL_STEP_STATUS.PENDING],
+        approverId, search,
+      }),
       select: requestListSelect,
       orderBy: { submittedAt: 'desc' },
       ...toPrismaPage({ page, limit }),
     }),
 
-  countPendingForApprover: (approverId) =>
+  countPendingForApprover: ({ approverId, search }) =>
     prisma.request.count({
-      where: {
-        status: REQUEST_STATUS.SUBMITTED,
-        approvalSteps: {
-          some: { status: APPROVAL_STEP_STATUS.PENDING, approverId },
-        },
-      },
+      where: buildApproverWhere({
+        fixedStatus: REQUEST_STATUS.SUBMITTED,
+        stepStatuses: [APPROVAL_STEP_STATUS.PENDING],
+        approverId, search,
+      }),
+    }),
+
+  // Requests this approver has personally decided (approved or rejected their
+  // own step) — regardless of the request's current overall status, and
+  // regardless of what happens later in the chain. Distinct from
+  // findPendingForApprover, which only ever looks at their still-open step.
+  findDecidedForApprover: ({ approverId, page, limit, search, status, statuses }) =>
+    prisma.request.findMany({
+      where: buildApproverWhere({
+        stepStatuses: [APPROVAL_STEP_STATUS.APPROVED, APPROVAL_STEP_STATUS.REJECTED],
+        approverId, search, status, statuses,
+      }),
+      select: requestListSelect,
+      orderBy: { submittedAt: 'desc' },
+      ...toPrismaPage({ page, limit }),
+    }),
+
+  countDecidedForApprover: ({ approverId, search, status, statuses }) =>
+    prisma.request.count({
+      where: buildApproverWhere({
+        stepStatuses: [APPROVAL_STEP_STATUS.APPROVED, APPROVAL_STEP_STATUS.REJECTED],
+        approverId, search, status, statuses,
+      }),
     }),
 
   // ─── Approval workflow primitives ────────────────────────────────────────────

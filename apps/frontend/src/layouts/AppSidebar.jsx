@@ -21,6 +21,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import UserAvatar  from '../components/UserAvatar/UserAvatar';
+import ProfileModal from '../components/ProfileModal/ProfileModal';
 import dickLogo   from '../assets/dick.png';
 import './AppSidebar.css';
 
@@ -88,15 +89,16 @@ function NavItem({ item, collapsed }) {
 }
 
 // ─── User section at sidebar bottom ──────────────────────────────────────────
-function SidebarUser({ user, collapsed, t }) {
-  const settingsLink = (
-    <NavLink
-      to="/admin/settings"
+function SidebarUser({ user, collapsed, t, onOpenProfile }) {
+  const settingsButton = (
+    <button
+      type="button"
       className="sidebar__user-settings"
       aria-label={t('nav.settings')}
+      onClick={onOpenProfile}
     >
       <SettingOutlined />
-    </NavLink>
+    </button>
   );
 
   const avatar = (
@@ -107,7 +109,7 @@ function SidebarUser({ user, collapsed, t }) {
     return (
       <div className="sidebar__user sidebar__user--collapsed">
         <Tooltip title={t('nav.settings')} placement="right">
-          {settingsLink}
+          {settingsButton}
         </Tooltip>
         <Tooltip title={user?.fullName} placement="right">
           {avatar}
@@ -121,7 +123,7 @@ function SidebarUser({ user, collapsed, t }) {
       {avatar}
       <span className="sidebar__user-name">{user?.fullName}</span>
       <Tooltip title={t('nav.settings')} placement="right">
-        {settingsLink}
+        {settingsButton}
       </Tooltip>
     </div>
   );
@@ -139,6 +141,8 @@ export default function AppSidebar({
     try { return JSON.parse(localStorage.getItem(storageKey)) ?? false; }
     catch { return false; }
   });
+
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const onToggle = useCallback(() => {
     setCollapsed((prev) => {
@@ -164,7 +168,14 @@ export default function AppSidebar({
 
       <div className="sidebar__spacer" />
 
-      <SidebarUser user={user} collapsed={collapsed} t={t} />
+      <SidebarUser
+        user={user}
+        collapsed={collapsed}
+        t={t}
+        onOpenProfile={() => setProfileOpen(true)}
+      />
+
+      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
     </aside>
   );
 }

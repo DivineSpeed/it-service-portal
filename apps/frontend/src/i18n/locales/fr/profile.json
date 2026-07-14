@@ -1,0 +1,22 @@
+{
+  "title": "Mon profil",
+  "nav": {
+    "profile": "Profil",
+    "notifications": "Notifications",
+    "security": "Sécurité"
+  },
+  "fields": {
+    "email": "Email",
+    "department": "Service",
+    "jobTitle": "Poste",
+    "subsidiary": "Filiale",
+    "site": "Site"
+  },
+  "signature": {
+    "title": "Ma signature",
+    "hint": "Cette signature est utilisée automatiquement lors de chaque soumission ou approbation de demande.",
+    "save": "Enregistrer la signature",
+    "saved": "Signature enregistrée"
+  },
+  "comingSoon": "Bientôt disponible"
+}

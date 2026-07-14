@@ -6,6 +6,8 @@
   "columns": {
     "title": "Titre",
     "type": "Type",
+    "currentStep": "Étape actuelle",
+    "decidedAt": "Décidée le",
     "status": "Statut",
     "submittedAt": "Soumise le",
     "createdAt": "Créée le",
@@ -13,7 +15,8 @@
   },
   "filters": {
     "status": "Statut",
-    "allStatuses": "Tous les statuts"
+    "allStatuses": "Tous les statuts",
+    "search": "Rechercher par titre ou type"
   },
   "status": {
     "DRAFT": "Brouillon",
@@ -35,9 +38,12 @@
   },
   "new": {
     "title": "Nouvelle demande",
+    "pickCategory": "Choisir une catégorie",
     "pickType": "Choisir un type de demande",
     "fillForm": "Remplir le formulaire",
     "back": "Retour aux types",
+    "backToCategories": "Retour aux catégories",
+    "noTypesInCategory": "Aucun type de demande actif dans cette catégorie pour le moment.",
     "draftSaved": "Brouillon enregistré.",
     "submitted": "Demande soumise.",
     "preview": "Aperçu en direct",
@@ -48,11 +54,14 @@
   "approvalTrailer": {
     "title": "Signatures d'approbation",
     "signaturePending": "Signature en attente",
+    "signatureNotApplicable": "Sans objet",
     "requesterStatus": "Soumis"
   },
   "detail": {
     "title": "Détails de la demande",
     "downloadPdf": "Télécharger le PDF",
+    "generatingPdf": "Génération du PDF…",
+    "pdfFailed": "Impossible de générer le PDF. Veuillez réessayer.",
     "formData": "Réponses du formulaire",
     "approvalSteps": "Étapes d'approbation",
     "timeline": "Chronologie",
@@ -263,8 +272,15 @@
     "signature": {
       "label": "Signature",
       "clear": "Effacer",
-      "required": "Une signature est requise"
+      "required": "Une signature est requise",
+      "hint": "Dessinez votre signature",
+      "captured": "Signé"
     }
+  },
+  "history": {
+    "title": "Historique des décisions",
+    "empty": "Vous n'avez encore décidé d'aucune demande.",
+    "loadFailed": "Échec du chargement de l'historique."
   },
   "queue": {
     "title": "File des demandes",

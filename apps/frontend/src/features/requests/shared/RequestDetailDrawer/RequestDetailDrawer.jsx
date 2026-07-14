@@ -30,7 +30,7 @@ import {
   getRequestById,
   approveRequest,
   rejectRequest,
-  getRequestPdfUrl,
+  getRequestPdfBlob,
 } from '../../../../services/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
 import DocumentPreview from '../DocumentPreview';
@@ -68,6 +68,10 @@ function RequestDetailDrawer({
   const [signatureValue, setSignatureValue] = useState(null);
   const [signatureDirty, setSignatureDirty] = useState(false);
   const [signatureError, setSignatureError] = useState(false);
+  const [rejectSignatureValue, setRejectSignatureValue] = useState(null);
+  const [rejectSignatureDirty, setRejectSignatureDirty] = useState(false);
+  const [rejectSignatureError, setRejectSignatureError] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: queryKeys.requests.detail(requestId),
@@ -95,8 +99,13 @@ function RequestDetailDrawer({
   }, [approveOpen, approveForm, user?.signatureImage]);
 
   useEffect(() => {
-    if (rejectOpen) rejectForm.resetFields();
-  }, [rejectOpen, rejectForm]);
+    if (rejectOpen) {
+      rejectForm.resetFields();
+      setRejectSignatureValue(user?.signatureImage ?? null);
+      setRejectSignatureDirty(false);
+      setRejectSignatureError(false);
+    }
+  }, [rejectOpen, rejectForm, user?.signatureImage]);
 
   const pendingStep = useMemo(
     () => request?.approvalSteps?.find((s) => s.status === 'PENDING'),
@@ -188,7 +197,20 @@ function RequestDetailDrawer({
   }
 
   async function handleReject() {
+    if (!rejectSignatureValue) {
+      setRejectSignatureError(true);
+      return;
+    }
     const values = await rejectForm.validateFields();
+
+    // Same as approve: redrawing updates the saved default first, the actual
+    // reject call never carries a signature itself — the backend snapshots
+    // the current default server-side at the moment of rejection.
+    if (rejectSignatureDirty) {
+      const { url } = await saveSignature(rejectSignatureValue);
+      updateUser({ signatureImage: url });
+    }
+
     await run(
       () => rejectRequest(requestId, { comment: values.comment }),
       {
@@ -200,6 +222,22 @@ function RequestDetailDrawer({
         },
       },
     );
+  }
+
+  async function handleDownloadPdf() {
+    if (!request) return;
+    setPdfLoading(true);
+    try {
+      const blob = await getRequestPdfBlob(request.id);
+      const objectUrl = URL.createObjectURL(blob);
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      // Give the new tab time to actually load the object URL before revoking it.
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch {
+      msgApi?.error(t('detail.pdfFailed'));
+    } finally {
+      setPdfLoading(false);
+    }
   }
 
   return (
@@ -214,9 +252,9 @@ function RequestDetailDrawer({
         extra={(
           <Space>
             {request && PDF_ELIGIBLE_STATUSES.includes(request.status) && (
-              <a href={getRequestPdfUrl(request.id)} target="_blank" rel="noreferrer">
-                <Button icon={<FilePdfOutlined />}>{t('detail.downloadPdf')}</Button>
-              </a>
+              <Button icon={<FilePdfOutlined />} loading={pdfLoading} onClick={handleDownloadPdf}>
+                {pdfLoading ? t('detail.generatingPdf') : t('detail.downloadPdf')}
+              </Button>
             )}
             {canAct && (
               <>
@@ -308,7 +346,7 @@ function RequestDetailDrawer({
         onCancel={() => setApproveOpen(false)}
         onOk={handleApprove}
         okText={t('approvals.approve')}
-        width="min(1300px, 92vw)"
+        width="min(1440px, 94vw)"
         style={{ top: 24 }}
         className="rdd__approve-modal"
         destroyOnHidden
@@ -390,15 +428,34 @@ function RequestDetailDrawer({
         destroyOnHidden
       >
         {rejectOpen && (
-          <Form form={rejectForm} layout="vertical">
-            <Form.Item
-              name="comment"
-              label={t('approvals.commentRequired')}
-              rules={[{ required: true, message: t('approvals.commentRequired') }]}
-            >
-              <Input.TextArea rows={3} />
-            </Form.Item>
-          </Form>
+          <>
+            <Form form={rejectForm} layout="vertical">
+              <Form.Item
+                name="comment"
+                label={t('approvals.commentRequired')}
+                rules={[{ required: true, message: t('approvals.commentRequired') }]}
+              >
+                <Input.TextArea rows={3} />
+              </Form.Item>
+            </Form>
+            <div className="signature-field">
+              <label className="signature-field__label">
+                {t('approvals.signature.label')}
+                <span className="signature-field__required">*</span>
+              </label>
+              <SignaturePad
+                value={rejectSignatureValue}
+                onChange={(value) => {
+                  setRejectSignatureValue(value);
+                  setRejectSignatureDirty(true);
+                  setRejectSignatureError(false);
+                }}
+              />
+              {rejectSignatureError && (
+                <div className="signature-field__error">{t('approvals.signature.required')}</div>
+              )}
+            </div>
+          </>
         )}
       </Modal>
     </>

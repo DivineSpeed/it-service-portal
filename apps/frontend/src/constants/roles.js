@@ -22,7 +22,7 @@ export const ROLES = Object.freeze({
  * @type {Record<string, string>}
  */
 export const ROLE_HOME_ROUTES = Object.freeze({
-  [ROLES.EMPLOYEE]:         '/employee/dashboard',
-  [ROLES.MANAGER]:          '/manager/dashboard',
+  [ROLES.EMPLOYEE]:         '/employee/requests',
+  [ROLES.MANAGER]:          '/manager/approvals',
   [ROLES.IT_ADMINISTRATOR]: '/admin/dashboard',
 });
