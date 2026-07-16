@@ -1,5 +1,3 @@
-export const DISPATCHER_TITLE = 'IT Dispatcher';
-
 /**
  * Mirrors backend's isExemptFromLineManager (lib/approval-chain.js) — the
  * only two titles that legitimately have no line manager by design, so the

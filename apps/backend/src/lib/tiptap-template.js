@@ -10,7 +10,7 @@
 
 import { createError } from './errors.js';
 import { CHAIN_STEP_SEQUENCES } from './approval-chain.js';
-import { FIELD_OWNERS, VARIABLE_TYPES } from './constants.js';
+import { FIELD_OWNERS, VARIABLE_TYPES, REQUEST_STATUS, APPROVAL_STEP_STATUS } from './constants.js';
 
 function walk(node, visit) {
   if (!node || typeof node !== 'object') return;
@@ -40,17 +40,29 @@ function isEmpty(value, type) {
  * @param {{ approvalChainPreset?: string }} [options] — when given, checks that
  *   every non-REQUESTER owner corresponds to a step actually present in that chain
  */
+// Sentinel field for doc-level (not field-level) issues — same "machine-
+// readable, frontend translates it" convention as stats.service.js's
+// '__OTHER__'. These three are the only checks that fail before any
+// individual variable can be inspected, so there's no real field to blame.
+const DOCUMENT_FIELD = '__document__';
+
 export function validateTemplateDoc(doc, { approvalChainPreset } = {}) {
   if (!doc || doc.type !== 'doc' || !Array.isArray(doc.content)) {
-    throw createError(400, 'Template must be a valid TipTap document');
+    const err = createError(400, 'Template validation failed');
+    err.fields = [{ field: DOCUMENT_FIELD, code: 'INVALID_DOCUMENT' }];
+    throw err;
   }
 
   const variables = extractVariables(doc);
   if (variables.length === 0) {
-    throw createError(400, 'Template must contain at least one variable field');
+    const err = createError(400, 'Template validation failed');
+    err.fields = [{ field: DOCUMENT_FIELD, code: 'NO_VARIABLES' }];
+    throw err;
   }
   if (variables.length > 100) {
-    throw createError(400, 'Template has too many variable fields (max 100)');
+    const err = createError(400, 'Template validation failed');
+    err.fields = [{ field: DOCUMENT_FIELD, code: 'TOO_MANY_VARIABLES' }];
+    throw err;
   }
 
   const chainOwners = approvalChainPreset ? CHAIN_STEP_SEQUENCES[approvalChainPreset] ?? [] : null;
@@ -59,34 +71,28 @@ export function validateTemplateDoc(doc, { approvalChainPreset } = {}) {
 
   for (const v of variables) {
     if (!v.name || typeof v.name !== 'string') {
-      issues.push({ field: v.name ?? '(unnamed)', message: 'Variable is missing a name' });
+      issues.push({ field: v.name ?? '(unnamed)', code: 'MISSING_NAME' });
       continue;
     }
     if (seenNames.has(v.name)) {
-      issues.push({ field: v.name, message: `Duplicate variable name "${v.name}"` });
+      issues.push({ field: v.name, code: 'DUPLICATE_NAME' });
     }
     seenNames.add(v.name);
 
     if (!Object.values(VARIABLE_TYPES).includes(v.type)) {
-      issues.push({ field: v.name, message: `Unknown variable type "${v.type}"` });
+      issues.push({ field: v.name, code: 'UNKNOWN_TYPE' });
     }
     if (v.type === VARIABLE_TYPES.DROPDOWN && !v.options?.length) {
-      issues.push({ field: v.name, message: `Dropdown "${v.name}" requires at least one option` });
+      issues.push({ field: v.name, code: 'DROPDOWN_NO_OPTIONS' });
     }
     if (v.type === VARIABLE_TYPES.SIGNATURE && v.owner === FIELD_OWNERS.REQUESTER) {
-      issues.push({
-        field: v.name,
-        message: `Variable "${v.name}": the requester's signature is now captured automatically — remove this field instead of authoring it manually`,
-      });
+      issues.push({ field: v.name, code: 'REQUESTER_SIGNATURE_NOT_ALLOWED' });
     }
 
     if (!v.owner || !Object.values(FIELD_OWNERS).includes(v.owner)) {
-      issues.push({ field: v.name, message: `Variable "${v.name}" has an invalid owner` });
+      issues.push({ field: v.name, code: 'INVALID_OWNER' });
     } else if (chainOwners && v.owner !== FIELD_OWNERS.REQUESTER && !chainOwners.includes(v.owner)) {
-      issues.push({
-        field: v.name,
-        message: `Variable "${v.name}" is owned by ${v.owner}, which has no step in the ${approvalChainPreset} chain`,
-      });
+      issues.push({ field: v.name, code: 'OWNER_NOT_IN_CHAIN' });
     }
   }
 
@@ -100,19 +106,22 @@ export function validateTemplateDoc(doc, { approvalChainPreset } = {}) {
 /**
  * @param {object} doc — TipTap JSON document (live template or a request's frozen snapshot)
  * @param {Record<string, unknown>} formData
- * @param {{ partial?: boolean, ownerScope?: string }} [options] — `partial`
- *   allows missing non-required fields (drafts); `ownerScope` restricts
- *   *required-ness* checks to variables owned by that role (fields owned by
- *   other roles aren't the current actor's to fill yet, but any value they
- *   do carry is still type-checked)
+ * @param {{ partial?: boolean, ownerScope?: string|string[] }} [options] —
+ *   `partial` allows missing non-required fields (drafts); `ownerScope`
+ *   restricts *required-ness* checks to variables owned by that role, or any
+ *   role in the array — fields owned by other roles aren't the current
+ *   actor's to fill yet, but any value they do carry is still type-checked.
+ *   An array lets a requester who self-matches an approval step (F12) also
+ *   have that step's fields enforced as required at submission.
  */
 export function validateFormData(doc, formData, { partial = false, ownerScope } = {}) {
   const variables = extractVariables(doc);
   const issues = [];
+  const scopeList = Array.isArray(ownerScope) ? ownerScope : ownerScope ? [ownerScope] : null;
 
   for (const v of variables) {
     const value = formData?.[v.name];
-    const requiredNow = v.required && !partial && (!ownerScope || v.owner === ownerScope);
+    const requiredNow = v.required && !partial && (!scopeList || scopeList.includes(v.owner));
 
     if (requiredNow && isEmpty(value, v.type)) {
       issues.push({ field: v.name, message: `${v.label} is required` });
@@ -144,19 +153,52 @@ export function validateFormData(doc, formData, { partial = false, ownerScope } 
   }
 }
 
+// Mirrors the frontend twin (template.js) exactly — a request only gets a
+// real "final" document once its outcome is decided.
+const FINAL_STATUSES = [
+  REQUEST_STATUS.APPROVED, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.COMPLETED, REQUEST_STATUS.REJECTED,
+];
+
+/**
+ * Why a field is empty in a *final* document (see the frontend twin for the
+ * full rationale): 'not_reached' when the owning step was REJECTED/SKIPPED
+ * (the chain stopped before this section could ever be filled), 'optional'
+ * when the owner had their chance and simply left it blank.
+ */
+function resolveEmptyFieldReason(variable, approvalSteps) {
+  if (variable.owner === FIELD_OWNERS.REQUESTER) return 'optional';
+  const step = approvalSteps?.find((s) => s.stepType === variable.owner);
+  if (step?.status === APPROVAL_STEP_STATUS.REJECTED || step?.status === APPROVAL_STEP_STATUS.SKIPPED) {
+    return 'not_reached';
+  }
+  return 'optional';
+}
+
 /**
  * Clone `doc`, injecting each variable node's current formData value into
  * `attrs.value` — used to render a filled preview / PDF without mutating
- * the original template or snapshot.
+ * the original template or snapshot. Once the request is in a terminal
+ * status, also injects `attrs.emptyReason` for any still-empty field so the
+ * final document/PDF can render accurate "not provided" vs. "process never
+ * reached this" wording instead of a bare `[Label]` placeholder.
  * @param {object} doc
  * @param {Record<string, unknown>} [formData]
+ * @param {{ approvalSteps?: Array, requestStatus?: string }} [context]
  */
-export function mergeFormDataIntoDoc(doc, formData = {}) {
+export function mergeFormDataIntoDoc(doc, formData = {}, { approvalSteps, requestStatus } = {}) {
+  const isFinal = FINAL_STATUSES.includes(requestStatus);
+
   function clone(node) {
     if (!node || typeof node !== 'object') return node;
     const next = { ...node };
     if (node.type === 'variable') {
-      next.attrs = { ...node.attrs, value: formData?.[node.attrs?.name] ?? null };
+      const value = formData?.[node.attrs?.name] ?? null;
+      const isEmpty = value === null || value === undefined || value === '';
+      next.attrs = {
+        ...node.attrs,
+        value,
+        emptyReason: isFinal && isEmpty ? resolveEmptyFieldReason(node.attrs, approvalSteps) : null,
+      };
     }
     if (Array.isArray(node.content)) {
       next.content = node.content.map(clone);

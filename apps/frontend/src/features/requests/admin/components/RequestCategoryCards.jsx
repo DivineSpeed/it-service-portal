@@ -51,16 +51,30 @@ export default function RequestCategoryCards({
           hoverable
           loading={loading}
         >
-          <div className="req-catalog__card-meta">
-            <div className="req-catalog__meta-row">
-              <span className="req-catalog__meta-label">{t('catalog.slug')}</span>
-              <span className="req-catalog__meta-value">{cat.slug}</span>
+          {manageable ? (
+            <div className="req-catalog__card-meta">
+              <div className="req-catalog__meta-row">
+                <span className="req-catalog__meta-label">{t('catalog.slug')}</span>
+                <span className="req-catalog__meta-value">{cat.slug}</span>
+              </div>
+              <div className="req-catalog__meta-row">
+                <span className="req-catalog__meta-label">{t('catalog.types')}</span>
+                <span className="req-catalog__meta-value">{cat._count?.requestTypes ?? cat.requestTypes?.length ?? 0}</span>
+              </div>
             </div>
-            <div className="req-catalog__meta-row">
-              <span className="req-catalog__meta-label">{t('catalog.types')}</span>
-              <span className="req-catalog__meta-value">{cat._count?.requestTypes ?? cat.requestTypes?.length ?? 0}</span>
-            </div>
-          </div>
+          ) : (
+            // Slug/type-count is admin-management info (and the count includes
+            // inactive types, which would be confusing here) — this is the
+            // request-picker context, so show the category's own description
+            // instead of numbers an employee has no use for.
+            cat.description ? (
+              <p className="req-catalog__description">{cat.description}</p>
+            ) : (
+              <p className="req-catalog__description req-catalog__description--empty">
+                {t('catalog.noDescription')}
+              </p>
+            )
+          )}
         </Card>
       ))}
     </div>

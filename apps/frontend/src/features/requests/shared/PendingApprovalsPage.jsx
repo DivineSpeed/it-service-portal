@@ -15,9 +15,9 @@ import { usePaginatedQuery } from '../../../hooks/usePaginatedQuery';
 import { queryKeys } from '../../../constants/queryKeys';
 import { getPendingApprovals } from '../../../services/requestsService';
 import { formatCategoryTitle } from '../admin/utils/requestQueueUtils';
-import { formatDate } from '../../../utils/format';
+import { formatDate, formatAge } from '../../../utils/format';
 
-import '../../users/admin/pages/UsersPage.css';
+import './RequestListPage.css';
 
 export default function PendingApprovalsPage() {
   const { t } = useTranslation('requests');
@@ -76,8 +76,15 @@ export default function PendingApprovalsPage() {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      width: 150,
-      render: (v) => <span className="adt__date">{v ? formatDate(v) : '—'}</span>,
+      width: 130,
+      render: (v) => {
+        if (!v) return <span className="adt__never">—</span>;
+        return (
+          <Tooltip title={t('queue.submittedTooltip', { date: formatDate(v) })}>
+            <span className="adt__date">{formatAge(v)}</span>
+          </Tooltip>
+        );
+      },
     },
     {
       title: t('columns.actions'),
@@ -96,6 +103,9 @@ export default function PendingApprovalsPage() {
   function handleUpdated() {
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.pendingApproval });
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+    // Approve/reject changes the dashboard's byStatus/aging/total figures —
+    // see the same note in RequestsQueuePage.jsx's refreshRequests.
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });
   }
 
   return (
@@ -126,6 +136,7 @@ export default function PendingApprovalsPage() {
             pageSize: meta.limit,
             total:    meta.total,
             showSizeChanger: false,
+            showTotal: (total) => t('common:table.total', { count: total }),
             onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
           }}
         />

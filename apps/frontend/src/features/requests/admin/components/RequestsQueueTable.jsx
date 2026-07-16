@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Table } from 'antd';
+import { useTranslation } from 'react-i18next';
 import {
   QUEUE_SCROLL_X_ADMIN,
   QUEUE_SCROLL_X_DISPATCHER,
@@ -15,6 +16,8 @@ function RequestsQueueTable({
   onPageChange,
   onRow,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="admin-dashboard__table-wrap">
       <Table
@@ -31,6 +34,7 @@ function RequestsQueueTable({
           pageSize:        meta.limit,
           total:           meta.total,
           showSizeChanger: false,
+          showTotal:       (total) => t('common:table.total', { count: total }),
           onChange:        onPageChange,
         }}
       />

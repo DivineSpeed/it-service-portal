@@ -11,7 +11,7 @@ import { Navigate } from 'react-router-dom';
 import useAuthStore from '../../../../store/authStore';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
+import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
 import {
   getAssignmentRules,
   createAssignmentRule,
@@ -33,7 +33,7 @@ const PAGE_SIZE = 10;
 export default function AssignmentRulesPage() {
   const { t } = useTranslation('requests');
   const user = useAuthStore((s) => s.user);
-  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+  const isAdminManager = checkIsAdminManager(user?.role);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -49,16 +49,18 @@ export default function AssignmentRulesPage() {
   const { data: rules = [], isLoading, refetch } = useQuery({
     queryKey: queryKeys.assignmentRules.root,
     queryFn: getAssignmentRules,
-    enabled: isDispatcher,
+    enabled: isAdminManager,
   });
 
   const { data: adminUsers = [] } = useQuery({
     queryKey: ['users', 'it-admins-rules'],
     queryFn: async () => {
       const result = await getUsers({ role: 'IT_ADMINISTRATOR', limit: 100 });
-      return result.data.filter((u) => u.jobTitle !== DISPATCHER_TITLE);
+      // Assignable pool is single-role IT_ADMINISTRATOR only — matches the
+      // backend's requireAssigneeUser gate (assignment-rules.service.js).
+      return result.data.filter((u) => !checkIsAdminManager(u.role));
     },
-    enabled: isDispatcher,
+    enabled: isAdminManager,
   });
 
   const adminOptions = useMemo(
@@ -72,14 +74,14 @@ export default function AssignmentRulesPage() {
   const { data: subsidiaries = [] } = useQuery({
     queryKey: queryKeys.users.subsidiaries,
     queryFn:  getSubsidiaries,
-    enabled:  isDispatcher,
+    enabled:  isAdminManager,
     staleTime: 60_000,
   });
 
   const { data: sites = [] } = useQuery({
     queryKey: queryKeys.users.sites,
     queryFn:  getSites,
-    enabled:  isDispatcher,
+    enabled:  isAdminManager,
     staleTime: 60_000,
   });
 
@@ -180,7 +182,7 @@ export default function AssignmentRulesPage() {
     ? adminOptions.find((o) => o.value === pendingRule.assigneeUserId)?.label ?? ''
     : '';
 
-  if (!isDispatcher) {
+  if (!isAdminManager) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 

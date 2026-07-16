@@ -12,7 +12,8 @@ import { getAdminStats } from './stats.service.js';
  */
 export async function getStats(req, res, next) {
   try {
-    const stats = await getAdminStats();
+    const { submittedFrom, submittedTo } = req.query;
+    const stats = await getAdminStats({ submittedFrom, submittedTo }, req.user);
     sendSuccess(res, stats);
   } catch (err) {
     next(err);

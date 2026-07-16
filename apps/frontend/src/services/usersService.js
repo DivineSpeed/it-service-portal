@@ -28,9 +28,9 @@ export async function getUserById(id) {
 }
 
 /**
- * Change a user's role.
+ * Change a user's role set (User.role is Role[] — at least one required).
  * @param {string} id
- * @param {string} role
+ * @param {string[]} role
  * @returns {Promise<{ user }>}
  */
 export async function updateUserRole(id, role) {
@@ -82,12 +82,24 @@ export async function reassignManager(id, managerId) {
 }
 
 /**
+ * Set fields a real company AD may not reliably supply (fullName/department/
+ * jobTitle/subsidiary/site) — the fallback for when LDAP sync leaves them
+ * unset. At least one field must be provided.
+ * @param {string} id
+ * @param {{ fullName?, department?, jobTitle?, subsidiary?, site? }} fields
+ */
+export async function updateUserProfile(id, fields) {
+  const { data } = await api.patch(`users/${id}/profile`, fields);
+  return data.data;
+}
+
+/**
  * Fetch admin dashboard aggregate statistics.
  * Cached on the backend (60s TTL) — typically returns in <5ms on cache hit.
  * @returns {Promise<{ users: { total, active, inactive, addedThisWeek, byRole, byDepartment } }>}
  */
-export async function getAdminStats() {
-  const { data } = await api.get('stats');
+export async function getAdminStats(params = {}) {
+  const { data } = await api.get('stats', { params });
   return data.data;
 }
 

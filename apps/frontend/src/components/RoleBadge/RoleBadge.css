@@ -1,3 +1,5 @@
+/* Colors (background/color/borderColor) are set inline per role in
+   RoleBadge.jsx, derived from AVATAR_BG — only layout lives here. */
 .role-badge {
   display: inline-flex;
   align-items: center;
@@ -8,25 +10,10 @@
   letter-spacing: 0.3px;
   white-space: nowrap;
   line-height: 1.6;
+  border: 1px solid transparent;
 }
 
-/* EMPLOYEE — neutral gray */
-.role-badge--employee {
-  background: var(--color-surface-sunken);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-}
-
-/* MANAGER — brand navy tint */
-.role-badge--manager {
-  background: var(--color-brand-navy-alpha-08);
-  color: var(--color-brand-navy);
-  border: 1px solid var(--color-brand-navy-alpha-20);
-}
-
-/* IT_ADMINISTRATOR — amber/gold */
-.role-badge--admin {
-  background: var(--color-warning-alpha-10);
-  color: var(--color-warning-dark);
-  border: 1px solid var(--color-warning-alpha-30);
+.role-badge__extra {
+  margin-left: 4px;
+  opacity: 0.75;
 }

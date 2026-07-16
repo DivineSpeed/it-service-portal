@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Switch, Tag } from 'antd';
+import { Switch, Tag, Tooltip } from 'antd';
 import {
   EditOutlined, LogoutOutlined, DeleteOutlined,
   EyeOutlined, LockOutlined,
@@ -10,7 +10,7 @@ import RoleBadge       from '../../../../components/RoleBadge/RoleBadge';
 import ConfirmAction   from '../../../../components/ConfirmAction/ConfirmAction';
 import UserAvatar      from '../../../../components/UserAvatar/UserAvatar';
 import { updateUserStatus, forceLogoutUser, deleteUser } from '../../../../services/usersService';
-import { formatDate, maskId } from '../../../../utils/format';
+import { formatDate, formatAge, maskId } from '../../../../utils/format';
 
 const youTagStyle   = { fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 };
 const userInfoStyle = { display: 'flex', alignItems: 'center', gap: 4 };
@@ -20,7 +20,7 @@ const switchOnStyle = { backgroundColor: 'var(--color-success)' };
  * Column definitions for the admin users table.
  */
 export function useUsersColumns({
-  currentUserId, run, refreshUsers, onViewUser, onChangeRole,
+  currentUserId, canChangeRole, run, refreshUsers, onViewUser, onChangeRole,
 }) {
   const { t } = useTranslation('users');
 
@@ -72,7 +72,11 @@ export function useUsersColumns({
     {
       title: t('columns.lastLogin'), dataIndex: 'lastLoginAt', key: 'lastLoginAt', width: 135,
       render: (v) => v
-        ? <span className="adt__date">{formatDate(v)}</span>
+        ? (
+          <Tooltip title={t('lastLoginTooltip', { date: formatDate(v) })}>
+            <span className="adt__date">{formatAge(v)}</span>
+          </Tooltip>
+        )
         : <span className="adt__never">{t('neverLoggedIn')}</span>,
     },
     {
@@ -90,11 +94,13 @@ export function useUsersColumns({
                 <EyeOutlined />
               </button>
             </ConfirmAction>
-            <ConfirmAction tooltip={t('actions.changeRole')}>
-              <button className="adt__icon-btn" onClick={() => onChangeRole(r)}>
-                <EditOutlined />
-              </button>
-            </ConfirmAction>
+            {canChangeRole && (
+              <ConfirmAction tooltip={t('actions.changeRole')}>
+                <button className="adt__icon-btn" onClick={() => onChangeRole(r)}>
+                  <EditOutlined />
+                </button>
+              </ConfirmAction>
+            )}
             <ConfirmAction
               tooltip={t('actions.forceLogout')}
               icon={<LogoutOutlined />}
@@ -112,5 +118,5 @@ export function useUsersColumns({
         );
       },
     },
-  ], [t, currentUserId, run, refreshUsers, onViewUser, onChangeRole]);
+  ], [t, currentUserId, canChangeRole, run, refreshUsers, onViewUser, onChangeRole]);
 }

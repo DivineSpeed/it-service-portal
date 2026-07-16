@@ -14,17 +14,19 @@ import { buildApprovalTrailerHtml } from './tiptap/approvalTrailer';
 import './DocumentPreview.css';
 
 export default function DocumentPreview({
-  formTemplate, formData, approvalSteps, chainPreset, requesterName, submittedAt, employeeSignatureImage,
-  showEmployeeRow,
+  formTemplate, formData, approvalSteps, chainPreset, requesterName, requesterJobTitle, requesterCin,
+  submittedAt, employeeSignatureImage, requestId, requestStatus, showEmployeeRow,
 }) {
   const { t } = useTranslation('requests');
 
   const html = useMemo(
-    () => renderTemplatePreviewHtml(formTemplate, formData)
+    () => renderTemplatePreviewHtml(formTemplate, formData, approvalSteps, requestStatus)
       + buildApprovalTrailerHtml({
-        approvalSteps, chainPreset, t, requesterName, submittedAt, employeeSignatureImage, showEmployeeRow,
+        approvalSteps, chainPreset, t, requesterName, requesterJobTitle, requesterCin,
+        submittedAt, employeeSignatureImage, requestId, showEmployeeRow,
       }),
-    [formTemplate, formData, approvalSteps, chainPreset, t, requesterName, submittedAt, employeeSignatureImage, showEmployeeRow],
+    [formTemplate, formData, approvalSteps, requestStatus, chainPreset, t, requesterName, requesterJobTitle, requesterCin,
+      submittedAt, employeeSignatureImage, requestId, showEmployeeRow],
   );
 
   return (

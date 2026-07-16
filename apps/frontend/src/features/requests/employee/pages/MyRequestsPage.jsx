@@ -16,15 +16,17 @@ import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import { isExemptFromLineManager } from '../../../../constants/requestRouting';
+import { REQUEST_SORT_BY, DEFAULT_REQUEST_SORT, SORT_ORDER } from '../../../../constants/requestSortFields';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
 import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
+import RequestSortControl from '../../shared/RequestSortControl';
 import { formatCategoryTitle } from '../../admin/utils/requestQueueUtils';
-import { formatDate } from '../../../../utils/format';
+import { formatDate, formatAge } from '../../../../utils/format';
 
-import '../../../users/admin/pages/UsersPage.css';
+import '../../shared/RequestListPage.css';
 import '../../../../components/SignaturePad/SignatureField.css';
 
 const RequestDetailDrawer = lazy(() => import('../../shared/RequestDetailDrawer'));
@@ -47,6 +49,8 @@ export default function MyRequestsPage() {
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState(undefined);
+  const [sortBy, setSortBy] = useState(DEFAULT_REQUEST_SORT.sortBy);
+  const [sortOrder, setSortOrder] = useState(DEFAULT_REQUEST_SORT.sortOrder);
   const [selectedId, setSelectedId] = useState(null);
   const [submitTarget, setSubmitTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -71,12 +75,26 @@ export default function MyRequestsPage() {
 
   const refreshRequests = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+    // Submitting a draft changes the dashboard's total/byStatus/trend figures
+    // — see the same note in RequestsQueuePage.jsx's refreshRequests.
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });
   }, [queryClient]);
 
   const handleStatusFilter = useCallback((value) => {
     setStatusFilter(value);
     setQuery((q) => ({ ...q, page: 1, status: value || undefined }));
   }, [setQuery]);
+
+  const handleSortBy = useCallback((value) => {
+    setSortBy(value);
+    setQuery((q) => ({ ...q, page: 1, sortBy: value, sortOrder }));
+  }, [setQuery, sortOrder]);
+
+  const handleToggleSortOrder = useCallback(() => {
+    const next = sortOrder === SORT_ORDER.ASC ? SORT_ORDER.DESC : SORT_ORDER.ASC;
+    setSortOrder(next);
+    setQuery((q) => ({ ...q, page: 1, sortOrder: next }));
+  }, [setQuery, sortOrder]);
 
   const handleConfirmSubmit = useCallback(async () => {
     if (!signatureValue) {
@@ -152,8 +170,15 @@ export default function MyRequestsPage() {
       title: t('columns.submittedAt'),
       dataIndex: 'submittedAt',
       key: 'submittedAt',
-      width: 150,
-      render: (v) => <span className="adt__date">{v ? formatDate(v) : '—'}</span>,
+      width: 130,
+      render: (v) => {
+        if (!v) return <span className="adt__never">—</span>;
+        return (
+          <Tooltip title={t('queue.submittedTooltip', { date: formatDate(v) })}>
+            <span className="adt__date">{formatAge(v)}</span>
+          </Tooltip>
+        );
+      },
     },
     {
       title: t('columns.actions'),
@@ -212,6 +237,19 @@ export default function MyRequestsPage() {
             </Button>
           </Link>
         </div>
+
+        <RequestSortControl
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSortBy={handleSortBy}
+          onToggleSortOrder={handleToggleSortOrder}
+          options={[
+            { value: REQUEST_SORT_BY.SUBMITTED_AT, label: t('sort.submittedAt') },
+            { value: REQUEST_SORT_BY.STATUS,       label: t('sort.status') },
+            { value: REQUEST_SORT_BY.TITLE,         label: t('sort.title') },
+            { value: REQUEST_SORT_BY.CREATED_AT,    label: t('sort.createdAt') },
+          ]}
+        />
       </div>
 
       <div className="admin-dashboard__table-wrap">
@@ -226,6 +264,7 @@ export default function MyRequestsPage() {
             pageSize: meta.limit,
             total:    meta.total,
             showSizeChanger: false,
+            showTotal: (total) => t('common:table.total', { count: total }),
             onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
           }}
         />

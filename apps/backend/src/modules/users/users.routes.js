@@ -7,16 +7,18 @@
  * GET    /api/v1/users/sites           → distinct site names (for filter dropdown)
  * GET    /api/v1/users/:id             → get single user
  * GET    /api/v1/users/:id/audit       → paginated audit log for a user
- * PATCH  /api/v1/users/:id/role        → change role
+ * PATCH  /api/v1/users/:id/role        → change role — dual-role holders only
  * PATCH  /api/v1/users/:id/status      → activate / deactivate
  * PATCH  /api/v1/users/:id/force-logout→ invalidate all sessions
  * PATCH  /api/v1/users/:id/manager     → assign / remove manager
+ * PATCH  /api/v1/users/:id/profile     → set fields a real AD may not reliably supply
  * DELETE /api/v1/users/:id             → soft-delete user
  */
 
 import { Router } from 'express';
 import { authenticate }            from '../../middleware/auth.js';
 import { requireRole }             from '../../middleware/roles.js';
+import { requireAdminManager }         from '../../middleware/adminManager.js';
 import { validate, validateQuery, validateParams } from '../../middleware/validate.js';
 import { ROLES }                   from '../../lib/roles.js';
 import { paginationSchema }        from '../../lib/pagination.js';
@@ -25,6 +27,7 @@ import {
   UpdateRoleSchema,
   UpdateStatusSchema,
   UpdateManagerSchema,
+  UpdateProfileSchema,
   UserIdParamsSchema,
 } from './users.schema.js';
 import {
@@ -39,6 +42,7 @@ import {
   forceLogout,
   getAuditLog,
   updateManager,
+  updateProfile,
   restoreUser,
 } from './users.controller.js';
 
@@ -53,10 +57,13 @@ router.get('/subsidiaries',  getSubsidiaries);
 router.get('/sites',         getSites);
 router.get('/:id/audit',     validateParams(UserIdParamsSchema), validateQuery(paginationSchema), getAuditLog);
 router.get('/:id',           validateParams(UserIdParamsSchema), getUser);
-router.patch('/:id/role',    validateParams(UserIdParamsSchema), validate(UpdateRoleSchema),         updateRole);
+// Role-change tightened from "any IT_ADMINISTRATOR" to dual-role holders
+// only (the Heads of IT) — a real permission reduction from prior behavior.
+router.patch('/:id/role',    requireAdminManager, validateParams(UserIdParamsSchema), validate(UpdateRoleSchema), updateRole);
 router.patch('/:id/status',  validateParams(UserIdParamsSchema), validate(UpdateStatusSchema),       updateStatus);
 router.patch('/:id/force-logout', validateParams(UserIdParamsSchema), forceLogout);
 router.patch('/:id/manager', validateParams(UserIdParamsSchema), validate(UpdateManagerSchema),      updateManager);
+router.patch('/:id/profile', validateParams(UserIdParamsSchema), validate(UpdateProfileSchema),      updateProfile);
 router.patch('/:id/restore', validateParams(UserIdParamsSchema), restoreUser);
 router.delete('/:id',        validateParams(UserIdParamsSchema), deleteUser);
 

@@ -9,7 +9,7 @@
  */
 
 import { useState } from 'react';
-import { Select, Popconfirm, Tooltip, Modal } from 'antd';
+import { Select, Checkbox, Popconfirm, Tooltip, Modal } from 'antd';
 import {
   CloseOutlined,
   CheckCircleOutlined,
@@ -25,12 +25,12 @@ import { useRoleOptions } from '../../../../hooks/useRoleOptions';
 import { useManagers } from '../../../../hooks/useManagers';
 import './BulkActionBar.css';
 
-export default function BulkActionBar({ count, selectedIds, onClear, onBulkAction }) {
+export default function BulkActionBar({ count, selectedIds, canChangeRole, onClear, onBulkAction }) {
   const { t } = useTranslation('users');
   const roleOptions = useRoleOptions();
 
-  const [roleValue,         setRoleValue]         = useState(null);
-  const [rolePickerOpen,    setRolePickerOpen]    = useState(false);
+  const [roleModalOpen,     setRoleModalOpen]     = useState(false);
+  const [selectedRoles,     setSelectedRoles]     = useState([]);
   const [managerModalOpen,  setManagerModalOpen]  = useState(false);
   const [selectedManagerId, setSelectedManagerId] = useState(null);
 
@@ -45,11 +45,22 @@ export default function BulkActionBar({ count, selectedIds, onClear, onBulkActio
 
   if (!count) return null;
 
-  function handleRoleApply() {
-    if (!roleValue) return;
-    onBulkAction(BULK_ACTION.ROLE, { role: roleValue });
-    setRoleValue(null);
-    setRolePickerOpen(false);
+  function openRoleModal() {
+    setSelectedRoles([]);
+    setRoleModalOpen(true);
+  }
+
+  function closeRoleModal() {
+    setRoleModalOpen(false);
+    setSelectedRoles([]);
+  }
+
+  function handleRoleConfirm() {
+    if (!selectedRoles.length) return;
+    // Sets every selected user to this same role set — a genuine multi-select
+    // (User.role is a Role[] set), matching RoleChangeModal's per-user picker.
+    onBulkAction(BULK_ACTION.ROLE, { role: selectedRoles });
+    closeRoleModal();
   }
 
   function openManagerModal() {
@@ -106,38 +117,13 @@ export default function BulkActionBar({ count, selectedIds, onClear, onBulkActio
             </Tooltip>
           </Popconfirm>
 
-          <div className="bulk-bar__role-wrap">
-            {rolePickerOpen ? (
-              <>
-                <Select
-                  autoFocus
-                  size="small"
-                  value={roleValue}
-                  onChange={setRoleValue}
-                  placeholder={t('bulk.selectRole')}
-                  style={{ width: 160 }}
-                options={roleOptions}
-                />
-                <button
-                  className="bulk-bar__btn bulk-bar__btn--primary"
-                  onClick={handleRoleApply}
-                  disabled={!roleValue}
-                >
-                  {t('bulk.apply')}
-                </button>
-                <button
-                  className="bulk-bar__btn"
-                  onClick={() => { setRolePickerOpen(false); setRoleValue(null); }}
-                >
-                  <CloseOutlined />
-                </button>
-              </>
-            ) : (
-              <button className="bulk-bar__btn" onClick={() => setRolePickerOpen(true)}>
+          {canChangeRole && (
+            <Tooltip title={t('bulk.changeRole')} placement="bottom">
+              <button className="bulk-bar__btn" onClick={openRoleModal}>
                 <SwapOutlined /> {t('bulk.changeRole')}
               </button>
-            )}
-          </div>
+            </Tooltip>
+          )}
 
           <Tooltip title={t('bulk.assignManager')} placement="bottom">
             <button className="bulk-bar__btn" onClick={openManagerModal}>
@@ -176,6 +162,24 @@ export default function BulkActionBar({ count, selectedIds, onClear, onBulkActio
         </button>
         </div>
       </div>
+
+      <Modal
+        title={t('bulk.changeRoleTitle', { count })}
+        open={roleModalOpen}
+        onCancel={closeRoleModal}
+        onOk={handleRoleConfirm}
+        okText={t('bulk.apply')}
+        cancelText={t('confirm.cancel')}
+        okButtonProps={{ disabled: !selectedRoles.length }}
+        destroyOnHidden
+      >
+        <Checkbox.Group
+          options={roleOptions}
+          value={selectedRoles}
+          onChange={setSelectedRoles}
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        />
+      </Modal>
 
       <Modal
         title={t('bulk.assignManagerTitle', { count })}

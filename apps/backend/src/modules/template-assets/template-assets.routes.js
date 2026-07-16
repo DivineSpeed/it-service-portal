@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { authenticate } from '../../middleware/auth.js';
-import { requireDispatcher } from '../../middleware/dispatcher.js';
+import { requireAdminManager } from '../../middleware/adminManager.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { MAX_SIZE_BYTES } from './template-assets.service.js';
@@ -27,7 +27,7 @@ const router = Router();
 router.use(authenticate);
 
 // Only dispatchers author templates — same gate as request-types create/update.
-router.post('/', requireDispatcher, handleUpload, uploadTemplateAsset);
+router.post('/', requireAdminManager, handleUpload, uploadTemplateAsset);
 
 // Fixed, developer-seeded branding (e.g. the default letterhead logo) —
 // registered before the open `/:filename` route since it's a distinct,

@@ -5,6 +5,7 @@
   "statusActive": "Active",
   "statusInactive": "Inactive",
   "neverLoggedIn": "Never",
+  "lastLoginTooltip": "Last visited: {{date}}",
   "noDepartment": "—",
   "youLabel": "(You)",
   "columns": {
@@ -46,7 +47,7 @@
   "drawer": {
     "title": "User Details",
     "tabActivity": "Activity Log",
-    "tabManager": "Manager",
+    "tabProfile": "Profile",
     "noActivity": "No activity recorded yet.",
     "currentManager": "Current manager",
     "assignManager": "Assign manager",
@@ -55,7 +56,16 @@
     "changeManager": "Change manager",
     "confirmRemove": "Remove this manager assignment?",
     "saveManager": "Save",
-    "cancelEdit": "Cancel"
+    "cancelEdit": "Cancel",
+    "profile": {
+      "fullName": "Full name",
+      "department": "Department",
+      "jobTitle": "Job title",
+      "subsidiary": "Subsidiary",
+      "site": "Site",
+      "notSet": "Not set",
+      "edit": "Edit fields"
+    }
   },
   "audit": {
     "actions": {
@@ -69,10 +79,12 @@
       "FORCE_LOGOUT": "Force logout",
       "MANAGER_ASSIGNED": "Manager assigned",
       "MANAGER_REMOVED": "Manager removed",
+      "PROFILE_UPDATED": "Profile updated",
       "REQUEST_CREATED": "Request created",
       "REQUEST_SUBMITTED": "Request submitted",
       "REQUEST_APPROVED": "Request approved",
       "REQUEST_REJECTED": "Request rejected",
+      "REQUEST_ASSIGNED": "Request assigned",
       "REQUEST_STARTED": "Request started",
       "REQUEST_COMPLETED": "Request completed",
       "REQUEST_TYPE_CREATED": "Request type created",
@@ -91,6 +103,7 @@
       "forceLogout": "{{name}} was logged out from all sessions",
       "managerAssigned": "Manager assigned for {{name}}",
       "managerRemoved": "Manager removed for {{name}}",
+      "profileUpdated": "Profile fields updated for {{name}}",
       "userRestored": "{{name}} was restored",
       "requestCreated": "Draft created — {{title}} ({{typeName}})",
       "requestDraftUpdated": "Draft updated — {{title}}",
@@ -106,15 +119,18 @@
   "success": {
     "roleChanged": "Role updated successfully",
     "statusChanged": "Status updated successfully",
+    "profileUpdated": "Profile updated successfully",
     "forceLogout": "User has been logged out from all sessions",
     "deleted": "User has been removed from the portal",
-    "managerSaved": "Manager updated successfully"
+    "managerSaved": "Manager updated successfully",
+    "profileSaved": "Profile fields updated successfully"
   },
   "error": {
     "loadFailed": "Failed to load users. Please try again.",
     "updateFailed": "Failed to update user."
   },
   "stats": {
+    "usersSection": "Users",
     "total": "Total Users",
     "active": "Active",
     "inactive": "Inactive",
@@ -124,7 +140,21 @@
     "byRole": "Users by Role",
     "noDeptData": "No department data available",
     "noData": "No data available",
-    "usersLabel": "users"
+    "usersLabel": "users",
+    "requestsSection": "Requests",
+    "totalRequests": "Total Requests",
+    "submittedThisWeek": "Submitted This Week",
+    "agingWarning": "Aging (48-96h)",
+    "agingCritical": "Critical (96h+)",
+    "unassigned": "Unassigned",
+    "byStatus": "Requests by Status",
+    "byType": "Requests by Type",
+    "trend": "Requests Over Time",
+    "otherTypes": "Other",
+    "rangeFrom": "From",
+    "rangeTo": "To",
+    "noRequestsData": "No request data available",
+    "requestsLabel": "requests"
   },
   "bulkSelected_one": "{{count}} user selected",
   "bulkSelected_other": "{{count}} users selected",
@@ -148,7 +178,7 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "changeRole": "Change Role",
-    "selectRole": "Select role…",
+    "changeRoleTitle": "Change role for {{count}} user(s)",
     "apply": "Apply",
     "logout": "Force Logout",
     "delete": "Delete",

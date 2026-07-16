@@ -6,11 +6,16 @@ const DOT_CLASS = {
   PENDING:    'rdd__step-dot--pending',
   WAITING:    'rdd__step-dot--waiting',
   APPROVED:   'rdd__step-dot--approved',
-  REJECTED:   'rdd__step-dot--rejected',
+  // A REJECTED step always ends the request (processRejection terminates
+  // the chain immediately) — so unlike every other in-progress status here,
+  // it's always the timeline's final entry and gets the same fully-filled
+  // treatment as the COMPLETED dot, just red instead of green.
+  REJECTED:   'rdd__step-dot--rejected-final',
   SKIPPED:    'rdd__step-dot--skipped',
   ASSIGNED:   'rdd__step-dot--approved',
   STARTED:    'rdd__step-dot--started',
   COMPLETED:  'rdd__step-dot--completed',
+  RESET:      'rdd__step-dot--reset',
 };
 
 const STATUS_LABEL_KEY = {
@@ -21,38 +26,104 @@ const STATUS_LABEL_KEY = {
   SKIPPED:  'timeline.statusSkipped',
 };
 
+/** One entry per assignment/reassignment/unassignment — real history via
+ * `assignmentEvents`, not just the current `assignee`/`assignedAt` pair
+ * (which a reassignment would otherwise silently overwrite, erasing the
+ * original assignment from view). Falls back to the old single-entry
+ * behavior for requests that predate this history (no recorded events). */
+function buildAssignmentEntries(request, t) {
+  const events = request.assignmentEvents ?? [];
+
+  if (events.length === 0) {
+    if (request.assignee && request.assignedAt) {
+      return [{
+        key:       'assigned',
+        title:     t('timeline.assignedTo', { name: request.assignee.fullName }),
+        dotClass:  DOT_CLASS.ASSIGNED,
+        timestamp: request.assignedAt,
+      }];
+    }
+    return [];
+  }
+
+  return events.map((event) => ({
+    key:      `assignment-${event.id}`,
+    // A second-or-later hand-off reads as distinct from the original
+    // assignment purely from the title, no need to parse order/timestamps.
+    title:    event.assignee
+      ? t(event.order > 1 ? 'timeline.reassignedTo' : 'timeline.assignedTo', { name: event.assignee.fullName })
+      : t('timeline.unassigned'),
+    dotClass: event.assignee ? DOT_CLASS.ASSIGNED : DOT_CLASS.SKIPPED,
+    approver: event.assignedBy
+      ? t('timeline.assignedBy', { name: event.assignedBy.fullName })
+      : t('timeline.autoAssigned'),
+    timestamp: event.assignedAt,
+  }));
+}
+
+/** One entry per STARTED/COMPLETED/RESET transition — real history via
+ * `progressEvents`, not just the current `status`/`startedAt`/`completedAt`
+ * (which a mid-fulfillment reassignment resets, otherwise silently erasing
+ * that someone already started the work). Falls back to the old bare-
+ * timestamp behavior for requests that predate this history (no recorded
+ * events) — same spirit as buildAssignmentEntries' own fallback. */
+function buildProgressEntries(request, t) {
+  const events = request.progressEvents ?? [];
+
+  if (events.length === 0) {
+    const entries = [];
+    if (request.startedAt) {
+      entries.push({
+        key:       'started',
+        title:     t('timeline.processingStarted'),
+        dotClass:  DOT_CLASS.STARTED,
+        timestamp: request.startedAt,
+      });
+    }
+    if (request.completedAt) {
+      entries.push({
+        key:       'completed',
+        title:     t('timeline.completed'),
+        dotClass:  DOT_CLASS.COMPLETED,
+        timestamp: request.completedAt,
+      });
+    }
+    return entries;
+  }
+
+  return events.map((event) => {
+    const name = event.actor?.fullName;
+    if (event.type === 'STARTED') {
+      return {
+        key:       `progress-${event.id}`,
+        title:     t('timeline.processingStarted'),
+        dotClass:  DOT_CLASS.STARTED,
+        approver:  t('timeline.startedBy', { name }),
+        timestamp: event.occurredAt,
+      };
+    }
+    if (event.type === 'COMPLETED') {
+      return {
+        key:       `progress-${event.id}`,
+        title:     t('timeline.completed'),
+        dotClass:  DOT_CLASS.COMPLETED,
+        approver:  t('timeline.completedBy', { name }),
+        timestamp: event.occurredAt,
+      };
+    }
+    // RESET — a mid-fulfillment reassignment interrupted the work in progress.
+    return {
+      key:       `progress-${event.id}`,
+      title:     t('timeline.progressReset'),
+      dotClass:  DOT_CLASS.RESET,
+      approver:  t('timeline.resetBy', { name }),
+      timestamp: event.occurredAt,
+    };
+  });
+}
+
 function buildFulfillmentEntries(request, t) {
-  const entries = [];
-  const { assignee, assignedAt, startedAt, completedAt } = request;
-
-  if (assignee && assignedAt) {
-    entries.push({
-      key:      'assigned',
-      title:    t('timeline.assignedTo', { name: assignee.fullName }),
-      dotClass: DOT_CLASS.ASSIGNED,
-      timestamp: assignedAt,
-    });
-  }
-
-  if (startedAt) {
-    entries.push({
-      key:       'started',
-      title:     t('timeline.processingStarted'),
-      dotClass:  DOT_CLASS.STARTED,
-      timestamp: startedAt,
-    });
-  }
-
-  if (completedAt) {
-    entries.push({
-      key:       'completed',
-      title:     t('timeline.completed'),
-      dotClass:  DOT_CLASS.COMPLETED,
-      timestamp: completedAt,
-    });
-  }
-
-  return entries;
+  return [...buildAssignmentEntries(request, t), ...buildProgressEntries(request, t)];
 }
 
 /** Approval steps that haven't actually happened yet (no `decidedAt`) have
@@ -75,6 +146,22 @@ function buildTimelineEntries(request, t) {
       statusClass: 'rdd__step-status--submitted',
       timestamp:   request.submittedAt,
     });
+
+    // Zero-step requests (NONE preset — no approval chain at all) went
+    // straight to APPROVED at submission with no ApprovalStep ever created,
+    // so without this the timeline would just be "Submitted" and nothing
+    // explaining why the status is already APPROVED.
+    if (steps.length === 0) {
+      dated.push({
+        key:         'auto-approved',
+        dotClass:    DOT_CLASS.APPROVED,
+        title:       t('timeline.autoApproved'),
+        statusLabel: t('timeline.statusApproved'),
+        statusClass: 'rdd__step-status--approved',
+        comment:     t('timeline.autoApprovedComment'),
+        timestamp:   request.submittedAt,
+      });
+    }
   }
 
   for (const step of steps) {

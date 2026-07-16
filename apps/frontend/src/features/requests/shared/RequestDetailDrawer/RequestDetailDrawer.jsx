@@ -22,7 +22,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
+import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
 import { formatDate } from '../../../../utils/format';
@@ -39,11 +39,17 @@ import DynamicRequestForm from '../DynamicRequestForm';
 import RequestDrawerHeader from './RequestDrawerHeader';
 import RequestApprovalTimeline from './RequestApprovalTimeline';
 import '../../../../components/SignaturePad/SignatureField.css';
+import '../SplitScreenPreview.css';
 import './RequestDetailDrawer.css';
 
 // Mirrors the backend's PDF_ELIGIBLE_STATUSES (requests.service.js) — a PDF
 // only ever exists once a request has actually been approved.
-const PDF_ELIGIBLE_STATUSES = ['APPROVED', 'IN_PROGRESS', 'COMPLETED'];
+const PDF_ELIGIBLE_STATUSES = ['APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
+
+// Stable reference for the `request?.formData` fallback — a fresh `{}`
+// literal on every render would give `previewFormData`'s useMemo a
+// dependency that "changes every render", defeating the memoization.
+const EMPTY_FORM_DATA = {};
 
 function RequestDetailDrawer({
   requestId,
@@ -57,7 +63,7 @@ function RequestDetailDrawer({
   const { t } = useTranslation('requests');
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
-  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+  const isAdminManager = checkIsAdminManager(user?.role);
   const run = useApiAction(msgApi);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
@@ -71,7 +77,6 @@ function RequestDetailDrawer({
   const [rejectSignatureValue, setRejectSignatureValue] = useState(null);
   const [rejectSignatureDirty, setRejectSignatureDirty] = useState(false);
   const [rejectSignatureError, setRejectSignatureError] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
 
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: queryKeys.requests.detail(requestId),
@@ -117,7 +122,7 @@ function RequestDetailDrawer({
     && pendingStep?.approver?.id === user?.id;
 
   const templateDoc = request?.templateSnapshot ?? request?.requestType?.formTemplate;
-  const formData = request?.formData ?? {};
+  const formData = request?.formData ?? EMPTY_FORM_DATA;
   // Legacy (pre-6B) request types still carry the old flat `{ fields: [...] }`
   // shape — guard against generateHTML() choking on a non-TipTap document.
   const hasTiptapDoc = templateDoc?.type === 'doc';
@@ -142,18 +147,18 @@ function RequestDetailDrawer({
         ? t('detail.fulfillmentHint.awaitingAssignmentRoute', { routing })
         : t('detail.fulfillmentHint.awaitingAssignment');
     }
-    if (status === 'APPROVED' && assignee && !isAssignee && !isDispatcher) {
+    if (status === 'APPROVED' && assignee && !isAssignee && !isAdminManager) {
       return t('detail.fulfillmentHint.assignedToOther', { name: assignee.fullName });
     }
     if (status === 'APPROVED' && assignee && isAssignee) return t('detail.fulfillmentHint.canStart');
-    if (status === 'IN_PROGRESS' && assignee && !isAssignee && !isDispatcher) {
+    if (status === 'IN_PROGRESS' && assignee && !isAssignee && !isAdminManager) {
       return t('detail.fulfillmentHint.inProgressOther', { name: assignee.fullName });
     }
     if (status === 'IN_PROGRESS' && assignee && isAssignee) return t('detail.fulfillmentHint.canComplete');
     if (status === 'COMPLETED') return t('detail.fulfillmentHint.completed');
     if (status === 'REJECTED') return t('detail.fulfillmentHint.rejected');
     return null;
-  }, [showFulfillmentContext, request, user?.id, isDispatcher, t]);
+  }, [showFulfillmentContext, request, user?.id, isAdminManager, t]);
 
   const currentStepLabel = useMemo(() => {
     const pending = request?.approvalSteps?.find((s) => s.status === 'PENDING');
@@ -226,17 +231,15 @@ function RequestDetailDrawer({
 
   async function handleDownloadPdf() {
     if (!request) return;
-    setPdfLoading(true);
     try {
       const blob = await getRequestPdfBlob(request.id);
       const objectUrl = URL.createObjectURL(blob);
       window.open(objectUrl, '_blank', 'noopener,noreferrer');
       // Give the new tab time to actually load the object URL before revoking it.
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      await refetch();
     } catch {
       msgApi?.error(t('detail.pdfFailed'));
-    } finally {
-      setPdfLoading(false);
     }
   }
 
@@ -252,8 +255,12 @@ function RequestDetailDrawer({
         extra={(
           <Space>
             {request && PDF_ELIGIBLE_STATUSES.includes(request.status) && (
-              <Button icon={<FilePdfOutlined />} loading={pdfLoading} onClick={handleDownloadPdf}>
-                {pdfLoading ? t('detail.generatingPdf') : t('detail.downloadPdf')}
+              // Always reads "Download PDF" — clicking is safe even before
+              // pdfGeneratedAt is set, since the lazy GET path generates it
+              // on the spot (also the retry mechanism if a background
+              // generation attempt is still running or already gave up).
+              <Button icon={<FilePdfOutlined />} onClick={handleDownloadPdf}>
+                {t('detail.downloadPdf')}
               </Button>
             )}
             {canAct && (
@@ -276,10 +283,12 @@ function RequestDetailDrawer({
             <div className="rdd__requester">
               <span className="rdd__requester-name">{request.requester?.fullName}</span>
               <span className="rdd__requester-meta">
-                {request.requester?.department}
-                {request.requester?.subsidiary && (
-                  <> · {request.requester.subsidiary} / {request.requester.site}</>
-                )}
+                {[
+                  request.requester?.department,
+                  request.requester?.subsidiary && request.requester?.site
+                    ? `${request.requester.subsidiary} / ${request.requester.site}`
+                    : null,
+                ].filter(Boolean).join(' · ')}
               </span>
             </div>
 
@@ -330,8 +339,12 @@ function RequestDetailDrawer({
                   approvalSteps={request.approvalSteps}
                   chainPreset={request.requestType?.approvalChainPreset}
                   requesterName={request.requester?.fullName}
+                  requesterJobTitle={request.requester?.jobTitle}
+                  requesterCin={request.requester?.cin}
                   submittedAt={request.submittedAt}
                   employeeSignatureImage={request.employeeSignatureImage}
+                  requestId={request.id}
+                  requestStatus={request.status}
                 />
               </div>
             )}
@@ -363,6 +376,7 @@ function RequestDetailDrawer({
                     <DynamicRequestForm
                       formTemplate={templateDoc}
                       activeOwner={pendingStep.stepType}
+                      showSelfApprovalBanner={false}
                       formData={formData}
                       user={user}
                       initialValues={formData}
@@ -399,7 +413,7 @@ function RequestDetailDrawer({
                 </div>
               </Card>
             </Col>
-            <Col xs={24} lg={15}>
+            <Col xs={24} lg={15} className="req-preview-col--sticky">
               <Card size="small" title={t('new.preview')} className="rdd__approve-card">
                 {hasTiptapDoc && (
                   <DocumentPreview
@@ -408,8 +422,12 @@ function RequestDetailDrawer({
                     approvalSteps={request.approvalSteps}
                     chainPreset={request.requestType?.approvalChainPreset}
                     requesterName={request.requester?.fullName}
+                    requesterJobTitle={request.requester?.jobTitle}
+                    requesterCin={request.requester?.cin}
                     submittedAt={request.submittedAt}
                     employeeSignatureImage={request.employeeSignatureImage}
+                    requestId={request.id}
+                    requestStatus={request.status}
                   />
                 )}
               </Card>

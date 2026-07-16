@@ -10,17 +10,17 @@ import { RequestModel } from '../../models/request.model.js';
 import { RequestTypeModel } from '../../models/request-type.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { validateFormData, filterFormDataByOwner, applyComputedFields } from '../../lib/tiptap-template.js';
-import { assertCanSubmitRequests, buildApprovalSteps, resolveFieldOwners } from '../../lib/approval-chain.js';
+import { assertCanSubmitRequests, buildApprovalSteps, resolveFieldOwners, resolveSelfMatchedOwners } from '../../lib/approval-chain.js';
 import { snapshotUserSignature } from '../signatures/signatures.service.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES, APPROVAL_CHAIN_PRESETS, APPROVAL_STEP_STATUS, REQUEST_SORT_FIELDS, REQUEST_STATUS, FIELD_OWNERS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
-import { ROLES } from '../../lib/roles.js';
-import { isDispatcher, canViewRequest } from './requests.authz.js';
-import { requireRequest, requireRequester, resolveAssigneeId, finalizePdfForRequest } from './requests.helpers.js';
+import { ROLES, userHasRole } from '../../lib/roles.js';
+import { isAdminManager, canViewRequest } from './requests.authz.js';
+import { requireRequest, requireRequester, resolveAssigneeId, finalizePdfForRequest, invalidateStatsCache } from './requests.helpers.js';
 import { getObjectStream } from '../../lib/object-storage.js';
 
-const PDF_ELIGIBLE_STATUSES = [REQUEST_STATUS.APPROVED, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.COMPLETED];
+const PDF_ELIGIBLE_STATUSES = [REQUEST_STATUS.APPROVED, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.COMPLETED, REQUEST_STATUS.REJECTED];
 
 async function requireActiveType(requestTypeId) {
   const type = await RequestTypeModel.findById(requestTypeId);
@@ -49,6 +49,23 @@ function attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage) {
   }
 }
 
+/**
+ * Draft-time equivalent of resolveFieldOwners() — a draft has no
+ * ApprovalStep rows yet (those only get built at actual submission), so
+ * self-matched owner roles (F12) have to be resolved hypothetically here
+ * instead of read off real steps, or a requester's own self-matched fields
+ * would be silently stripped by filterFormDataByOwner every time they save a
+ * draft, well before submitRequest ever gets a chance to see them.
+ */
+async function resolveDraftOwnerScope(preset, requester) {
+  const selfMatched = await resolveSelfMatchedOwners(preset, requester);
+  const fieldOwners = {
+    [FIELD_OWNERS.REQUESTER]: requester.id,
+    ...Object.fromEntries(selfMatched.map((owner) => [owner, requester.id])),
+  };
+  return { fieldOwners, ownerScope: [FIELD_OWNERS.REQUESTER, ...selfMatched] };
+}
+
 function assertHasRoutingInfo(user) {
   if (!user?.subsidiary || !user?.site) {
     throw createError(
@@ -63,19 +80,28 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   assertCanSubmitRequests(requester);
   assertHasRoutingInfo(requester);
 
-  const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
+  // Minted before buildApprovalSteps so an auto-approved step's decidedAt can
+  // never sort earlier than this request's own submittedAt below.
+  const now = new Date();
+
+  const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester, now);
   const fieldOwners = resolveFieldOwners({ requesterId: requester.id, approvalSteps });
+  // Steps already resolved to the requester themselves — cheaper than a
+  // second resolveSelfMatchedOwners() pass since buildApprovalSteps already
+  // did this same resolution to build approvalSteps above.
+  const selfMatchedOwners = approvalSteps
+    .filter((step) => step.approverId === requester.id)
+    .map((step) => step.stepType);
   const ownedFormData = applyComputedFields(
     type.formTemplate,
     filterFormDataByOwner(type.formTemplate, formData, fieldOwners, requester.id),
   );
-  validateFormData(type.formTemplate, ownedFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
+  validateFormData(type.formTemplate, ownedFormData, { ownerScope: [FIELD_OWNERS.REQUESTER, ...selfMatchedOwners] });
 
   const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
   attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage);
 
   const status = resolveSubmitStatus(type.approvalChainPreset, approvalSteps);
-  const now = new Date();
 
   // Auto-assign immediately on submit, regardless of chain length — routing
   // is based on the requester's subsidiary/site, which doesn't change during
@@ -106,7 +132,8 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
   // APPROVED — the only other PDF trigger (chain-completion) never fires for
   // them, so this is their sole generation point.
   if (created.status === REQUEST_STATUS.APPROVED) {
-    await finalizePdfForRequest(created.id);
+    // Fire-and-forget — see the comment in requests.approval.js's approveRequest.
+    finalizePdfForRequest(created.id);
   }
 
   return created;
@@ -115,6 +142,12 @@ async function persistSubmittedRequest({ type, requester, title, description, fo
 function buildRequestOrderBy(sortBy = 'submittedAt', sortOrder = 'desc') {
   const field = REQUEST_SORT_FIELDS.includes(sortBy) ? sortBy : 'submittedAt';
   const order = sortOrder === 'asc' ? 'asc' : 'desc';
+  // submittedAt is the only sortable field that can be null (DRAFT requests
+  // haven't been submitted yet). Postgres's un-annotated default puts nulls
+  // FIRST on a descending sort — meaning drafts would jump to the very top
+  // of "My Requests" ahead of everything actually submitted. Pin nulls last
+  // regardless of direction so a draft never outranks real submissions.
+  if (field === 'submittedAt') return { submittedAt: { sort: order, nulls: 'last' } };
   return { [field]: order };
 }
 
@@ -148,13 +181,13 @@ export async function listRequests(
   // that role when mine isn't set, e.g. the dispatcher's RequestsQueuePage).
   if (mine) {
     where.requesterId = user.id;
-  } else if (user.role === ROLES.IT_ADMINISTRATOR) {
+  } else if (userHasRole(user, ROLES.IT_ADMINISTRATOR)) {
     // Employee/Manager: own requests only
     // IT Admin:
-    //   - Dispatcher sees all non-draft requests
+    //   - AdminManager (Head of IT) sees all non-draft requests
     //   - Regular IT admin sees assigned non-draft requests only
     where.NOT = { status: REQUEST_STATUS.DRAFT };
-    if (!isDispatcher(user)) {
+    if (!isAdminManager(user)) {
       where.assigneeId = user.id;
     }
   } else {
@@ -166,6 +199,7 @@ export async function listRequests(
     where.OR = [
       { title: { contains: resolvedSearch, mode: 'insensitive' } },
       { requestType: { name: { contains: resolvedSearch, mode: 'insensitive' } } },
+      { requester: { fullName: { contains: resolvedSearch, mode: 'insensitive' } } },
     ];
   }
 
@@ -182,10 +216,10 @@ export async function listRequests(
     };
   }
 
-  // Assignee filtering is meaningful only for IT admins, and only dispatcher can
-  // query unassigned / arbitrary assignees. For regular IT admin it's always self.
-  // Never applies to a mine=true "my own requests" query.
-  if (!mine && user.role === ROLES.IT_ADMINISTRATOR && isDispatcher(user)) {
+  // Assignee filtering is meaningful only for IT admins, and only an
+  // AdminManager can query unassigned / arbitrary assignees. For regular IT
+  // admin it's always self. Never applies to a mine=true "my own requests" query.
+  if (!mine && userHasRole(user, ROLES.IT_ADMINISTRATOR) && isAdminManager(user)) {
     if (unassigned === true) where.assigneeId = null;
     else if (assigneeId) where.assigneeId = assigneeId;
   }
@@ -263,12 +297,14 @@ export async function createRequest(data, user) {
       userId:     user.id,
     });
 
+    await invalidateStatsCache();
+
     return request;
   }
 
-  const fieldOwners = resolveFieldOwners({ requesterId: user.id, approvalSteps: [] });
+  const { fieldOwners, ownerScope } = await resolveDraftOwnerScope(type.approvalChainPreset, requester);
   const ownedFormData = filterFormDataByOwner(type.formTemplate, data.formData, fieldOwners, user.id);
-  validateFormData(type.formTemplate, ownedFormData, { partial: true, ownerScope: FIELD_OWNERS.REQUESTER });
+  validateFormData(type.formTemplate, ownedFormData, { partial: true, ownerScope });
 
   const request = await RequestModel.createRequest({
     title:            data.title ?? type.name,
@@ -308,14 +344,15 @@ export async function updateRequest(id, data, user) {
     );
   }
 
-  await requireActiveType(request.requestType.id);
+  const type = await requireActiveType(request.requestType.id);
 
   let ownedFormData = data.formData;
   if (data.formData) {
     const templateDoc = request.templateSnapshot ?? request.requestType.formTemplate;
-    const fieldOwners = resolveFieldOwners({ requesterId: request.requester.id, approvalSteps: [] });
+    const requester = await requireRequester(user.id);
+    const { fieldOwners, ownerScope } = await resolveDraftOwnerScope(type.approvalChainPreset, requester);
     ownedFormData = filterFormDataByOwner(templateDoc, data.formData, fieldOwners, user.id);
-    validateFormData(templateDoc, ownedFormData, { partial: true, ownerScope: FIELD_OWNERS.REQUESTER });
+    validateFormData(templateDoc, ownedFormData, { partial: true, ownerScope });
   }
 
   const updated = await RequestModel.updateRequest(id, {
@@ -358,14 +395,18 @@ export async function submitRequest(id, user) {
   assertHasRoutingInfo(requester);
   const templateDoc = request.templateSnapshot ?? type.formTemplate;
   const finalFormData = applyComputedFields(templateDoc, request.formData ?? {});
-  validateFormData(templateDoc, finalFormData, { ownerScope: FIELD_OWNERS.REQUESTER });
+  const selfMatchedOwners = await resolveSelfMatchedOwners(type.approvalChainPreset, requester);
+  validateFormData(templateDoc, finalFormData, { ownerScope: [FIELD_OWNERS.REQUESTER, ...selfMatchedOwners] });
 
   const employeeSignatureImage = await snapshotUserSignature(requester.signatureImage);
 
-  const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester);
+  // Minted before buildApprovalSteps so an auto-approved step's decidedAt can
+  // never sort earlier than this request's own submittedAt below.
+  const now = new Date();
+
+  const approvalSteps = await buildApprovalSteps(type.approvalChainPreset, requester, now);
   attachSelfApprovalSignatures(approvalSteps, employeeSignatureImage);
   const status = resolveSubmitStatus(type.approvalChainPreset, approvalSteps);
-  const now = new Date();
 
   // Auto-assign immediately on submit, regardless of chain length — see
   // persistSubmittedRequest() above for the rationale.
@@ -373,11 +414,12 @@ export async function submitRequest(id, user) {
   const assignedAt = assigneeId ? now : null;
 
   const updated = await RequestModel.submitDraft(id, {
-    status, approvalSteps, assigneeId, assignedAt, formData: finalFormData, employeeSignatureImage,
+    status, approvalSteps, assigneeId, assignedAt, formData: finalFormData, employeeSignatureImage, submittedAt: now,
   });
 
   if (updated.status === REQUEST_STATUS.APPROVED) {
-    await finalizePdfForRequest(updated.id);
+    // Fire-and-forget — see the comment in requests.approval.js's approveRequest.
+    finalizePdfForRequest(updated.id);
   }
 
   await writeAuditLog({
@@ -388,6 +430,8 @@ export async function submitRequest(id, user) {
     detailsParams: { title: updated.title, typeName: type.name },
     userId:     user.id,
   });
+
+  await invalidateStatsCache();
 
   return updated;
 }
@@ -402,10 +446,12 @@ export async function listPendingApprovals(user, { page, limit, search, q } = {}
   return { requests, total, page, limit };
 }
 
-export async function listApprovalHistory(user, { page, limit, search, q, status, statuses } = {}) {
+export async function listApprovalHistory(user, { page, limit, search, q, status, statuses, sortBy, sortOrder } = {}) {
   const resolvedSearch = (search ?? q)?.trim();
   const [requests, total] = await Promise.all([
-    RequestModel.findDecidedForApprover({ approverId: user.id, page, limit, search: resolvedSearch, status, statuses }),
+    RequestModel.findDecidedForApprover({
+      approverId: user.id, page, limit, search: resolvedSearch, status, statuses, sortBy, sortOrder,
+    }),
     RequestModel.countDecidedForApprover({ approverId: user.id, search: resolvedSearch, status, statuses }),
   ]);
 

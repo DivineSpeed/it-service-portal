@@ -121,17 +121,51 @@ export function formatVariableValue(variable, value) {
   return String(value);
 }
 
+// Same set requests.service.js's PDF_ELIGIBLE_STATUSES uses — a request only
+// gets a real "final" document once its outcome is decided.
+const FINAL_STATUSES = ['APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
+
+/**
+ * Why a field is empty in a *final* document — only meaningful once the
+ * request has actually been decided (still-in-progress screens keep the
+ * plain `[Label]` placeholder, unchanged):
+ *  - 'not_reached': the field's owning step was REJECTED or SKIPPED — the
+ *    chain stopped before this section could ever be filled (reject never
+ *    collects formData, and a rejection SKIPs every later WAITING step).
+ *  - 'optional': the owner had their chance (APPROVED, or REQUESTER — always
+ *    enforced at submission) and simply left it blank.
+ */
+function resolveEmptyFieldReason(variable, approvalSteps) {
+  if (variable.owner === 'REQUESTER') return 'optional';
+  const step = approvalSteps?.find((s) => s.stepType === variable.owner);
+  if (step?.status === 'REJECTED' || step?.status === 'SKIPPED') return 'not_reached';
+  return 'optional';
+}
+
 /**
  * Clone `doc`, injecting each variable node's current formData value into
  * `attrs.value` — used to render a filled preview without mutating the
- * original template or snapshot.
+ * original template or snapshot. Once the request is in a terminal status,
+ * also injects `attrs.emptyReason` for any still-empty field (see
+ * resolveEmptyFieldReason) so the final document can render accurate "not
+ * provided" vs. "process never reached this" wording instead of a bare
+ * `[Label]` placeholder.
+ * @param {{ approvalSteps?: Array, requestStatus?: string }} [context]
  */
-export function mergeFormDataIntoDoc(doc, formData = {}) {
+export function mergeFormDataIntoDoc(doc, formData = {}, { approvalSteps, requestStatus } = {}) {
+  const isFinal = FINAL_STATUSES.includes(requestStatus);
+
   function clone(node) {
     if (!node || typeof node !== 'object') return node;
     const next = { ...node };
     if (node.type === 'variable') {
-      next.attrs = { ...node.attrs, value: formData?.[node.attrs?.name] ?? null };
+      const value = formData?.[node.attrs?.name] ?? null;
+      const isEmpty = value === null || value === undefined || value === '';
+      next.attrs = {
+        ...node.attrs,
+        value,
+        emptyReason: isFinal && isEmpty ? resolveEmptyFieldReason(node.attrs, approvalSteps) : null,
+      };
     }
     if (Array.isArray(node.content)) {
       next.content = node.content.map(clone);

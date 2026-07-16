@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../../../../constants/queryKeys';
+import { extractVariables } from '../../shared/tiptap/template';
 import { getRootTemplate, updateRootTemplate } from '../../../../services/rootTemplateService';
 import TemplateEditor from '../components/TemplateEditor';
 import './RequestTypeEditorPage.css';
@@ -82,11 +83,15 @@ export default function RootTemplateEditorPage() {
           message={t('catalog.template.validationIssues')}
           description={
             <ul>
-              {fieldErrors.map((f) => (
-                <li key={`${f.field}-${f.message}`}>
-                  {f.field}: {t(`catalog.template.validationCodes.${f.message}`, { defaultValue: f.message })}
-                </li>
-              ))}
+              {fieldErrors.map((f) => {
+                const code = f.code ?? f.message;
+                const message = t(`catalog.template.validationCodes.${code}`, { defaultValue: code });
+                if (f.field === '__document__') {
+                  return <li key={code}>{message}</li>;
+                }
+                const variableLabel = doc ? extractVariables(doc).find((v) => v.name === f.field)?.label : null;
+                return <li key={`${f.field}-${code}`}>{variableLabel ?? f.field}: {message}</li>;
+              })}
             </ul>
           }
         />

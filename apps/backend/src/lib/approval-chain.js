@@ -145,9 +145,13 @@ export async function resolveApproverId(stepType, requester) {
  *
  * @param {string} preset — ApprovalChainPreset value
  * @param {{ id: string, managerId?: string|null, jobTitle?: string|null }} requester
+ * @param {Date} [now] — shared submission timestamp, so an auto-approved
+ *   step's decidedAt never sorts earlier than the request's own submittedAt
+ *   (both callers mint one `now` and reuse it for everything). Defaults to a
+ *   fresh Date if omitted, e.g. from a test calling this in isolation.
  * @returns {Promise<Array<{ order: number, stepType: string, approverId: string, status: string, decidedAt?: Date, comment?: string }>>}
  */
-export async function buildApprovalSteps(preset, requester) {
+export async function buildApprovalSteps(preset, requester, now = new Date()) {
   const sequence = CHAIN_STEP_SEQUENCES[preset] ?? [];
 
   const steps = [];
@@ -164,7 +168,7 @@ export async function buildApprovalSteps(preset, requester) {
       steps.push({
         order: i + 1, stepType, approverId,
         status:    APPROVAL_STEP_STATUS.APPROVED,
-        decidedAt: new Date(),
+        decidedAt: now,
         comment,
       });
     } else {
@@ -177,6 +181,36 @@ export async function buildApprovalSteps(preset, requester) {
   }
 
   return steps;
+}
+
+/**
+ * Which non-REQUESTER owner roles would resolve to the given user themselves
+ * if they submitted a request of this chain preset right now (F12) — used to
+ * let a requester who also happens to hold one of these approval titles fill
+ * that step's owned fields as part of their own submit-time form, instead of
+ * that data being silently skipped when the step auto-approves. Resolution
+ * failures (e.g. no line manager, no titleholder configured yet) just mean
+ * "not a match" here — the real submit-time error for those cases is thrown
+ * elsewhere, this is only ever an informational hint for the fill form.
+ * @param {string} preset
+ * @param {{ id: string, managerId?: string|null, jobTitle?: string|null }} requester
+ * @returns {Promise<string[]>}
+ */
+export async function resolveSelfMatchedOwners(preset, requester) {
+  const sequence = CHAIN_STEP_SEQUENCES[preset] ?? [];
+  const matched = [];
+
+  for (const stepType of sequence) {
+    try {
+      const approverId = await resolveApproverId(stepType, requester);
+      if (approverId === requester.id) matched.push(stepType);
+    } catch {
+      // Not resolvable right now (no manager assigned, no titleholder, etc.)
+      // — not this requester's own step either way, nothing to flag.
+    }
+  }
+
+  return matched;
 }
 
 /**

@@ -137,7 +137,7 @@ export function createSeedSignatureGenerator() {
   let pagePromise = null;
 
   async function getPage() {
-    if (!browserPromise) browserPromise = puppeteer.launch();
+    if (!browserPromise) browserPromise = puppeteer.launch({ headless: true });
     if (!pagePromise) {
       pagePromise = browserPromise.then(async (browser) => {
         const page = await browser.newPage();

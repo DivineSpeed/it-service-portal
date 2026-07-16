@@ -27,7 +27,6 @@ export const ERROR_CODES = {
   USER_ALREADY_DELETED:  'USER_ALREADY_DELETED',
   USER_NOT_DELETED:      'USER_NOT_DELETED',
   MANAGER_NOT_FOUND:     'MANAGER_NOT_FOUND',
-  INVALID_MANAGER_ROLE:  'INVALID_MANAGER_ROLE',
 
   // ── Request management (Sprint 2) ───────────────────────────────────────────
   REQUEST_NOT_FOUND:          'REQUEST_NOT_FOUND',

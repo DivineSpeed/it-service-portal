@@ -2,17 +2,17 @@
  * Requests Authorization — view/action guards specific to the requests module.
  */
 
-import { ROLES } from '../../lib/roles.js';
+import { ROLES, userHasRole } from '../../lib/roles.js';
 import { REQUEST_STATUS } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
-import { isDispatcher, assertDispatcher } from '../../lib/authz.js';
+import { isAdminManager, assertAdminManager } from '../../lib/authz.js';
 import { requireRequester } from './requests.helpers.js';
 
-export { isDispatcher, assertDispatcher };
+export { isAdminManager, assertAdminManager };
 
 export function canViewRequest(user, request) {
-  if (user.role === ROLES.IT_ADMINISTRATOR) {
-    if (isDispatcher(user)) return request.status !== REQUEST_STATUS.DRAFT;
+  if (userHasRole(user, ROLES.IT_ADMINISTRATOR)) {
+    if (isAdminManager(user)) return request.status !== REQUEST_STATUS.DRAFT;
     if (request.assignee?.id === user.id && request.status !== REQUEST_STATUS.DRAFT) return true;
   }
   if (request.requester.id === user.id) return true;
@@ -25,13 +25,18 @@ export function assertAssignedActor(user, request) {
   }
 }
 
+/**
+ * Assignable pool is single-role IT_ADMINISTRATOR only — a dual-role holder
+ * (Head of IT) routes/assigns work but never personally processes it, so
+ * they're excluded as a target even though they do hold IT_ADMINISTRATOR.
+ */
 export async function requireItAdminAssignee(id) {
   if (!id) {
     throw createError(400, 'Assignee user id is required');
   }
   const user = await requireRequester(id);
-  if (user.role !== ROLES.IT_ADMINISTRATOR) {
-    throw createError(400, 'Assignee must be an IT admin');
+  if (!userHasRole(user, ROLES.IT_ADMINISTRATOR) || isAdminManager(user)) {
+    throw createError(400, 'Assignee must be a regular IT admin');
   }
   return user;
 }

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import useAuthStore from '../../../../store/authStore';
-import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
+import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import { queryKeys } from '../../../../constants/queryKeys';
 import {
@@ -33,7 +33,7 @@ export default function RequestCatalogCategoriesPage() {
   const { t } = useTranslation('requests');
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+  const isAdminManager = checkIsAdminManager(user?.role);
 
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
@@ -50,7 +50,7 @@ export default function RequestCatalogCategoriesPage() {
   const { data: categories = [], isLoading, refetch } = useQuery({
     queryKey: queryKeys.requestCategories.admin,
     queryFn:  getRequestCategoriesAdmin,
-    enabled:  isDispatcher,
+    enabled:  isAdminManager,
   });
 
   const filtered = useMemo(() => {
@@ -133,7 +133,7 @@ export default function RequestCatalogCategoriesPage() {
     navigate(`/admin/request-catalog/${categoryId}`);
   }, [navigate]);
 
-  if (!isDispatcher) {
+  if (!isAdminManager) {
     return null;
   }
 

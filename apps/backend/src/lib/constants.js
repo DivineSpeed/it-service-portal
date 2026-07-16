@@ -27,11 +27,13 @@ export const AUDIT_ACTIONS = Object.freeze({
   FORCE_LOGOUT:      'FORCE_LOGOUT',
   MANAGER_ASSIGNED:  'MANAGER_ASSIGNED',
   MANAGER_REMOVED:   'MANAGER_REMOVED',
+  PROFILE_UPDATED:   'PROFILE_UPDATED',
   // Sprint 2 — requests
   REQUEST_CREATED:   'REQUEST_CREATED',
   REQUEST_SUBMITTED: 'REQUEST_SUBMITTED',
   REQUEST_APPROVED:  'REQUEST_APPROVED',
   REQUEST_REJECTED:  'REQUEST_REJECTED',
+  REQUEST_ASSIGNED:  'REQUEST_ASSIGNED',
   REQUEST_STARTED:   'REQUEST_STARTED',
   REQUEST_COMPLETED:      'REQUEST_COMPLETED',
   REQUEST_TYPE_CREATED: 'REQUEST_TYPE_CREATED',
@@ -89,6 +91,14 @@ export const REQUEST_SORT_FIELDS = Object.freeze([
   'createdAt',
 ]);
 
+/** GET /requests/approval-history — allowed sort fields. `decidedAt` isn't a
+ * column on Request (it lives on the caller's own ApprovalStep row), so it
+ * needs a distinct query path — see RequestModel.findDecidedForApprover. */
+export const APPROVAL_HISTORY_SORT_FIELDS = Object.freeze([
+  'submittedAt',
+  'decidedAt',
+]);
+
 // ─── Request approval (Sprint 2) ──────────────────────────────────────────────
 
 /** Canonical AD jobTitle values — must match Active Directory exactly */
@@ -97,9 +107,6 @@ export const APPROVAL_TITLES = Object.freeze({
   INFO_RESP_DICK:   'Head of IT - Dick',
   INFO_RESP_PGH:    'Head of IT - PGH',
 });
-
-/** Canonical AD jobTitle value for the dispatcher */
-export const DISPATCHER_TITLE = 'IT Dispatcher';
 
 export const APPROVAL_CHAIN_PRESETS = Object.freeze({
   NONE:             'NONE',
@@ -156,4 +163,11 @@ export const APPROVAL_STEP_STATUS = Object.freeze({
   APPROVED: 'APPROVED',
   REJECTED: 'REJECTED',
   SKIPPED:  'SKIPPED',
+});
+
+/** Mirrors the Prisma RequestProgressEventType enum in schema.prisma. */
+export const REQUEST_PROGRESS_EVENT_TYPE = Object.freeze({
+  STARTED:   'STARTED',
+  COMPLETED: 'COMPLETED',
+  RESET:     'RESET',
 });

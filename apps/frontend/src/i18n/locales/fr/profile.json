@@ -10,7 +10,9 @@
     "department": "Service",
     "jobTitle": "Poste",
     "subsidiary": "Filiale",
-    "site": "Site"
+    "site": "Site",
+    "manager": "Responsable",
+    "notSet": "Non défini"
   },
   "signature": {
     "title": "Ma signature",

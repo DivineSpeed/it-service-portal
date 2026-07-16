@@ -10,7 +10,7 @@ import { UserModel, nonDeletedUserWhere } from '../../models/user.model.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { toPrismaPage } from '../../lib/pagination.js';
-import { ROLES } from '../../lib/roles.js';
+import { ROLES, userHasRole } from '../../lib/roles.js';
 import { cacheGet, cacheSet, cacheDel, TTL } from '../../lib/cache.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
@@ -53,16 +53,16 @@ export async function getUserById(id) {
 
 // ─── changeUserRole ───────────────────────────────────────────────────────────
 
-export async function changeUserRole(adminId, targetId, newRole) {
+export async function changeUserRole(adminId, targetId, newRoles) {
   const target = await requireUser(targetId);
-  const updated = await UserModel.updateRole(targetId, newRole);
+  const updated = await UserModel.updateRole(targetId, newRoles);
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.ROLE_CHANGED,
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
     detailsKey: 'roleChanged',
-    detailsParams: { name: target.fullName, from: target.role, to: newRole },
+    detailsParams: { name: target.fullName, from: target.role.join(', '), to: newRoles.join(', ') },
     userId:     adminId,
   });
 
@@ -168,8 +168,16 @@ export async function reassignManager(adminId, targetId, managerId) {
   if (managerId !== null) {
     const manager = await UserModel.findById(managerId);
     if (!manager) throw createError(404, 'Manager not found', ERROR_CODES.MANAGER_NOT_FOUND);
-    if (manager.role !== ROLES.MANAGER) {
-      throw createError(400, 'The specified user does not have the MANAGER role', ERROR_CODES.INVALID_MANAGER_ROLE);
+
+    // Anyone can be assigned as a manager now — not just existing MANAGER-role
+    // users. An Employee-only manager is auto-promoted to MANAGER (one-way,
+    // never auto-demoted later) since MANAGER already implies every Employee
+    // permission and there's no benefit to holding both at once. An
+    // IT_ADMINISTRATOR-only manager's role is deliberately left untouched —
+    // they gain Approvals/History visibility via the independent "has direct
+    // reports" signal (AdminLayout), never an automatic AdminManager promotion.
+    if (!userHasRole(manager, ROLES.MANAGER) && !userHasRole(manager, ROLES.IT_ADMINISTRATOR)) {
+      await UserModel.updateRole(manager.id, [ROLES.MANAGER]);
     }
   }
 
@@ -180,6 +188,27 @@ export async function reassignManager(adminId, targetId, managerId) {
     entityType: ENTITY_TYPES.USER,
     entityId:   targetId,
     detailsKey: managerId ? 'managerAssigned' : 'managerRemoved',
+    detailsParams: { name: target.fullName },
+    userId:     adminId,
+  });
+
+  await invalidateUserCaches();
+  return updated;
+}
+
+// ─── updateUserProfile ────────────────────────────────────────────────────────
+// Admin-set fallback for fields a real company AD may not reliably supply —
+// see auth.service.js's login sync, which leaves these alone once set here.
+
+export async function updateUserProfile(adminId, targetId, fields) {
+  const target = await requireUser(targetId);
+  const updated = await UserModel.updateProfile(targetId, fields);
+
+  await writeAuditLog({
+    action:     AUDIT_ACTIONS.PROFILE_UPDATED,
+    entityType: ENTITY_TYPES.USER,
+    entityId:   targetId,
+    detailsKey: 'profileUpdated',
     detailsParams: { name: target.fullName },
     userId:     adminId,
   });

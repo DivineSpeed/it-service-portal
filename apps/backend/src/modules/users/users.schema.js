@@ -12,11 +12,18 @@ import { USER_SORT_FIELDS, SORT_ORDERS } from '../../lib/constants.js';
 
 // ─── Body schemas ─────────────────────────────────────────────────────────────
 
-/** PATCH /users/:id/role */
+/** PATCH /users/:id/role — a real multi-role set (User.role is Role[]), not a
+ * single value; at least one role required, duplicates are meaningless so
+ * rejected outright rather than silently deduped. */
 export const UpdateRoleSchema = z.object({
-  role: z.enum([ROLES.EMPLOYEE, ROLES.MANAGER, ROLES.IT_ADMINISTRATOR], {
-    errorMap: () => ({ message: `Role must be one of: ${Object.values(ROLES).join(', ')}` }),
-  }),
+  role: z.array(
+    z.enum([ROLES.EMPLOYEE, ROLES.MANAGER, ROLES.IT_ADMINISTRATOR], {
+      errorMap: () => ({ message: `Role must be one of: ${Object.values(ROLES).join(', ')}` }),
+    }),
+  ).min(1, 'At least one role is required').refine(
+    (roles) => new Set(roles).size === roles.length,
+    { message: 'Duplicate roles are not allowed' },
+  ),
 });
 
 /** PATCH /users/:id/status */
@@ -28,6 +35,21 @@ export const UpdateStatusSchema = z.object({
 export const UpdateManagerSchema = z.object({
   managerId: z.string().uuid('managerId must be a valid UUID').nullable(),
 });
+
+/** PATCH /users/:id/profile — admin-set fallback for fields a real AD may not
+ * reliably supply (see auth.service.js's login sync). At least one field
+ * required; each is nullable so an admin can also explicitly clear one back
+ * to "not set" rather than only ever being able to fill it in. */
+export const UpdateProfileSchema = z.object({
+  fullName:   z.string().trim().min(1).max(200).optional(),
+  department: z.string().trim().min(1).max(200).nullable().optional(),
+  jobTitle:   z.string().trim().min(1).max(200).nullable().optional(),
+  subsidiary: z.string().trim().min(1).max(80).nullable().optional(),
+  site:       z.string().trim().min(1).max(80).nullable().optional(),
+}).refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'At least one field must be provided' },
+);
 
 /** Route params with a user UUID */
 export const UserIdParamsSchema = z.object({

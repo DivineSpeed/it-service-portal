@@ -49,15 +49,35 @@ export async function runManagerReassignmentTests(h, ctx) {
     };
   });
 
-  await test('Assign non-manager user as manager → 400', async () => {
+  await test('Assigning an Employee-only user as a manager auto-promotes them to MANAGER (one-way)', async () => {
     if (!ctx.employeeId) return { pass: false, detail: 'No employee ID' };
+
+    // Any employee can be a manager now — find one distinct from the
+    // employee under test to avoid a confusing self-referential assignment.
+    const { json: empListJson } = await req('GET', '/api/v1/users?role=EMPLOYEE&limit=50', { cookie: ctx.adminCookie });
+    const candidate = (empListJson?.data ?? []).find((u) => u.id !== ctx.employeeId);
+    if (!candidate) return { pass: false, detail: 'No distinct Employee-only user in seed data' };
+
     const { json, status } = await req('PATCH', `/api/v1/users/${ctx.employeeId}/manager`, {
       cookie: ctx.adminCookie,
-      body: { managerId: ctx.employeeId },
+      body: { managerId: candidate.id },
     });
+    if (status !== 200 || json?.data?.user?.managerId !== candidate.id) {
+      return { pass: false, detail: `Got ${status}, managerId=${json?.data?.user?.managerId}` };
+    }
+
+    const { json: managerJson } = await req('GET', `/api/v1/users/${candidate.id}`, { cookie: ctx.adminCookie });
+    const promotedRole = managerJson?.data?.user?.role ?? [];
+
+    // Cleanup: demote back to EMPLOYEE so a re-run finds the same starting state.
+    await req('PATCH', `/api/v1/users/${candidate.id}/role`, {
+      cookie: ctx.adminCookie,
+      body: { role: ['EMPLOYEE'] },
+    });
+
     return {
-      pass: status === 400 && json?.error?.code === 'INVALID_MANAGER_ROLE',
-      detail: `Got ${status}, code=${json?.error?.code ?? 'missing'}`,
+      pass: promotedRole.length === 1 && promotedRole[0] === 'MANAGER',
+      detail: `promoted role=${JSON.stringify(promotedRole)}`,
     };
   });
 

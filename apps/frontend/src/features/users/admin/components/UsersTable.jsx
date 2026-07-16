@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Table } from 'antd';
+import { useTranslation } from 'react-i18next';
 
 function UsersTable({
   users,
@@ -10,6 +11,8 @@ function UsersTable({
   meta,
   onPageChange,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="admin-dashboard__table-wrap">
       <Table
@@ -26,6 +29,7 @@ function UsersTable({
           pageSize:        meta.limit,
           total:           meta.total,
           showSizeChanger: false,
+          showTotal:       (total) => t('common:table.total', { count: total }),
           onChange:        onPageChange,
         }}
       />

@@ -32,7 +32,7 @@ model User {
   subsidiary     String?
   site           String?
   jobTitle       String?
-  role           Role      @default(EMPLOYEE)
+  role           Role[]    @default([EMPLOYEE])
   signatureImage String? // reusable default signature (object-storage URL) — see Request.employeeSignatureImage/ApprovalStep.signatureImage for the immutable per-decision snapshot
   isActive       Boolean   @default(true)
   lastLoginAt    DateTime?
@@ -57,6 +57,9 @@ model User {
   requestsAssigned  Request[]               @relation("RequestAssignee")
   approvalSteps     ApprovalStep[]          @relation("ApprovalStepApprover")
   assignmentRules   RequestAssignmentRule[]
+  assignmentEventsAsAssignee RequestAssignmentEvent[] @relation("RequestAssignmentEventAssignee")
+  assignmentEventsAsActor    RequestAssignmentEvent[] @relation("RequestAssignmentEventActor")
+  progressEventsAsActor      RequestProgressEvent[]   @relation("RequestProgressEventActor")
 
   @@map("users")
 }
@@ -296,12 +299,72 @@ model Request {
   assigneeId String?
   assignee   User?   @relation("RequestAssignee", fields: [assigneeId], references: [id])
 
-  approvalSteps ApprovalStep[]
+  approvalSteps    ApprovalStep[]
+  assignmentEvents RequestAssignmentEvent[]
+  progressEvents   RequestProgressEvent[]
 
   @@index([requesterId])
   @@index([status])
   @@index([requestTypeId])
   @@map("requests")
+}
+
+// One row per fulfillment-assignment moment (the initial rule-based
+// auto-assign at submission, plus every manual dispatcher reassignment
+// after that) — Request.assigneeId/assignedAt alone only ever holds the
+// CURRENT assignment, so a reassignment silently erased the original one
+// from view. This gives the approval timeline real history to render
+// instead of a single overwritable pair.
+model RequestAssignmentEvent {
+  id         String   @id @default(uuid())
+  order      Int // 1, 2, 3... — stable ordering for same-instant events
+  assignedAt DateTime @default(now())
+
+  requestId String
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  // null = cleared/unassigned (e.g. dispatcher removed the assignee)
+  assigneeId String?
+  assignee   User?   @relation("RequestAssignmentEventAssignee", fields: [assigneeId], references: [id])
+
+  // null = automatic (rule-based, at submission) rather than a dispatcher action
+  assignedById String?
+  assignedBy   User?   @relation("RequestAssignmentEventActor", fields: [assignedById], references: [id])
+
+  @@unique([requestId, order])
+  @@index([requestId])
+  @@map("request_assignment_events")
+}
+
+enum RequestProgressEventType {
+  STARTED
+  COMPLETED
+  RESET
+}
+
+// One row per fulfillment-progress transition (started, completed, or reset
+// by a mid-fulfillment reassignment) — Request.status/startedAt/completedAt
+// alone only ever hold the CURRENT state, so a reassignment mid-progress
+// silently erased "who started it, and when" the moment status rolled back
+// to APPROVED. This gives the timeline full history even though the live
+// row's own state resets. Unlike RequestAssignmentEvent's assignedById,
+// actorId is never null here — every transition (including RESET, whose
+// actor is the dispatcher performing the reassignment) has a real actor.
+model RequestProgressEvent {
+  id         String                   @id @default(uuid())
+  order      Int // 1, 2, 3... — stable ordering for same-instant events
+  type       RequestProgressEventType
+  occurredAt DateTime                 @default(now())
+
+  requestId String
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  actorId String
+  actor   User   @relation("RequestProgressEventActor", fields: [actorId], references: [id])
+
+  @@unique([requestId, order])
+  @@index([requestId])
+  @@map("request_progress_events")
 }
 
 // Singleton (fixed id "root") — the starter TipTap doc new request types are

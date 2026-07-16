@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { paginationSchema } from '../../lib/pagination.js';
 import { REQUEST_STATUSES } from '../../lib/constants.js';
-import { REQUEST_SORT_FIELDS, SORT_ORDERS } from '../../lib/constants.js';
+import { REQUEST_SORT_FIELDS, APPROVAL_HISTORY_SORT_FIELDS, SORT_ORDERS } from '../../lib/constants.js';
 
 export const createRequestSchema = z.object({
   requestTypeId: z.string().min(1).max(64),
@@ -77,7 +77,10 @@ const searchableApprovalQuerySchema = paginationSchema.extend({
 
 export const listPendingApprovalQuerySchema = searchableApprovalQuerySchema;
 
-export const listApprovalHistoryQuerySchema = searchableApprovalQuerySchema;
+export const listApprovalHistoryQuerySchema = searchableApprovalQuerySchema.extend({
+  sortBy: z.enum(APPROVAL_HISTORY_SORT_FIELDS).optional().default('decidedAt'),
+  sortOrder: z.enum(SORT_ORDERS).optional().default('desc'),
+});
 
 export const assignRequestSchema = z.object({
   assigneeUserId: z.string().uuid().nullable(),

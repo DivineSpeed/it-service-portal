@@ -56,6 +56,24 @@ export function formatRelativeTime(iso, locale) {
 }
 
 /**
+ * Format an ISO date as a compact elapsed-time string — "5m", "2h 15m", "3d 5h".
+ * Used wherever a table shows a fixed-width "age" column (paired with a
+ * hover tooltip showing the real date via formatDate/formatDateTime).
+ * @param {string|null} iso
+ * @returns {string}
+ */
+export function formatAge(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+  const d = Math.floor(totalMinutes / (60 * 24));
+  const h = Math.floor((totalMinutes - d * 60 * 24) / 60);
+  const m = totalMinutes % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+/**
  * Mask all but the last `visibleChars` characters of a string.
  * maskId('12345678', 3) → '*****678'
  * Used for CIN, phone numbers, national IDs, etc.

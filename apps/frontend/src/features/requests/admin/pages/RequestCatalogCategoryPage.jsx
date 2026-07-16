@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import useAuthStore from '../../../../store/authStore';
-import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
+import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import { queryKeys } from '../../../../constants/queryKeys';
 import { getRequestCategoryById } from '../../../../services/requestCategoriesService';
@@ -27,7 +27,7 @@ export default function RequestCatalogCategoryPage() {
   const { t } = useTranslation('requests');
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+  const isAdminManager = checkIsAdminManager(user?.role);
 
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
@@ -40,7 +40,7 @@ export default function RequestCatalogCategoryPage() {
   const { data: category, isLoading } = useQuery({
     queryKey: queryKeys.requestCategories.detail(categoryId),
     queryFn: () => getRequestCategoryById(categoryId, { includeTypes: 'true' }),
-    enabled: isDispatcher && Boolean(categoryId),
+    enabled: isAdminManager && Boolean(categoryId),
   });
 
   const refresh = useCallback(() => {
@@ -95,7 +95,7 @@ export default function RequestCatalogCategoryPage() {
     onReactivate: handleReactivateType,
   });
 
-  if (!isDispatcher) return null;
+  if (!isAdminManager) return null;
 
   return (
     <div className="admin-dashboard">

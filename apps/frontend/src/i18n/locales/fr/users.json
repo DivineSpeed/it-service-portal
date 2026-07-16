@@ -5,6 +5,7 @@
   "statusActive": "Actif",
   "statusInactive": "Inactif",
   "neverLoggedIn": "Jamais",
+  "lastLoginTooltip": "Dernière visite : {{date}}",
   "noDepartment": "—",
   "youLabel": "(Vous)",
   "columns": {
@@ -46,7 +47,7 @@
   "drawer": {
     "title": "Détails de l'utilisateur",
     "tabActivity": "Journal d'activité",
-    "tabManager": "Responsable",
+    "tabProfile": "Profil",
     "noActivity": "Aucune activité enregistrée.",
     "currentManager": "Responsable actuel",
     "assignManager": "Assigner un responsable",
@@ -55,7 +56,16 @@
     "changeManager": "Changer le responsable",
     "confirmRemove": "Retirer ce responsable ?",
     "saveManager": "Enregistrer",
-    "cancelEdit": "Annuler"
+    "cancelEdit": "Annuler",
+    "profile": {
+      "fullName": "Nom complet",
+      "department": "Service",
+      "jobTitle": "Poste",
+      "subsidiary": "Filiale",
+      "site": "Site",
+      "notSet": "Non défini",
+      "edit": "Modifier les champs"
+    }
   },
   "audit": {
     "actions": {
@@ -69,10 +79,12 @@
       "FORCE_LOGOUT": "Déconnexion forcée",
       "MANAGER_ASSIGNED": "Responsable assigné",
       "MANAGER_REMOVED": "Responsable retiré",
+      "PROFILE_UPDATED": "Profil mis à jour",
       "REQUEST_CREATED": "Demande créée",
       "REQUEST_SUBMITTED": "Demande soumise",
       "REQUEST_APPROVED": "Demande approuvée",
       "REQUEST_REJECTED": "Demande rejetée",
+      "REQUEST_ASSIGNED": "Demande assignée",
       "REQUEST_STARTED": "Traitement démarré",
       "REQUEST_COMPLETED": "Demande terminée",
       "REQUEST_TYPE_CREATED": "Type de demande créé",
@@ -91,6 +103,7 @@
       "forceLogout": "{{name}} a été déconnecté(e) de toutes ses sessions",
       "managerAssigned": "Responsable assigné pour {{name}}",
       "managerRemoved": "Responsable retiré pour {{name}}",
+      "profileUpdated": "Champs de profil mis à jour pour {{name}}",
       "userRestored": "{{name}} a été restauré(e)",
       "requestCreated": "Brouillon créé — {{title}} ({{typeName}})",
       "requestDraftUpdated": "Brouillon mis à jour — {{title}}",
@@ -106,15 +119,18 @@
   "success": {
     "roleChanged": "Rôle mis à jour avec succès",
     "statusChanged": "Statut mis à jour avec succès",
+    "profileUpdated": "Profil mis à jour avec succès",
     "forceLogout": "L'utilisateur a été déconnecté de toutes ses sessions",
     "deleted": "L'utilisateur a été retiré du portail",
-    "managerSaved": "Responsable mis à jour avec succès"
+    "managerSaved": "Responsable mis à jour avec succès",
+    "profileSaved": "Champs de profil mis à jour avec succès"
   },
   "error": {
     "loadFailed": "Échec du chargement des utilisateurs. Veuillez réessayer.",
     "updateFailed": "Échec de la mise à jour de l'utilisateur."
   },
   "stats": {
+    "usersSection": "Utilisateurs",
     "total": "Utilisateurs totaux",
     "active": "Actifs",
     "inactive": "Inactifs",
@@ -124,7 +140,21 @@
     "byRole": "Utilisateurs par rôle",
     "noDeptData": "Aucune donnée de département disponible",
     "noData": "Aucune donnée disponible",
-    "usersLabel": "utilisateurs"
+    "usersLabel": "utilisateurs",
+    "requestsSection": "Demandes",
+    "totalRequests": "Demandes totales",
+    "submittedThisWeek": "Soumises cette semaine",
+    "agingWarning": "En retard (48-96h)",
+    "agingCritical": "Critique (96h+)",
+    "unassigned": "Non assignées",
+    "byStatus": "Demandes par statut",
+    "byType": "Demandes par type",
+    "trend": "Évolution des demandes",
+    "otherTypes": "Autres",
+    "rangeFrom": "Du",
+    "rangeTo": "Au",
+    "noRequestsData": "Aucune donnée de demande disponible",
+    "requestsLabel": "demandes"
   },
   "bulkSelected_one": "{{count}} utilisateur sélectionné",
   "bulkSelected_other": "{{count}} utilisateurs sélectionnés",
@@ -148,7 +178,7 @@
     "activate": "Activer",
     "deactivate": "Désactiver",
     "changeRole": "Changer le rôle",
-    "selectRole": "Sélectionner un rôle…",
+    "changeRoleTitle": "Changer le rôle de {{count}} utilisateur(s)",
     "apply": "Appliquer",
     "logout": "Déconnexion forcée",
     "delete": "Supprimer",

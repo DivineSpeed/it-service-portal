@@ -15,3 +15,23 @@ export const ROLES = Object.freeze({
   MANAGER:          'MANAGER',
   IT_ADMINISTRATOR: 'IT_ADMINISTRATOR',
 });
+
+// User.role is a Role[] (a real multi-role set, e.g. the Heads of IT hold
+// both IT_ADMINISTRATOR and MANAGER) — every role check goes through one of
+// these instead of a raw `user.role === X` / `user.role.includes(X)`, so
+// there's one place to get the "is it even an array" guard right.
+
+/** True if the user holds the given role, among possibly several. */
+export function userHasRole(user, role) {
+  return Array.isArray(user?.role) && user.role.includes(role);
+}
+
+/** True if the user holds any of the given roles. */
+export function userHasAnyRole(user, roles) {
+  return Array.isArray(user?.role) && roles.some((r) => user.role.includes(r));
+}
+
+/** True if the user holds all of the given roles (e.g. the dual-role gate). */
+export function userHasAllRoles(user, roles) {
+  return Array.isArray(user?.role) && roles.every((r) => user.role.includes(r));
+}

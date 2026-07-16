@@ -10,11 +10,8 @@ import { useTranslation } from 'react-i18next';
 
 import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
-import { formatDate } from '../../../../utils/format';
-import {
-  formatCategoryTitle,
-  formatRequestAge,
-} from '../utils/requestQueueUtils';
+import { formatDate, formatAge } from '../../../../utils/format';
+import { formatCategoryTitle } from '../utils/requestQueueUtils';
 
 export function useRequestsQueueColumns({
   isDispatcher,
@@ -70,7 +67,7 @@ export function useRequestsQueueColumns({
         width: 88,
         render: (_, r) => {
           if (!r.submittedAt) return <span className="adt__never">—</span>;
-          const age = formatRequestAge(r.submittedAt);
+          const age = formatAge(r.submittedAt);
           const submitted = formatDate(r.submittedAt);
           return (
             <Tooltip title={t('queue.submittedTooltip', { date: submitted })}>
@@ -139,6 +136,7 @@ export function useRequestsQueueColumns({
         const isAssignee = record.assignee?.id === currentUserId;
         const canStart = !isDispatcher && record.status === 'APPROVED' && isAssignee;
         const canComplete = !isDispatcher && record.status === 'IN_PROGRESS' && isAssignee;
+        const canReassign = record.status !== 'COMPLETED' && record.status !== 'REJECTED';
 
         return (
           <div className="adt__actions">
@@ -148,7 +146,7 @@ export function useRequestsQueueColumns({
               </button>
             </ConfirmAction>
 
-            {isDispatcher && (
+            {isDispatcher && canReassign && (
               <ConfirmAction tooltip={record.assignee?.id ? t('queue.reassign') : t('queue.assign')}>
                 <button type="button" className="adt__icon-btn" onClick={() => onAssign(record)}>
                   <UserSwitchOutlined />

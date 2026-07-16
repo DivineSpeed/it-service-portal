@@ -22,6 +22,7 @@ export async function getRequestType(req, res, next) {
   try {
     const type = await requestTypesService.getRequestTypeById(req.params.id, {
       viewerRole: req.user.role,
+      viewerId:   req.user.id,
     });
     sendSuccess(res, type);
   } catch (err) {

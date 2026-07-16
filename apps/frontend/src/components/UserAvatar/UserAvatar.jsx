@@ -6,16 +6,18 @@
  *
  * Props:
  *   name      — full name string (used to compute initials)
- *   role      — ROLES constant (determines background colour)
+ *   role      — ROLES constant or a Role[] set (resolved to a primary role
+ *               for coloring — see resolvePrimaryRole)
  *   size      — 'sm' | 'md' | 'lg' | 'xl'  (default: 'md')
  *   className — extra CSS classes
  */
 
 import { AVATAR_BG, initials } from '../../utils/avatar';
+import { resolvePrimaryRole } from '../../constants/roles';
 import './UserAvatar.css';
 
 export default function UserAvatar({ name = '', role, size = 'md', className = '' }) {
-  const bg      = AVATAR_BG[role] ?? AVATAR_BG._default;
+  const bg      = AVATAR_BG[resolvePrimaryRole(role)] ?? AVATAR_BG._default;
   const letters = initials(name);
   const classes = ['user-avatar', `user-avatar--${size}`, className]
     .filter(Boolean).join(' ');

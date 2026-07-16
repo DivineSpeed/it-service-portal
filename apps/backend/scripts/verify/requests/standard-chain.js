@@ -71,9 +71,9 @@ export async function runStandardChainTests(h, ctx) {
     return status === 401 ? { pass: true } : { pass: false, detail: `status ${status}` };
   });
 
-  await test('A non-participant (IT Head Dick — no step on this STANDARD chain) is denied (403)', async () => {
+  await test('IT Head Dick (dual-role, no step on this STANDARD chain) can still view the PDF — global visibility, not participant-only', async () => {
     const { status } = await req('GET', `/api/v1/requests/${ctx.standardRequestId}/pdf`, { cookie: ctx.itDickCookie });
-    return status === 403 ? { pass: true } : { pass: false, detail: `status ${status}` };
+    return status === 200 ? { pass: true } : { pass: false, detail: `status ${status}` };
   });
 
   await test('Approved request serves a real PDF (200, correct bytes)', async () => {

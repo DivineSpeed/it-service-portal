@@ -11,7 +11,8 @@
     "verify:api": "node --env-file=.env scripts/verify/api/index.js",
     "verify:users": "node --env-file=.env scripts/verify/users/index.js",
     "verify:requests": "node --env-file=.env scripts/verify/requests/index.js",
-    "verify:all": "node --env-file=.env scripts/verify/all.js"
+    "verify:all": "node --env-file=.env scripts/verify/all.js",
+    "ldap:sweep": "node --env-file=.env scripts/ldap-login-sweep.js"
   },
   "prisma": {
     "seed": "node --env-file=.env prisma/seed/index.js"

@@ -17,11 +17,16 @@ import {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-// Map LDAP group CN → Prisma Role enum
+// Map LDAP group membership → Role[] — a real multi-role set, not a single
+// value with an early return. A dual-role holder (e.g. a Head of IT) must be
+// a member of BOTH the ITAdmins and Managers LDAP groups for their dual role
+// to actually survive this sync — being in only one group on the next login
+// would otherwise silently collapse them back to a single role.
 function resolveRole(groups) {
-  if (groups.includes(LDAP_GROUPS.IT_ADMINS)) return ROLES.IT_ADMINISTRATOR;
-  if (groups.includes(LDAP_GROUPS.MANAGERS))  return ROLES.MANAGER;
-  return ROLES.EMPLOYEE;
+  const roles = [];
+  if (groups.includes(LDAP_GROUPS.IT_ADMINS)) roles.push(ROLES.IT_ADMINISTRATOR);
+  if (groups.includes(LDAP_GROUPS.MANAGERS))  roles.push(ROLES.MANAGER);
+  return roles.length ? roles : [ROLES.EMPLOYEE];
 }
 
 // ─── login ────────────────────────────────────────────────────────────────────
@@ -39,7 +44,22 @@ export async function login(cin, password) {
 
   // 3. Determine role from group membership
   const groups = await ldap.getUserGroups(ldapUser.dn);
-  const role = resolveRole(groups);
+  let role = resolveRole(groups);
+
+  // LDAP sync durability floor: an Employee who got auto-promoted to MANAGER
+  // in-app (users.service.js's reassignManager, on being assigned direct
+  // reports) would otherwise have that promotion silently reverted the next
+  // time they log in, since LDAP overwrites `role` unconditionally and has
+  // no idea about the in-app promotion. Union MANAGER back in whenever the
+  // DB itself shows this user currently has direct reports — but never for
+  // an IT admin (LDAP already grants IT_ADMINISTRATOR): those deliberately
+  // keep their role untouched forever, gaining only the independent
+  // "has direct reports" nav-visibility signal, never an automatic
+  // AdminManager promotion.
+  if (!role.includes(ROLES.MANAGER) && !role.includes(ROLES.IT_ADMINISTRATOR)) {
+    const hasReports = await UserModel.hasDirectReports(ldapUser.cin);
+    if (hasReports) role = [ROLES.MANAGER];
+  }
 
   // 4. Resolve manager (best-effort — null if manager hasn't logged in yet)
   let managerId = null;
@@ -49,18 +69,26 @@ export async function login(cin, password) {
     managerId = manager?.id ?? null;
   }
 
-  // 5. Upsert user in DB — shared fields object eliminates update/create repetition
+  // 5. Upsert user in DB. Only `email`/`cin`/`username`/password-via-bind are
+  // guaranteed present in a real company AD — fullName/department/jobTitle/
+  // subsidiary/site/managerId are NOT, so each is only included here (and
+  // therefore only overwrites the existing DB value) when LDAP actually
+  // supplied a real value this time. This lets an admin's manual override
+  // (see users.service.js's updateUserProfile) stick across future logins
+  // instead of silently getting nulled back out by a sparser real AD.
+  // `email` is the one field confirmed always-present, so it always syncs.
   const userFields = {
-    email:       ldapUser.email,
-    fullName:    ldapUser.fullName,
-    department:  ldapUser.department,
-    jobTitle:    ldapUser.jobTitle,
-    subsidiary:  ldapUser.subsidiary || null,
-    site:        ldapUser.site || null,
+    email: ldapUser.email,
     role,
-    managerId,
     lastLoginAt: new Date(),
   };
+  if (ldapUser.fullName)   userFields.fullName = ldapUser.fullName;
+  if (ldapUser.department) userFields.department = ldapUser.department;
+  if (ldapUser.jobTitle)   userFields.jobTitle = ldapUser.jobTitle;
+  if (ldapUser.subsidiary) userFields.subsidiary = ldapUser.subsidiary;
+  if (ldapUser.site)       userFields.site = ldapUser.site;
+  if (managerId)           userFields.managerId = managerId;
+
   const user = await UserModel.upsertFromLdap(ldapUser.cin, ldapUser.uid, userFields);
 
   // 6. Audit log — needs full user id, so we re-fetch from DB after upsert

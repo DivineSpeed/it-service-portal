@@ -48,21 +48,22 @@
     "submitted": "Demande soumise.",
     "preview": "Aperçu en direct",
     "notYetFilled": "(À remplir par : {{role}})",
+    "selfApprovalBanner": "Vous êtes aussi l'approbateur de cette étape ({{role}}) — merci de remplir cette section également.",
     "fieldRequired": "{{label}} est requis",
     "autoSetAtSubmit": "défini automatiquement à la soumission"
   },
   "approvalTrailer": {
-    "title": "Signatures d'approbation",
+    "title": "Signatures",
     "signaturePending": "Signature en attente",
     "signatureNotApplicable": "Sans objet",
-    "requesterStatus": "Soumis"
+    "requesterStatus": "Soumis",
+    "auditId": "ID : {{id}}"
   },
   "detail": {
     "title": "Détails de la demande",
     "downloadPdf": "Télécharger le PDF",
-    "generatingPdf": "Génération du PDF…",
     "pdfFailed": "Impossible de générer le PDF. Veuillez réessayer.",
-    "formData": "Réponses du formulaire",
+    "formData": "Aperçu du document",
     "approvalSteps": "Étapes d'approbation",
     "timeline": "Chronologie",
     "overview": "Aperçu",
@@ -92,8 +93,18 @@
     "allApprovalsComplete": "Toutes les approbations terminées",
     "awaitingAssignment": "En attente d'affectation dispatcher",
     "assignedTo": "Assignée à {{name}}",
+    "reassignedTo": "Réassignée à {{name}}",
+    "unassigned": "Non assignée",
+    "assignedBy": "Assignée par {{name}}",
+    "autoAssigned": "Assignée automatiquement",
+    "autoApproved": "Approuvée automatiquement",
+    "autoApprovedComment": "Aucune approbation requise pour ce type de demande.",
     "processingStarted": "Traitement démarré",
-    "completed": "Demande terminée"
+    "startedBy": "Démarré par {{name}}",
+    "completed": "Demande terminée",
+    "completedBy": "Terminé par {{name}}",
+    "progressReset": "Traitement réinitialisé",
+    "resetBy": "Réinitialisé automatiquement suite à la réassignation par {{name}}"
   },
   "catalog": {
     "searchCategories": "Rechercher des catégories",
@@ -106,6 +117,7 @@
     "namePlaceholder": "Ex. Accès",
     "description": "Description",
     "descriptionPlaceholder": "Description optionnelle…",
+    "noDescription": "Aucune description pour le moment.",
     "slug": "Slug",
     "slugAutoHint": "Le slug sera créé automatiquement : {{slug}}",
     "active": "Actif",
@@ -126,7 +138,7 @@
       "intro": "Référence uniquement — ces préréglages de circuit sont fixes pour l'instant. Les personnaliser (ajouter/retirer des étapes par préréglage) est une évolution possible, pas encore développée.",
       "noSteps": "Aucune étape d'approbation — approuvée automatiquement à la soumission."
     },
-    "editLetterhead": "Modifier l'en-tête",
+    "editLetterhead": "Modifier le modèle de base",
     "rootTemplate": {
       "title": "Modèle racine / en-tête",
       "hint": "Ceci est le contenu de départ des nouveaux types de demande (logo, en-tête). Le modifier n'affecte que les types créés par la suite — les types existants gardent leur propre contenu inchangé.",
@@ -250,7 +262,17 @@
       "validationCodes": {
         "NAME_TOO_SHORT": "doit contenir au moins 2 caractères",
         "NAME_TOO_LONG": "doit contenir au plus 120 caractères",
-        "DESCRIPTION_TOO_LONG": "doit contenir au plus 2000 caractères"
+        "DESCRIPTION_TOO_LONG": "doit contenir au plus 2000 caractères",
+        "MISSING_NAME": "n'a pas de nom",
+        "DUPLICATE_NAME": "a un nom déjà utilisé par un autre champ",
+        "UNKNOWN_TYPE": "a un type de champ invalide",
+        "DROPDOWN_NO_OPTIONS": "nécessite au moins une option (liste déroulante)",
+        "REQUESTER_SIGNATURE_NOT_ALLOWED": "n'est plus nécessaire — la signature du demandeur est désormais automatique",
+        "INVALID_OWNER": "n'a pas de responsable valide",
+        "OWNER_NOT_IN_CHAIN": "n'est pas compatible avec la chaîne d'approbation choisie",
+        "INVALID_DOCUMENT": "Le document n'est pas valide.",
+        "NO_VARIABLES": "Le document doit contenir au moins un champ.",
+        "TOO_MANY_VARIABLES": "Le document contient trop de champs (100 maximum)."
       }
     }
   },
@@ -280,12 +302,13 @@
   "history": {
     "title": "Historique des décisions",
     "empty": "Vous n'avez encore décidé d'aucune demande.",
-    "loadFailed": "Échec du chargement de l'historique."
+    "loadFailed": "Échec du chargement de l'historique.",
+    "decidedTooltip": "Décidée le {{date}}"
   },
   "queue": {
     "title": "File des demandes",
     "loadFailed": "Échec du chargement de la file des demandes.",
-    "search": "Rechercher par titre",
+    "search": "Rechercher par titre, type ou demandeur",
     "statuses": "Statuts",
     "category": "Catégorie",
     "type": "Type",
@@ -323,8 +346,8 @@
     "sortBy": "Tri",
     "clearFilters": "Effacer les filtres",
     "datePreset": {
-      "24h": "24h+",
-      "48h": "48h+ (Avertissement)",
+      "24h": "24-48h",
+      "48h": "48-96h (Avertissement)",
       "96h": "96h+ (Critique)"
     }
   },
@@ -333,6 +356,7 @@
     "status": "Statut",
     "title": "Titre",
     "createdAt": "Créée le",
+    "decidedAt": "Décidée le",
     "asc": "Croissant",
     "desc": "Décroissant"
   },

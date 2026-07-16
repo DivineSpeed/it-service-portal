@@ -18,6 +18,7 @@ import {
   updateRequestType,
 } from '../../../../services/requestTypesService';
 import { useApprovalPresetLabels } from '../../shared/approvalPresets';
+import { extractVariables } from '../../shared/tiptap/template';
 import { getRootTemplate } from '../../../../services/rootTemplateService';
 import TemplateEditor from '../components/TemplateEditor';
 import '../pages/RequestCatalog.css';
@@ -94,7 +95,7 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
   async function handleSave() {
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
-      setFieldErrors([{ field: 'name', message: 'NAME_TOO_SHORT' }]);
+      setFieldErrors([{ field: 'name', code: 'NAME_TOO_SHORT' }]);
       return;
     }
 
@@ -197,9 +198,19 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
           description={
             <ul>
               {fieldErrors.map((f) => {
-                const fieldLabel = t(FIELD_LABEL_KEYS[f.field] ?? '', { defaultValue: f.field });
-                const message = t(`catalog.template.validationCodes.${f.message}`, { defaultValue: f.message });
-                return <li key={`${f.field}-${f.message}`}>{fieldLabel}: {message}</li>;
+                const code = f.code ?? f.message;
+                const message = t(`catalog.template.validationCodes.${code}`, { defaultValue: code });
+                // Doc-level issues (no variable exists yet to inspect) render
+                // as a plain sentence, not "{field}: {message}".
+                if (f.field === '__document__') {
+                  return <li key={code}>{message}</li>;
+                }
+                // Schema-level fields (name/description/etc.) resolve via the static
+                // map; a template variable's own name isn't in there, so fall back to
+                // looking it up in the doc the admin is actively editing.
+                const variableLabel = doc ? extractVariables(doc).find((v) => v.name === f.field)?.label : null;
+                const fieldLabel = variableLabel ?? t(FIELD_LABEL_KEYS[f.field] ?? '', { defaultValue: f.field });
+                return <li key={`${f.field}-${code}`}>{fieldLabel}: {message}</li>;
               })}
             </ul>
           }

@@ -7,7 +7,7 @@
 import { useState, useEffect } from 'react';
 import {
   Drawer, Tabs, Tooltip,
-  Select, Button, message, Typography, Spin, Popconfirm,
+  Select, Input, Button, message, Typography, Spin, Popconfirm,
 } from 'antd';
 import {
   EditOutlined, PlusOutlined, CloseCircleOutlined,
@@ -23,7 +23,7 @@ import { queryKeys }         from '../../constants/queryKeys';
 import { ROLES }             from '../../constants/roles';
 import { formatDate, formatRelativeTime } from '../../utils/format';
 import { formatAuditDetails } from '../../utils/auditDetails';
-import { getUserAuditLog, reassignManager } from '../../services/usersService';
+import { getUserAuditLog, reassignManager, updateUserProfile } from '../../services/usersService';
 import './UserDetailDrawer.css';
 
 const { Text } = Typography;
@@ -173,8 +173,100 @@ function ManagerTab({ user, msgApi, onSuccess }) {
   );
 }
 
+// ─── Profile Fields Tab ───────────────────────────────────────────────────────
+// Admin-set fallback for fields a real company AD may not reliably supply
+// (only username/email/CIN/password are guaranteed) — see auth.service.js's
+// login sync, which now leaves these alone once set here rather than
+// silently reverting them to blank on the next login.
+const PROFILE_FIELDS = [
+  { key: 'fullName',   labelKey: 'drawer.profile.fullName',   required: true },
+  { key: 'department', labelKey: 'drawer.profile.department' },
+  { key: 'jobTitle',   labelKey: 'drawer.profile.jobTitle' },
+  { key: 'subsidiary', labelKey: 'drawer.profile.subsidiary' },
+  { key: 'site',       labelKey: 'drawer.profile.site' },
+];
+
+function ProfileFieldsTab({ user, msgApi, onSuccess }) {
+  const { t } = useTranslation('users');
+  const run = useApiAction(msgApi);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm]       = useState({});
+  const [saving, setSaving]   = useState(false);
+
+  useEffect(() => { setEditing(false); }, [user?.id]);
+
+  function startEditing() {
+    setForm(Object.fromEntries(PROFILE_FIELDS.map((f) => [f.key, user?.[f.key] ?? ''])));
+    setEditing(true);
+  }
+
+  async function handleSave() {
+    if (!form.fullName?.trim()) return;
+    setSaving(true);
+    try {
+      await run(
+        () => updateUserProfile(user.id, {
+          fullName:   form.fullName.trim(),
+          department: form.department?.trim() || null,
+          jobTitle:   form.jobTitle?.trim() || null,
+          subsidiary: form.subsidiary?.trim() || null,
+          site:       form.site?.trim() || null,
+        }),
+        {
+          successMsg: t('success.profileSaved'),
+          onSuccess: (result) => { setEditing(false); onSuccess(result?.user); },
+        },
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="udd__manager-section">
+      {!editing ? (
+        <>
+          {PROFILE_FIELDS.map((f) => (
+            <div key={f.key} className="udd__profile-row">
+              <span className="udd__section-label">{t(f.labelKey)}</span>
+              <span className="udd__profile-value">
+                {user?.[f.key] || <Text type="secondary" italic>{t('drawer.profile.notSet')}</Text>}
+              </span>
+            </div>
+          ))}
+          <Button type="dashed" size="small" icon={<EditOutlined />} onClick={startEditing} style={{ marginTop: 8 }}>
+            {t('drawer.profile.edit')}
+          </Button>
+        </>
+      ) : (
+        <div className="udd__profile-edit">
+          {PROFILE_FIELDS.map((f) => (
+            <div key={f.key} className="udd__profile-row">
+              <span className="udd__section-label">{t(f.labelKey)}</span>
+              <Input
+                value={form[f.key]}
+                onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
+                placeholder={f.required ? undefined : t('drawer.profile.notSet')}
+                allowClear
+              />
+            </div>
+          ))}
+          <div className="udd__profile-edit-actions">
+            <Button type="primary" loading={saving} onClick={handleSave} disabled={!form.fullName?.trim()}>
+              {t('drawer.saveManager')}
+            </Button>
+            <Button onClick={() => setEditing(false)}>
+              {t('drawer.cancelEdit')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Main Drawer ──────────────────────────────────────────────────────────────
-export default function UserDetailDrawer({ open, user, onClose, onManagerSaved }) {
+export default function UserDetailDrawer({ open, user, onClose, onManagerSaved, onProfileSaved }) {
   const { t } = useTranslation('users');
   const [msgApi, ctxHolder] = message.useMessage();
 
@@ -208,14 +300,22 @@ export default function UserDetailDrawer({ open, user, onClose, onManagerSaved }
                   children: <ActivityTab userId={user.id} msgApi={msgApi} />,
                 },
                 {
-                  key: 'manager',
-                  label: t('drawer.tabManager'),
+                  key: 'profile',
+                  label: t('drawer.tabProfile'),
                   children: (
-                    <ManagerTab
-                      user={user}
-                      msgApi={msgApi}
-                      onSuccess={onManagerSaved}
-                    />
+                    <>
+                      <ManagerTab
+                        user={user}
+                        msgApi={msgApi}
+                        onSuccess={onManagerSaved}
+                      />
+                      <div className="udd__profile-divider" />
+                      <ProfileFieldsTab
+                        user={user}
+                        msgApi={msgApi}
+                        onSuccess={onProfileSaved}
+                      />
+                    </>
                   ),
                 },
               ]}

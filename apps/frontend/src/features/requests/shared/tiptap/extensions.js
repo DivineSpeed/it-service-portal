@@ -23,18 +23,29 @@ function formatOptionLabel(options, value) {
   return options?.find((o) => o.value === value)?.label ?? value;
 }
 
+// Hardcoded French, like every other bit of document content (field labels,
+// static paragraphs) — the archived document doesn't follow the viewer's own
+// UI language toggle. Only used once the request has actually been decided
+// (mergeFormDataIntoDoc only sets emptyReason then); a still-in-progress
+// document keeps the plain `[Label]` placeholder.
+function emptyFieldText(label, emptyReason) {
+  if (emptyReason === 'not_reached') return '(Étape non atteinte)';
+  if (emptyReason === 'optional') return '(Non renseigné)';
+  return `[${label}]`;
+}
+
 function variableContent(attrs) {
-  const { type, value, label, options } = attrs;
+  const { type, value, label, options, emptyReason } = attrs;
   const isEmpty = value === null || value === undefined || value === '';
 
   if (type === 'signature') {
-    return isEmpty ? [`[${label}]`] : [['img', { src: value, class: 'variable-node__signature' }]];
+    return isEmpty ? [emptyFieldText(label, emptyReason)] : [['img', { src: value, class: 'variable-node__signature' }]];
   }
   if (type === 'checkbox') {
     return [value === true ? '☑' : '☐'];
   }
   if (isEmpty) {
-    return [`[${label}]`];
+    return [emptyFieldText(label, emptyReason)];
   }
   if (type === 'dropdown') {
     return [String(formatOptionLabel(options, value))];
@@ -63,6 +74,9 @@ export const Variable = Node.create({
       owner:    { default: 'REQUESTER' },
       prefill:  { default: null },
       value:    { default: null },
+      // Runtime-only rendering hint, injected by mergeFormDataIntoDoc() —
+      // never authored, never edited via the config modal.
+      emptyReason: { default: null },
     };
   },
 

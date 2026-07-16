@@ -92,23 +92,6 @@
   border-color: var(--color-error-alpha-40);
 }
 
-.bulk-bar__btn--primary {
-  background:   var(--color-brand-navy);
-  color:        var(--color-text-inverse);
-  border-color: transparent;
-}
-.bulk-bar__btn--primary:hover:not(:disabled) {
-  background: var(--color-primary-700);
-}
-
-/* ─── Role picker ─────────────────────────────────────────────────────────── */
-
-.bulk-bar__role-wrap {
-  display:     flex;
-  align-items: center;
-  gap:         6px;
-}
-
 .bulk-bar__manager-hint {
   margin:     12px 0 0;
   font-size:  var(--font-size-sm);

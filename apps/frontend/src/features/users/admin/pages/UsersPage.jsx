@@ -22,6 +22,7 @@ import { useApiAction }      from '../../../../hooks/useApiAction';
 import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
 import { useRoleOptions }    from '../../../../hooks/useRoleOptions';
 import useAuthStore          from '../../../../store/authStore';
+import { isAdminManager }    from '../../../../constants/roles';
 import { queryKeys }         from '../../../../constants/queryKeys';
 import { useInvalidateUserCaches } from '../../../../hooks/useInvalidateUserCaches';
 
@@ -37,6 +38,7 @@ export default function UsersPage() {
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const currentUserId = useAuthStore((s) => s.user?.id);
+  const canChangeRole = useAuthStore((s) => isAdminManager(s.user?.role));
   const roleFilterOptions = useRoleOptions();
   const invalidateUserCaches = useInvalidateUserCaches();
 
@@ -130,6 +132,7 @@ export default function UsersPage() {
 
   const columns = useUsersColumns({
     currentUserId,
+    canChangeRole,
     run,
     refreshUsers,
     onViewUser:   handleViewUser,
@@ -170,6 +173,7 @@ export default function UsersPage() {
       <BulkActionBar
         count={bulkSelectedIds.length}
         selectedIds={bulkSelectedIds}
+        canChangeRole={canChangeRole}
         onClear={() => setSelectedKeys([])}
         onBulkAction={handleBulkAction}
       />
@@ -196,6 +200,10 @@ export default function UsersPage() {
         user={drawer.user}
         onClose={() => setDrawer({ open: false, user: null })}
         onManagerSaved={(updatedUser) => {
+          if (updatedUser) setDrawer((d) => ({ ...d, user: updatedUser }));
+          refreshUsers();
+        }}
+        onProfileSaved={(updatedUser) => {
           if (updatedUser) setDrawer((d) => ({ ...d, user: updatedUser }));
           refreshUsers();
         }}

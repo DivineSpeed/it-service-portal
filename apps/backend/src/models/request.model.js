@@ -17,6 +17,15 @@ const approverBriefSelect = {
   role:     true,
 };
 
+// Trailer/PDF-only — carries `cin` for the printed sign-off block's masked-CIN
+// line. Deliberately not folded into approverBriefSelect (reused by
+// `assignee` and other list-context selects that have no business exposing a
+// CIN) — this select only ever feeds requestDetailSelect's approvalSteps.
+const trailerApproverSelect = {
+  ...approverBriefSelect,
+  cin: true,
+};
+
 export const approvalStepSelect = {
   id:             true,
   order:          true,
@@ -25,7 +34,7 @@ export const approvalStepSelect = {
   comment:        true,
   decidedAt:      true,
   signatureImage: true,
-  approver:       { select: approverBriefSelect },
+  approver:       { select: trailerApproverSelect },
 };
 
 const approvalStepListSelect = {
@@ -35,6 +44,22 @@ const approvalStepListSelect = {
   status:    true,
   decidedAt: true,
   approver:  { select: { id: true, fullName: true, jobTitle: true } },
+};
+
+export const assignmentEventSelect = {
+  id:         true,
+  order:      true,
+  assignedAt: true,
+  assignee:   { select: { id: true, fullName: true } },
+  assignedBy: { select: { id: true, fullName: true } },
+};
+
+export const progressEventSelect = {
+  id:         true,
+  order:      true,
+  type:       true,
+  occurredAt: true,
+  actor:      { select: { id: true, fullName: true } },
 };
 
 export const requestListSelect = {
@@ -72,9 +97,26 @@ export const requestDetailSelect = {
   employeeSignatureImage: true,
   pdfPath:                true,
   pdfGeneratedAt:         true,
+  // Overrides requestListSelect's requester shape — adds jobTitle/cin for the
+  // trailer's "Role | Job Title" and masked-CIN lines. Detail-view-only,
+  // same reasoning as trailerApproverSelect above (not exposed in list rows).
+  requester: {
+    select: {
+      id: true, fullName: true, department: true, subsidiary: true, site: true,
+      jobTitle: true, cin: true,
+    },
+  },
   requestType: { select: requestTypeDetailSelect },
   approvalSteps: {
     select:  approvalStepSelect,
+    orderBy: { order: 'asc' },
+  },
+  assignmentEvents: {
+    select:  assignmentEventSelect,
+    orderBy: { order: 'asc' },
+  },
+  progressEvents: {
+    select:  progressEventSelect,
     orderBy: { order: 'asc' },
   },
 };
@@ -97,6 +139,26 @@ function buildApproverWhere({ approverId, stepStatuses, fixedStatus, search, sta
     where.OR = [
       { title: { contains: search, mode: 'insensitive' } },
       { requestType: { name: { contains: search, mode: 'insensitive' } } },
+      { requester: { fullName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
+
+  return where;
+}
+
+/** Same status/search filter as buildApproverWhere's fragment, shaped for
+ * nesting under ApprovalStep.request instead of being the top-level Request
+ * where clause — used by findDecidedForApprover's decidedAt-sort path below. */
+function buildRequestMatchFragment({ search, status, statuses }) {
+  const where = {};
+  if (statuses?.length) where.status = { in: statuses };
+  else if (status) where.status = status;
+
+  if (search) {
+    where.OR = [
+      { title: { contains: search, mode: 'insensitive' } },
+      { requestType: { name: { contains: search, mode: 'insensitive' } } },
+      { requester: { fullName: { contains: search, mode: 'insensitive' } } },
     ];
   }
 
@@ -148,6 +210,20 @@ export const RequestModel = {
         });
       }
 
+      // The one automatic (assignedById: null), rule-based assignment made
+      // at submission time — the first entry in this request's assignment
+      // history, if routing actually resolved an assignee.
+      if (data.assigneeId) {
+        await tx.requestAssignmentEvent.create({
+          data: {
+            requestId:  request.id,
+            order:      1,
+            assignedAt: data.assignedAt ?? new Date(),
+            assigneeId: data.assigneeId,
+          },
+        });
+      }
+
       return tx.request.findUnique({
         where:  { id: request.id },
         select: requestDetailSelect,
@@ -161,13 +237,53 @@ export const RequestModel = {
       select: requestDetailSelect,
     }),
 
-  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined, formData = undefined, employeeSignatureImage = undefined }) =>
+  /** Records a manual dispatcher (re)assignment/unassignment as a new
+   * history entry — `assignedById` set (unlike the automatic rule-based
+   * entry `createRequest`/`submitDraft` write, which leaves it null) so the
+   * timeline/audit trail can tell the two apart. */
+  addAssignmentEvent: async (requestId, { assigneeId, assignedById }) => {
+    const lastEvent = await prisma.requestAssignmentEvent.findFirst({
+      where:   { requestId },
+      orderBy: { order: 'desc' },
+      select:  { order: true },
+    });
+    return prisma.requestAssignmentEvent.create({
+      data: {
+        requestId,
+        order:      (lastEvent?.order ?? 0) + 1,
+        assigneeId,
+        assignedById,
+      },
+    });
+  },
+
+  /** Records a STARTED/COMPLETED/RESET fulfillment-progress transition as a
+   * new immutable history entry — called before any status/startedAt update
+   * so the returned detail payload reflects it (same order-of-operations
+   * requirement as addAssignmentEvent). */
+  addProgressEvent: async (requestId, { type, actorId }) => {
+    const lastEvent = await prisma.requestProgressEvent.findFirst({
+      where:   { requestId },
+      orderBy: { order: 'desc' },
+      select:  { order: true },
+    });
+    return prisma.requestProgressEvent.create({
+      data: {
+        requestId,
+        order: (lastEvent?.order ?? 0) + 1,
+        type,
+        actorId,
+      },
+    });
+  },
+
+  submitDraft: (id, { status, approvalSteps = [], assigneeId = undefined, assignedAt = undefined, formData = undefined, employeeSignatureImage = undefined, submittedAt = new Date() }) =>
     prisma.$transaction(async (tx) => {
       await tx.request.update({
         where: { id },
         data:  {
           status,
-          submittedAt: new Date(),
+          submittedAt,
           ...(assigneeId !== undefined && { assigneeId }),
           ...(assignedAt !== undefined && { assignedAt }),
           ...(formData !== undefined && { formData }),
@@ -187,6 +303,19 @@ export const RequestModel = {
             comment:        step.comment ?? null,
             signatureImage: step.signatureImage ?? null,
           })),
+        });
+      }
+
+      // Same rationale as createRequest — the one automatic assignment made
+      // at submission time.
+      if (assigneeId) {
+        await tx.requestAssignmentEvent.create({
+          data: {
+            requestId:  id,
+            order:      1,
+            assignedAt: assignedAt ?? new Date(),
+            assigneeId,
+          },
         });
       }
 
@@ -221,16 +350,43 @@ export const RequestModel = {
   // own step) — regardless of the request's current overall status, and
   // regardless of what happens later in the chain. Distinct from
   // findPendingForApprover, which only ever looks at their still-open step.
-  findDecidedForApprover: ({ approverId, page, limit, search, status, statuses }) =>
-    prisma.request.findMany({
+  //
+  // `decidedAt` lives on the approver's own ApprovalStep row, not on Request,
+  // so sorting by it can't be a plain `orderBy` on a Request.findMany — this
+  // anchors the query at ApprovalStep instead (still selecting the full
+  // Request payload through the relation) whenever that sort is requested.
+  // `distinct: ['requestId']` guards against a request ever appearing twice
+  // if the same approver somehow matched more than one step on it.
+  findDecidedForApprover: async ({
+    approverId, page, limit, search, status, statuses, sortBy, sortOrder,
+  }) => {
+    const order = sortOrder === 'asc' ? 'asc' : 'desc';
+
+    if (sortBy === 'decidedAt') {
+      const steps = await prisma.approvalStep.findMany({
+        where: {
+          approverId,
+          status:  { in: [APPROVAL_STEP_STATUS.APPROVED, APPROVAL_STEP_STATUS.REJECTED] },
+          request: buildRequestMatchFragment({ search, status, statuses }),
+        },
+        distinct: ['requestId'],
+        orderBy: { decidedAt: order },
+        select: { request: { select: requestListSelect } },
+        ...toPrismaPage({ page, limit }),
+      });
+      return steps.map((s) => s.request);
+    }
+
+    return prisma.request.findMany({
       where: buildApproverWhere({
         stepStatuses: [APPROVAL_STEP_STATUS.APPROVED, APPROVAL_STEP_STATUS.REJECTED],
         approverId, search, status, statuses,
       }),
       select: requestListSelect,
-      orderBy: { submittedAt: 'desc' },
+      orderBy: { submittedAt: order },
       ...toPrismaPage({ page, limit }),
-    }),
+    });
+  },
 
   countDecidedForApprover: ({ approverId, search, status, statuses }) =>
     prisma.request.count({

@@ -9,21 +9,36 @@
   width:          100%;
 }
 
+/* ─── Tabs (Users / Requests / future modules) ────────────────────────────── */
+
+.dash__tabs .ant-tabs-nav {
+  margin-bottom: 20px;
+}
+
+/* Each tab pane owns its own cards/charts spacing — they're no longer
+   direct flex children of .dash once nested inside AntD's tab-pane wrapper. */
+.dash__tab-content {
+  display:        flex;
+  flex-direction: column;
+  gap:            24px;
+}
+
+.dash__filter-row {
+  display:         flex;
+  justify-content: flex-end;
+}
+
 /* ─── Stat cards row ──────────────────────────────────────────────────────── */
 
+/* auto-fit/minmax, not a fixed column count — a row with fewer cards than
+   the widest row (e.g. Requests' 5 vs a future module's 3) still stretches
+   to fill the full row width instead of leaving a reserved-but-empty track;
+   also reflows responsively on its own, no manual breakpoints needed. */
 .dash__cards {
   display:               grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap:                   16px;
   width:                 100%;
-}
-
-@media (max-width: 1200px) {
-  .dash__cards { grid-template-columns: repeat(3, 1fr); }
-}
-
-@media (max-width: 768px) {
-  .dash__cards { grid-template-columns: repeat(2, 1fr); }
 }
 
 .dash__stat-card {
@@ -93,6 +108,10 @@
 
 @media (max-width: 900px) {
   .dash__charts { grid-template-columns: 1fr; }
+}
+
+.dash__charts--single {
+  grid-template-columns: 1fr;
 }
 
 .dash__chart-card {

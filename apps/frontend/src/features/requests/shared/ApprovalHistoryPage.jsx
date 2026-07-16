@@ -10,17 +10,19 @@ import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
 import RequestDetailDrawer from './RequestDetailDrawer';
+import RequestSortControl from './RequestSortControl';
 import RequestStatusBadge from '../../../components/RequestStatusBadge/RequestStatusBadge';
 import ConfirmAction from '../../../components/ConfirmAction/ConfirmAction';
 import { usePaginatedQuery } from '../../../hooks/usePaginatedQuery';
 import useAuthStore from '../../../store/authStore';
 import { queryKeys } from '../../../constants/queryKeys';
 import { NON_DRAFT_REQUEST_STATUSES } from '../../../constants/requestStatus';
+import { DEFAULT_APPROVAL_HISTORY_SORT, APPROVAL_HISTORY_SORT_BY, SORT_ORDER } from '../../../constants/requestSortFields';
 import { getApprovalHistory } from '../../../services/requestsService';
 import { formatCategoryTitle } from '../admin/utils/requestQueueUtils';
 import { formatDate } from '../../../utils/format';
 
-import '../../users/admin/pages/UsersPage.css';
+import './RequestListPage.css';
 
 export default function ApprovalHistoryPage() {
   const { t } = useTranslation('requests');
@@ -28,6 +30,8 @@ export default function ApprovalHistoryPage() {
   const [msgApi, ctxHolder] = message.useMessage();
   const [selectedId, setSelectedId] = useState(null);
   const [statusFilter, setStatusFilter] = useState(undefined);
+  const [sortBy, setSortBy] = useState(DEFAULT_APPROVAL_HISTORY_SORT.sortBy);
+  const [sortOrder, setSortOrder] = useState(DEFAULT_APPROVAL_HISTORY_SORT.sortOrder);
 
   const { data, meta, loading, search, setSearch, setQuery } = usePaginatedQuery(getApprovalHistory, {
     queryKey: queryKeys.requests.approvalHistory,
@@ -39,6 +43,17 @@ export default function ApprovalHistoryPage() {
     setStatusFilter(value);
     setQuery((q) => ({ ...q, page: 1, status: value || undefined }));
   }, [setQuery]);
+
+  const handleSortBy = useCallback((value) => {
+    setSortBy(value);
+    setQuery((q) => ({ ...q, page: 1, sortBy: value, sortOrder }));
+  }, [setQuery, sortOrder]);
+
+  const handleToggleSortOrder = useCallback(() => {
+    const next = sortOrder === SORT_ORDER.ASC ? SORT_ORDER.DESC : SORT_ORDER.ASC;
+    setSortOrder(next);
+    setQuery((q) => ({ ...q, page: 1, sortOrder: next }));
+  }, [setQuery, sortOrder]);
 
   // Only statuses a decided request could ever actually have — a DRAFT can
   // never carry a decided approval step, so it can never show up here.
@@ -135,6 +150,16 @@ export default function ApprovalHistoryPage() {
             allowClear
           />
         </div>
+
+        <RequestSortControl
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSortBy={handleSortBy}
+          onToggleSortOrder={handleToggleSortOrder}
+          options={[
+            { value: APPROVAL_HISTORY_SORT_BY.DECIDED_AT, label: t('sort.decidedAt') },
+          ]}
+        />
       </div>
 
       <div className="admin-dashboard__table-wrap">
@@ -149,6 +174,7 @@ export default function ApprovalHistoryPage() {
             pageSize: meta.limit,
             total:    meta.total,
             showSizeChanger: false,
+            showTotal: (total) => t('common:table.total', { count: total }),
             onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
           }}
         />

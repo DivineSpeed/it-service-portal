@@ -65,6 +65,11 @@
   font-size: var(--font-size-md, 15px);
 }
 
+.profile-modal__subtitle {
+  font-size: var(--font-size-xs);
+  margin-top: -2px;
+}
+
 .profile-modal__info {
   display: flex;
   flex-direction: column;
@@ -88,6 +93,11 @@
   text-align: right;
 }
 
+.profile-modal__info-value--empty {
+  color: var(--color-text-placeholder);
+  font-style: italic;
+}
+
 .profile-modal__signature {
   display: flex;
   flex-direction: column;
@@ -108,7 +118,25 @@
 
 .profile-modal__placeholder {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
+  gap: 6px;
   flex: 1;
+}
+
+.profile-modal__placeholder-icon {
+  font-size: 28px;
+  color: var(--color-text-placeholder);
+  margin-bottom: 4px;
+}
+
+.profile-modal__placeholder-title {
+  font-size: var(--font-size-sm);
+}
+
+.profile-modal__placeholder-desc {
+  font-size: var(--font-size-xs);
+  max-width: 280px;
 }

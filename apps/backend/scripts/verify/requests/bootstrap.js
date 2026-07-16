@@ -7,10 +7,12 @@
  *   IT Admin    — CIN: 11223344  password: ITAdmin@123
  *   Employee    — CIN: 12345678  password: Employee@123
  *   Manager     — CIN: 87654321  password: Manager@123
- *   Dispatcher  — CIN: 15000004  password: Dispatcher@123
  *   GD          — CIN: 15000001  password: Director@123
- *   IT Head Dick— CIN: 15000002  password: ItDick@123
+ *   IT Head Dick— CIN: 15000002  password: ItDick@123 (dual-role — ctx.dispatcherCookie aliases this)
  *   IT Head PGH — CIN: 15000003  password: ItPgh@123
+ *
+ * dispatcher.it (CIN 15000004) is no longer logged in here — 8I retired its
+ * special jobTitle, it's now an ordinary IT admin with nothing special to test.
  */
 
 import prisma from '../../../src/lib/prisma.js';
@@ -56,17 +58,6 @@ export async function bootstrap(h) {
     console.log('  ✓ Manager logged in');
   }
   {
-    const { res, json } = await req('POST', '/api/v1/auth/login', { body: { cin: '15000004', password: 'Dispatcher@123' } });
-    ctx.dispatcherCookie = res.headers.get('set-cookie')?.split(';')[0] ?? null;
-    if (!ctx.dispatcherCookie || json?.success !== true) {
-      console.log('  ⚠ Dispatcher login unavailable — dispatcher-only tests will be skipped');
-      ctx.hasDispatcherLogin = false;
-    } else {
-      ctx.hasDispatcherLogin = true;
-      console.log('  ✓ Dispatcher logged in');
-    }
-  }
-  {
     const { res, json } = await req('POST', '/api/v1/auth/login', { body: { cin: '15000001', password: 'Director@123' } });
     ctx.gdCookie = res.headers.get('set-cookie')?.split(';')[0] ?? null;
     if (!ctx.gdCookie || json?.success !== true) { console.error('  ✗ GD login failed — aborting.'); process.exit(1); }
@@ -77,6 +68,15 @@ export async function bootstrap(h) {
     ctx.itDickCookie = res.headers.get('set-cookie')?.split(';')[0] ?? null;
     if (!ctx.itDickCookie || json?.success !== true) { console.error('  ✗ IT Head Dick login failed — aborting.'); process.exit(1); }
     console.log('  ✓ IT Head (Dick) logged in');
+
+    // 8I retired dispatcher.it's special jobTitle — dual-role holders
+    // (IT_ADMINISTRATOR + MANAGER) inherit its routing/catalog-management
+    // duties instead. IT Head Dick is one, so this alias keeps every
+    // existing `ctx.dispatcherCookie`/`hasDispatcherLogin` test working
+    // unchanged, now genuinely exercising the dual-role gate instead of a
+    // retired jobTitle check.
+    ctx.dispatcherCookie = ctx.itDickCookie;
+    ctx.hasDispatcherLogin = true;
   }
   {
     const { res, json } = await req('POST', '/api/v1/auth/login', { body: { cin: '15000003', password: 'ItPgh@123' } });

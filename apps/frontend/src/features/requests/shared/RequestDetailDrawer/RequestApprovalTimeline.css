@@ -125,9 +125,17 @@
   background:   var(--color-success-alpha-15);
 }
 
-.rdd__step-dot--rejected {
+.rdd__step-dot--rejected-final {
   border-color: var(--color-error);
-  background:   var(--color-error-alpha-15);
+  background:   var(--color-error);
+}
+
+/* Hollow, not filled — a RESET is an interruption (progress rolled back),
+   distinct from --started's filled/warning treatment which signals active
+   forward progress. */
+.rdd__step-dot--reset {
+  border-color: var(--color-warning-dark);
+  background:   var(--color-surface-sunken);
 }
 
 .rdd__step-body {

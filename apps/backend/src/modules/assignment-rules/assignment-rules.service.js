@@ -2,13 +2,19 @@ import { RequestAssignmentRuleModel } from '../../models/request-assignment-rule
 import { UserModel } from '../../models/user.model.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
-import { ROLES } from '../../lib/roles.js';
+import { ROLES, userHasRole } from '../../lib/roles.js';
+import { isAdminManager } from '../../lib/authz.js';
 
+// Same "assignable pool is single-role IT_ADMINISTRATOR only" restriction as
+// requireItAdminAssignee (requests.authz.js) — a routing rule auto-assigns at
+// submission time, so it must be held to the same standard as a manual
+// assignment: a dual-role holder (Head of IT) routes/assigns work but never
+// personally processes it.
 async function requireAssigneeUser(id) {
   const user = await UserModel.findById(id);
   if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-  if (user.role !== ROLES.IT_ADMINISTRATOR) {
-    throw createError(400, 'Assignee must be an IT admin');
+  if (!userHasRole(user, ROLES.IT_ADMINISTRATOR) || isAdminManager(user)) {
+    throw createError(400, 'Assignee must be a regular IT admin');
   }
   return user;
 }

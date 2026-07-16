@@ -2,17 +2,6 @@
 export const QUEUE_SCROLL_X_ADMIN = 900;
 export const QUEUE_SCROLL_X_DISPATCHER = 1020;
 
-export function formatRequestAge(iso) {
-  const ms = Date.now() - new Date(iso).getTime();
-  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
-  const d = Math.floor(totalMinutes / (60 * 24));
-  const h = Math.floor((totalMinutes - d * 60 * 24) / 60);
-  const m = totalMinutes % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
 export function getRequestAgeLevel(iso) {
   if (!iso) return null;
   const hours = (Date.now() - new Date(iso).getTime()) / 3600000;
@@ -36,7 +25,7 @@ export function formatCategoryTitle(record) {
 }
 
 export function canBulkAssign(record) {
-  return record.status !== 'DRAFT' && record.status !== 'COMPLETED';
+  return record.status !== 'DRAFT' && record.status !== 'COMPLETED' && record.status !== 'REJECTED';
 }
 
 export function canBulkStart(record, userId) {

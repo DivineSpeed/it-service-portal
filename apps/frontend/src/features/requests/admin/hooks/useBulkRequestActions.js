@@ -15,7 +15,6 @@ export function useBulkRequestActions({
   selectedKeys,
   records,
   currentUserId,
-  isDispatcher,
   msgApi,
   t,
   onClear,
@@ -62,7 +61,7 @@ export function useBulkRequestActions({
     onClear();
     await onSuccess?.();
   }, [
-    selectedKeys, records, currentUserId, isDispatcher,
+    selectedKeys, records, currentUserId,
     msgApi, t, onClear, onSuccess,
   ]);
 }

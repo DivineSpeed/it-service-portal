@@ -106,7 +106,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     void loadConversations();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps — mount-only; loadConversations is redefined every render, so including it would refetch on every render
 
   /** Redirige vers le login si la session a expiré (401). */
   function handleSessionExpired(err) {

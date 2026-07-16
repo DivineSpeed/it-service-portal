@@ -11,10 +11,13 @@
  *   npm run seed
  *   npx prisma db seed
  *
- * Note: only the 7 core accounts below have an LDAP entry (see
- * infra/ldap/seed.ldif) and can log in. Every other seeded user is DB-only —
- * they exist purely for admin-portal testing (grouping, bulk actions, stats,
- * RequestAssignmentRule coverage, demo-request submitters).
+ * Note: all 24 seeded users below have a matching LDAP entry (see
+ * infra/ldap/seed.ldif, deterministic `Capitalized@123` passwords) and can
+ * log in — LDAP coverage was expanded from the original 7 "core" accounts to
+ * everyone in Phase 6.5b Wave 1. This seed only writes each user's initial
+ * DB-side values (including `department`, in English) — logging in as a user
+ * (see `npm run ldap:sweep`) syncs their real LDAP profile over these values,
+ * same as any real login would.
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -87,7 +90,7 @@ const USERS = [
     email: 'admin.it@poulina.local',       department: 'Information Technology',
     subsidiary: 'HX-2',
     site: 'ST-2',
-    jobTitle: 'IT Administrator',  role: 'IT_ADMINISTRATOR', isActive: true,
+    jobTitle: 'IT Administrator',  role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: daysAgo(1),  createdAt: daysAgo(120),
     _managerCin: '15000002',
   },
@@ -96,7 +99,7 @@ const USERS = [
     email: 'sana.chaabane@poulina.local',  department: 'Information Technology',
     subsidiary: 'HX-2',
     site: 'ST-2',
-    jobTitle: 'IT Manager',        role: 'MANAGER',          isActive: true,
+    jobTitle: 'IT Manager',        role: ['MANAGER'],          isActive: true,
     lastLoginAt: daysAgo(2),  createdAt: daysAgo(115),
     _managerCin: '15000001',
   },
@@ -105,17 +108,17 @@ const USERS = [
     email: 'ahmed.benali@poulina.local',   department: 'Information Technology',
     subsidiary: 'HX-1',
     site: 'ST-1',
-    jobTitle: 'Software Developer', role: 'EMPLOYEE',        isActive: true,
+    jobTitle: 'Software Developer', role: ['EMPLOYEE'],        isActive: true,
     lastLoginAt: daysAgo(3),  createdAt: daysAgo(110),
     _managerCin: '87654321',
   },
 
-  // ── New IT admins (assignment-rule targets, DB-only) ────────────────────────
+  // ── New IT admins (assignment-rule targets) ─────────────────────────────────
   {
     cin: '21000001', username: 'fedi.kammoun',  fullName: 'Fedi Kammoun',
     email: 'fedi.kammoun@poulina.local',  department: 'Information Technology',
     subsidiary: 'HX-1', site: 'ST-4',
-    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    jobTitle: 'IT Administrator', role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000002',
   },
@@ -123,7 +126,7 @@ const USERS = [
     cin: '21000002', username: 'rym.belhaj',    fullName: 'Rym Belhaj',
     email: 'rym.belhaj@poulina.local',    department: 'Information Technology',
     subsidiary: 'HX-2', site: 'ST-3',
-    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    jobTitle: 'IT Administrator', role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000002',
   },
@@ -131,7 +134,7 @@ const USERS = [
     cin: '21000003', username: 'anis.chaouch',  fullName: 'Anis Chaouch',
     email: 'anis.chaouch@poulina.local',  department: 'Information Technology',
     subsidiary: 'HX-2', site: 'ST-4',
-    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    jobTitle: 'IT Administrator', role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000002',
   },
@@ -139,17 +142,17 @@ const USERS = [
     cin: '21000004', username: 'salma.trabelsi', fullName: 'Salma Trabelsi',
     email: 'salma.trabelsi@poulina.local', department: 'Information Technology',
     subsidiary: 'HX-3', site: 'ST-1',
-    jobTitle: 'IT Administrator', role: 'IT_ADMINISTRATOR', isActive: true,
+    jobTitle: 'IT Administrator', role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000002',
   },
 
-  // ── 3 department managers (DB-only), all report to GD ───────────────────────
+  // ── 3 department managers, all report to GD ─────────────────────────────────
   {
     cin: '22000001', username: 'sami.cherif',   fullName: 'Sami Chérif',
     email: 'sami.cherif@poulina.local',   department: 'Operations',
     subsidiary: 'HX-1', site: 'ST-5',
-    jobTitle: 'Operations Manager', role: 'MANAGER', isActive: true,
+    jobTitle: 'Operations Manager', role: ['MANAGER'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000001',
   },
@@ -157,7 +160,7 @@ const USERS = [
     cin: '22000002', username: 'nadia.ayari',   fullName: 'Nadia Ayari',
     email: 'nadia.ayari@poulina.local',   department: 'Finance',
     subsidiary: 'HX-2', site: 'ST-3',
-    jobTitle: 'Finance Manager', role: 'MANAGER', isActive: true,
+    jobTitle: 'Finance Manager', role: ['MANAGER'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '15000001',
   },
@@ -167,7 +170,7 @@ const USERS = [
     cin: '22000003', username: 'walid.krichen', fullName: 'Walid Krichen',
     email: 'walid.krichen@poulina.local', department: 'Human Resources',
     subsidiary: 'HX-2', site: 'ST-4',
-    jobTitle: 'Senior HR Specialist', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Senior HR Specialist', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '22000001',
   },
@@ -175,17 +178,17 @@ const USERS = [
     cin: '22000004', username: 'ines.ghariani',  fullName: 'Inès Ghariani',
     email: 'ines.ghariani@poulina.local',  department: 'Logistics',
     subsidiary: 'HX-3', site: 'ST-1',
-    jobTitle: 'Senior Logistics Analyst', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Senior Logistics Analyst', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(30),
     _managerCin: '22000002',
   },
 
-  // ── New employees (DB-only) ─────────────────────────────────────────────────
+  // ── New employees ────────────────────────────────────────────────────────────
   {
     cin: '23000001', username: 'youssef.malek', fullName: 'Youssef Malek',
     email: 'youssef.malek@poulina.local', department: 'Information Technology',
     subsidiary: 'HX-1', site: 'ST-2',
-    jobTitle: 'Support Technician', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Support Technician', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '87654321',
   },
@@ -193,7 +196,7 @@ const USERS = [
     cin: '23000002', username: 'sabrine.aloui', fullName: 'Sabrine Aloui',
     email: 'sabrine.aloui@poulina.local', department: 'Operations',
     subsidiary: 'HX-1', site: 'ST-4',
-    jobTitle: 'Operations Analyst', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Operations Analyst', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000001',
   },
@@ -201,7 +204,7 @@ const USERS = [
     cin: '23000003', username: 'hamza.bouzid',  fullName: 'Hamza Bouzid',
     email: 'hamza.bouzid@poulina.local',  department: 'Operations',
     subsidiary: 'HX-1', site: 'ST-6',
-    jobTitle: 'Operations Technician', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Operations Technician', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000001',
   },
@@ -209,7 +212,7 @@ const USERS = [
     cin: '23000004', username: 'emna.sfaxi',    fullName: 'Emna Sfaxi',
     email: 'emna.sfaxi@poulina.local',    department: 'Finance',
     subsidiary: 'HX-2', site: 'ST-1',
-    jobTitle: 'Accountant', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Accountant', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000002',
   },
@@ -217,7 +220,7 @@ const USERS = [
     cin: '23000005', username: 'aymen.jendoubi', fullName: 'Aymen Jendoubi',
     email: 'aymen.jendoubi@poulina.local', department: 'Finance',
     subsidiary: 'HX-2', site: 'ST-2',
-    jobTitle: 'Financial Analyst', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Financial Analyst', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000002',
   },
@@ -225,7 +228,7 @@ const USERS = [
     cin: '23000006', username: 'mouna.bahri',   fullName: 'Mouna Bahri',
     email: 'mouna.bahri@poulina.local',   department: 'Human Resources',
     subsidiary: 'HX-2', site: 'ST-5',
-    jobTitle: 'HR Specialist', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'HR Specialist', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '87654321',
   },
@@ -233,7 +236,7 @@ const USERS = [
     cin: '23000007', username: 'chaker.riahi',  fullName: 'Chaker Riahi',
     email: 'chaker.riahi@poulina.local',  department: 'Human Resources',
     subsidiary: 'HX-2', site: 'ST-6',
-    jobTitle: 'HR Officer', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'HR Officer', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '87654321',
   },
@@ -241,7 +244,7 @@ const USERS = [
     cin: '23000008', username: 'rania.zouari',  fullName: 'Rania Zouari',
     email: 'rania.zouari@poulina.local',  department: 'Logistics',
     subsidiary: 'HX-3', site: 'ST-2',
-    jobTitle: 'Logistics Coordinator', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Logistics Coordinator', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000001',
   },
@@ -249,7 +252,7 @@ const USERS = [
     cin: '23000009', username: 'bilel.nasri',   fullName: 'Bilel Nasri',
     email: 'bilel.nasri@poulina.local',   department: 'Logistics',
     subsidiary: 'HX-3', site: 'ST-3',
-    jobTitle: 'Logistics Analyst', role: 'EMPLOYEE', isActive: true,
+    jobTitle: 'Logistics Analyst', role: ['EMPLOYEE'], isActive: true,
     lastLoginAt: null, createdAt: daysAgo(20),
     _managerCin: '22000002',
   },
@@ -260,7 +263,7 @@ const USERS = [
     email: 'gd.poulina@poulina.local',     department: 'Executive',
     subsidiary: 'HX-2',
     site: 'ST-2',
-    jobTitle: 'General Director',  role: 'MANAGER',          isActive: true,
+    jobTitle: 'General Director',  role: ['MANAGER'],          isActive: true,
     lastLoginAt: daysAgo(4),  createdAt: daysAgo(400),
     // No manager — GD is the top of the chart.
   },
@@ -269,7 +272,9 @@ const USERS = [
     email: 'it.dick@poulina.local',        department: 'Information Technology',
     subsidiary: 'HX-1',
     site: 'ST-1',
-    jobTitle: 'Head of IT - Dick', role: 'IT_ADMINISTRATOR', isActive: true,
+    // Dual-role: real line manager (per the org chart) + IT admin duties —
+    // inherits the retired dispatcher's routing/catalog-management pages.
+    jobTitle: 'Head of IT - Dick', role: ['IT_ADMINISTRATOR', 'MANAGER'], isActive: true,
     lastLoginAt: daysAgo(3),  createdAt: daysAgo(350),
     _managerCin: '15000003',
   },
@@ -278,7 +283,9 @@ const USERS = [
     email: 'it.pgh@poulina.local',         department: 'Information Technology',
     subsidiary: 'HX-2',
     site: 'ST-2',
-    jobTitle: 'Head of IT - PGH',  role: 'IT_ADMINISTRATOR', isActive: true,
+    // Dual-role: real line manager (per the org chart) + IT admin duties —
+    // inherits the retired dispatcher's routing/catalog-management pages.
+    jobTitle: 'Head of IT - PGH',  role: ['IT_ADMINISTRATOR', 'MANAGER'], isActive: true,
     lastLoginAt: daysAgo(6),  createdAt: daysAgo(340),
     // No manager — Head of IT-PGH has no line manager either.
   },
@@ -287,7 +294,8 @@ const USERS = [
     email: 'dispatcher.it@poulina.local',   department: 'Information Technology',
     subsidiary: 'HX-2',
     site: 'ST-2',
-    jobTitle: 'IT Dispatcher', role: 'IT_ADMINISTRATOR', isActive: true,
+    // Dispatcher retired as a jobTitle-gated concept — an ordinary IT admin now.
+    jobTitle: 'IT Administrator', role: ['IT_ADMINISTRATOR'], isActive: true,
     lastLoginAt: daysAgo(2), createdAt: daysAgo(200),
     _managerCin: '15000002',
   },

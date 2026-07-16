@@ -14,12 +14,14 @@
 
 import { CHAIN_STEP_SEQUENCES } from './approval-chain.js';
 
+// Abbreviated ("Responsable" -> "Resp.") to fit the 2-per-row trailer card
+// without wrapping to two lines.
 const STEP_TYPE_LABELS = {
   REQUESTER:        'Employé',
-  LINE_MANAGER:     'Responsable hiérarchique',
+  LINE_MANAGER:     'Resp. hiérarchique',
   GENERAL_DIRECTOR: 'Direction générale',
-  INFO_RESP_DICK:   'Responsable IT — Dick',
-  INFO_RESP_PGH:    'Responsable IT — PGH',
+  INFO_RESP_DICK:   'Resp. IT — Dick',
+  INFO_RESP_PGH:    'Resp. IT — PGH',
 };
 
 const STATUS_LABELS = {
@@ -30,10 +32,31 @@ const STATUS_LABELS = {
   SKIPPED:  'Ignorée',
 };
 
+// High-contrast glyphs for black-and-white printing — a decided outcome
+// should be readable at a glance even with color entirely stripped out.
+const STATUS_ICON = {
+  APPROVED: '✓',
+  REJECTED: '✗',
+  SKIPPED:  '⊘',
+};
+const SUBMITTED_ICON = '➔';
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
+}
+
+// Keeps the last 3 digits visible, masks the rest — see the frontend twin
+// for the full rationale.
+function maskCin(cin) {
+  if (!cin) return null;
+  const str = String(cin);
+  return str.length <= 3 ? str : '*'.repeat(str.length - 3) + str.slice(-3);
+}
+
+function shortAuditId(id) {
+  return id ? String(id).slice(0, 8) : null;
 }
 
 function formatDateTime(value) {
@@ -60,10 +83,22 @@ function signatureBlockHtml(status, signatureImage, roleLabel) {
   return '<div class="approval-trailer__signature-placeholder">Signature en attente</div>';
 }
 
-function renderStep({ stepType, status, approverName, decidedAt, signatureImage }) {
+function auditIdHtml(auditId) {
+  const short = shortAuditId(auditId);
+  return short ? `<div class="approval-trailer__audit-id">ID : ${escapeHtml(short)}</div>` : '';
+}
+
+function renderStep({ stepType, status, approverName, approverJobTitle, approverCin, decidedAt, signatureImage, auditId }) {
   const roleLabel = escapeHtml(STEP_TYPE_LABELS[stepType] ?? stepType);
-  const statusLabel = escapeHtml(STATUS_LABELS[status] ?? STATUS_LABELS.WAITING);
+  const jobTitleHtml = approverJobTitle
+    ? `<span class="approval-trailer__jobtitle">${escapeHtml(approverJobTitle)}</span>`
+    : '';
+  const statusLabel = STATUS_LABELS[status] ?? STATUS_LABELS.WAITING;
+  const icon = STATUS_ICON[status];
+  const statusHtml = escapeHtml(icon ? `${icon} ${statusLabel}` : statusLabel);
   const name = approverName ? escapeHtml(approverName) : '—';
+  const maskedCin = maskCin(approverCin);
+  const cinHtml = maskedCin ? `<span class="approval-trailer__cin">${escapeHtml(maskedCin)}</span>` : '';
   const dateHtml = decidedAt
     ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(decidedAt))}</div>`
     : '';
@@ -71,20 +106,31 @@ function renderStep({ stepType, status, approverName, decidedAt, signatureImage 
 
   return `
     <div class="approval-trailer__step approval-trailer__step--${escapeHtml(status.toLowerCase())}">
-      <div class="approval-trailer__role">${roleLabel}</div>
-      <div class="approval-trailer__approver">${name}</div>
-      <div class="approval-trailer__status">${statusLabel}</div>
+      <div class="approval-trailer__role">${roleLabel}${jobTitleHtml}</div>
+      <div class="approval-trailer__approver">${name}${cinHtml}</div>
+      <div class="approval-trailer__status">${statusHtml}</div>
       ${dateHtml}
       ${signatureHtml}
+      ${auditIdHtml(auditId)}
     </div>
   `;
 }
 
-function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage }) {
+/**
+ * The employee row's "audit id" is the request's own id (truncated), since
+ * submission isn't a decision with its own ApprovalStep row.
+ */
+function renderEmployeeStep({ requesterName, requesterJobTitle, requesterCin, submittedAt, employeeSignatureImage, requestId }) {
   const roleLabel = escapeHtml(STEP_TYPE_LABELS.REQUESTER);
+  const jobTitleHtml = requesterJobTitle
+    ? `<span class="approval-trailer__jobtitle">${escapeHtml(requesterJobTitle)}</span>`
+    : '';
   const isSubmitted = Boolean(submittedAt);
   const statusLabel = isSubmitted ? 'Soumis' : STATUS_LABELS.WAITING;
+  const statusHtml = isSubmitted ? `${SUBMITTED_ICON} ${statusLabel}` : statusLabel;
   const name = requesterName ? escapeHtml(requesterName) : '—';
+  const maskedCin = maskCin(requesterCin);
+  const cinHtml = maskedCin ? `<span class="approval-trailer__cin">${escapeHtml(maskedCin)}</span>` : '';
   const dateHtml = isSubmitted
     ? `<div class="approval-trailer__date">${escapeHtml(formatDateTime(submittedAt))}</div>`
     : '';
@@ -92,11 +138,12 @@ function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage
 
   return `
     <div class="approval-trailer__step${isSubmitted ? ' approval-trailer__step--approved' : ''}">
-      <div class="approval-trailer__role">${roleLabel}</div>
-      <div class="approval-trailer__approver">${name}</div>
-      <div class="approval-trailer__status">${escapeHtml(statusLabel)}</div>
+      <div class="approval-trailer__role">${roleLabel}${jobTitleHtml}</div>
+      <div class="approval-trailer__approver">${name}${cinHtml}</div>
+      <div class="approval-trailer__status">${escapeHtml(statusHtml)}</div>
       ${dateHtml}
       ${signatureHtml}
+      ${isSubmitted ? auditIdHtml(requestId) : ''}
     </div>
   `;
 }
@@ -106,42 +153,46 @@ function renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage
  * @param {Array}  params.approvalSteps — real ApprovalStep records
  * @param {string} params.chainPreset — RequestType.approvalChainPreset, used only when approvalSteps is empty
  * @param {string} [params.requesterName]
+ * @param {string} [params.requesterJobTitle]
+ * @param {string} [params.requesterCin]
  * @param {string|Date} [params.submittedAt]
  * @param {string} [params.employeeSignatureImage]
+ * @param {string} [params.requestId]
  */
 export function buildApprovalTrailerHtml({
-  approvalSteps, chainPreset, requesterName, submittedAt, employeeSignatureImage,
+  approvalSteps, chainPreset, requesterName, requesterJobTitle, requesterCin,
+  submittedAt, employeeSignatureImage, requestId,
 }) {
   const steps = approvalSteps?.length
     ? approvalSteps.map((s) => ({
-      stepType:       s.stepType,
-      status:         s.status,
-      approverName:   s.approver?.fullName ?? null,
-      decidedAt:      s.decidedAt,
-      signatureImage: s.signatureImage,
+      stepType:         s.stepType,
+      status:           s.status,
+      approverName:     s.approver?.fullName ?? null,
+      approverJobTitle: s.approver?.jobTitle ?? null,
+      approverCin:      s.approver?.cin ?? null,
+      decidedAt:        s.decidedAt,
+      signatureImage:   s.signatureImage,
+      auditId:          s.id ?? null,
     }))
     : (CHAIN_STEP_SEQUENCES[chainPreset] ?? []).map((stepType) => ({
-      stepType, status: 'WAITING', approverName: null, decidedAt: null, signatureImage: null,
+      stepType, status: 'WAITING', approverName: null, approverJobTitle: null, approverCin: null,
+      decidedAt: null, signatureImage: null, auditId: null,
     }));
 
   if (!steps.length && !submittedAt) return '';
 
   const employeeHtml = submittedAt
-    ? renderEmployeeStep({ requesterName, submittedAt, employeeSignatureImage })
+    ? renderEmployeeStep({ requesterName, requesterJobTitle, requesterCin, submittedAt, employeeSignatureImage, requestId })
     : '';
-  const approverStepsHtml = steps.length
-    ? `
-      <div class="approval-trailer__title">Signatures d'approbation</div>
-      <div class="approval-trailer__steps">
-        ${steps.map((step) => renderStep(step)).join('')}
-      </div>
-    `
-    : '';
+  const stepsHtml = steps.map((step) => renderStep(step)).join('');
 
   return `
     <div class="approval-trailer">
-      ${employeeHtml}
-      ${approverStepsHtml}
+      <div class="approval-trailer__title">Signatures</div>
+      <div class="approval-trailer__steps">
+        ${employeeHtml}
+        ${stepsHtml}
+      </div>
     </div>
   `;
 }

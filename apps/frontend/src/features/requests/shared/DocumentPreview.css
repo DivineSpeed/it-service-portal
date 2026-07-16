@@ -188,12 +188,20 @@
 }
 
 .document-preview .approval-trailer__steps {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
 
+@media (max-width: 640px) {
+  .document-preview .approval-trailer__steps {
+    grid-template-columns: 1fr;
+  }
+}
+
 .document-preview .approval-trailer__step {
+  display: flex;
+  flex-direction: column;
   border: 1px solid #9aa1ad;
   border-radius: 2px;
   background: #fff;
@@ -205,11 +213,20 @@
   border-color: #4a5063;
 }
 
-.document-preview .approval-trailer__step--rejected {
+/* Dotted border on any non-fully-decided outcome — a rejected step never got
+   a real sign-off, and a skipped one never got a turn at all; both should
+   read as visually distinct from a clean approved/pending box, in a way that
+   survives black-and-white printing (border style, not color). */
+.document-preview .approval-trailer__step--rejected,
+.document-preview .approval-trailer__step--skipped {
   border-style: dashed;
 }
 
 .document-preview .approval-trailer__role {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-weight: 700;
   font-size: 12px;
   text-transform: uppercase;
@@ -217,6 +234,14 @@
   background: #eceff2;
   border-bottom: 1px solid #9aa1ad;
   padding: 6px 14px;
+}
+
+.document-preview .approval-trailer__jobtitle {
+  font-weight: 500;
+  font-size: 10.5px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: #6b7280;
 }
 
 .document-preview .approval-trailer__approver,
@@ -228,8 +253,19 @@
 }
 
 .document-preview .approval-trailer__approver {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: 8px;
   font-weight: 600;
+}
+
+.document-preview .approval-trailer__cin {
+  font-weight: 400;
+  font-size: 11px;
+  color: #8b93a3;
+  font-variant-numeric: tabular-nums;
 }
 
 .document-preview .approval-trailer__status {
@@ -252,9 +288,17 @@
   font-size: 12px;
   color: #9199a8;
   font-style: italic;
-  border-bottom: 1px dotted #b0b4bb;
   padding: 0 14px 10px;
   margin: 6px 14px 12px;
+}
+
+.document-preview .approval-trailer__audit-id {
+  margin-top: auto;
+  font-size: 9.5px;
+  color: #aeb3bd;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid #e4e6ea;
+  padding: 4px 14px;
 }
 
 /* ─── Print ───────────────────────────────────────────────────────────────── */

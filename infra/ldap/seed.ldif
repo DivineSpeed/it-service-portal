@@ -49,8 +49,8 @@ cn: Ahmed Ben Ali
 sn: Ben Ali
 givenName: Ahmed
 mail: ahmed.benali@poulina.local
-title: Software Developer
-departmentNumber: Information Technology
+title: Développeur logiciel
+departmentNumber: Technologies de l'Information
 ou: HX-1
 physicalDeliveryOfficeName: ST-1
 employeeNumber: 12345678
@@ -68,8 +68,8 @@ cn: Sana Chaabane
 sn: Chaabane
 givenName: Sana
 mail: sana.chaabane@poulina.local
-title: IT Manager
-departmentNumber: Information Technology
+title: Responsable informatique
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 87654321
@@ -87,8 +87,8 @@ cn: Mohamed Trabelsi
 sn: Trabelsi
 givenName: Mohamed
 mail: admin.it@poulina.local
-title: IT Administrator
-departmentNumber: Information Technology
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 11223344
@@ -106,8 +106,8 @@ cn: Amira Ben Youssef
 sn: Ben Youssef
 givenName: Amira
 mail: dispatcher.it@poulina.local
-title: IT Dispatcher
-departmentNumber: Information Technology
+title: IT Administrator
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000004
@@ -126,7 +126,7 @@ sn: Mansouri
 givenName: Hichem
 mail: gd.poulina@poulina.local
 title: General Director
-departmentNumber: Executive
+departmentNumber: Direction Générale
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000001
@@ -144,7 +144,7 @@ sn: Boussetta
 givenName: Nadia
 mail: it.dick@poulina.local
 title: Head of IT - Dick
-departmentNumber: Information Technology
+departmentNumber: Technologies de l'Information
 ou: HX-1
 physicalDeliveryOfficeName: ST-1
 employeeNumber: 15000002
@@ -163,7 +163,7 @@ sn: Jebali
 givenName: Fares
 mail: it.pgh@poulina.local
 title: Head of IT - PGH
-departmentNumber: Information Technology
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000003
@@ -181,8 +181,8 @@ cn: Fedi Kammoun
 sn: Kammoun
 givenName: Fedi
 mail: fedi.kammoun@poulina.local
-title: IT Administrator
-departmentNumber: Information Technology
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
 ou: HX-1
 physicalDeliveryOfficeName: ST-4
 employeeNumber: 21000001
@@ -199,8 +199,8 @@ cn: Rym Belhaj
 sn: Belhaj
 givenName: Rym
 mail: rym.belhaj@poulina.local
-title: IT Administrator
-departmentNumber: Information Technology
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-3
 employeeNumber: 21000002
@@ -217,8 +217,8 @@ cn: Anis Chaouch
 sn: Chaouch
 givenName: Anis
 mail: anis.chaouch@poulina.local
-title: IT Administrator
-departmentNumber: Information Technology
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-4
 employeeNumber: 21000003
@@ -235,8 +235,8 @@ cn: Salma Trabelsi
 sn: Trabelsi
 givenName: Salma
 mail: salma.trabelsi@poulina.local
-title: IT Administrator
-departmentNumber: Information Technology
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
 ou: HX-3
 physicalDeliveryOfficeName: ST-1
 employeeNumber: 21000004
@@ -255,8 +255,8 @@ cn: Sami Chérif
 sn: Chérif
 givenName: Sami
 mail: sami.cherif@poulina.local
-title: Operations Manager
-departmentNumber: Operations
+title: Responsable des opérations
+departmentNumber: Opérations
 ou: HX-1
 physicalDeliveryOfficeName: ST-5
 employeeNumber: 22000001
@@ -273,7 +273,7 @@ cn: Nadia Ayari
 sn: Ayari
 givenName: Nadia
 mail: nadia.ayari@poulina.local
-title: Finance Manager
+title: Responsable financier
 departmentNumber: Finance
 ou: HX-2
 physicalDeliveryOfficeName: ST-3
@@ -293,8 +293,8 @@ cn: Walid Krichen
 sn: Krichen
 givenName: Walid
 mail: walid.krichen@poulina.local
-title: Senior HR Specialist
-departmentNumber: Human Resources
+title: Spécialiste RH senior
+departmentNumber: Ressources Humaines
 ou: HX-2
 physicalDeliveryOfficeName: ST-4
 employeeNumber: 22000003
@@ -311,8 +311,8 @@ cn: Inès Ghariani
 sn: Ghariani
 givenName: Inès
 mail: ines.ghariani@poulina.local
-title: Senior Logistics Analyst
-departmentNumber: Logistics
+title: Analyste logistique senior
+departmentNumber: Logistique
 ou: HX-3
 physicalDeliveryOfficeName: ST-1
 employeeNumber: 22000004
@@ -331,8 +331,8 @@ cn: Youssef Malek
 sn: Malek
 givenName: Youssef
 mail: youssef.malek@poulina.local
-title: Support Technician
-departmentNumber: Information Technology
+title: Technicien support
+departmentNumber: Technologies de l'Information
 ou: HX-1
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 23000001
@@ -349,8 +349,8 @@ cn: Sabrine Aloui
 sn: Aloui
 givenName: Sabrine
 mail: sabrine.aloui@poulina.local
-title: Operations Analyst
-departmentNumber: Operations
+title: Analyste des opérations
+departmentNumber: Opérations
 ou: HX-1
 physicalDeliveryOfficeName: ST-4
 employeeNumber: 23000002
@@ -367,8 +367,8 @@ cn: Hamza Bouzid
 sn: Bouzid
 givenName: Hamza
 mail: hamza.bouzid@poulina.local
-title: Operations Technician
-departmentNumber: Operations
+title: Technicien des opérations
+departmentNumber: Opérations
 ou: HX-1
 physicalDeliveryOfficeName: ST-6
 employeeNumber: 23000003
@@ -385,7 +385,7 @@ cn: Emna Sfaxi
 sn: Sfaxi
 givenName: Emna
 mail: emna.sfaxi@poulina.local
-title: Accountant
+title: Comptable
 departmentNumber: Finance
 ou: HX-2
 physicalDeliveryOfficeName: ST-1
@@ -403,7 +403,7 @@ cn: Aymen Jendoubi
 sn: Jendoubi
 givenName: Aymen
 mail: aymen.jendoubi@poulina.local
-title: Financial Analyst
+title: Analyste financier
 departmentNumber: Finance
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
@@ -421,8 +421,8 @@ cn: Mouna Bahri
 sn: Bahri
 givenName: Mouna
 mail: mouna.bahri@poulina.local
-title: HR Specialist
-departmentNumber: Human Resources
+title: Spécialiste RH
+departmentNumber: Ressources Humaines
 ou: HX-2
 physicalDeliveryOfficeName: ST-5
 employeeNumber: 23000006
@@ -439,8 +439,8 @@ cn: Chaker Riahi
 sn: Riahi
 givenName: Chaker
 mail: chaker.riahi@poulina.local
-title: HR Officer
-departmentNumber: Human Resources
+title: Chargé RH
+departmentNumber: Ressources Humaines
 ou: HX-2
 physicalDeliveryOfficeName: ST-6
 employeeNumber: 23000007
@@ -457,8 +457,8 @@ cn: Rania Zouari
 sn: Zouari
 givenName: Rania
 mail: rania.zouari@poulina.local
-title: Logistics Coordinator
-departmentNumber: Logistics
+title: Coordinateur logistique
+departmentNumber: Logistique
 ou: HX-3
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 23000008
@@ -475,8 +475,8 @@ cn: Bilel Nasri
 sn: Nasri
 givenName: Bilel
 mail: bilel.nasri@poulina.local
-title: Logistics Analyst
-departmentNumber: Logistics
+title: Analyste logistique
+departmentNumber: Logistique
 ou: HX-3
 physicalDeliveryOfficeName: ST-3
 employeeNumber: 23000009
@@ -508,6 +508,10 @@ member: uid=sana.chaabane,ou=Users,dc=poulina,dc=local
 member: uid=gd.poulina,ou=Users,dc=poulina,dc=local
 member: uid=sami.cherif,ou=Users,dc=poulina,dc=local
 member: uid=nadia.ayari,ou=Users,dc=poulina,dc=local
+# Dual-role Heads of IT — also members of ITAdmins below, so resolveRole()
+# (auth.service.js) derives [IT_ADMINISTRATOR, MANAGER] for both on login.
+member: uid=it.dick,ou=Users,dc=poulina,dc=local
+member: uid=it.pgh,ou=Users,dc=poulina,dc=local
 
 dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
-import { requireDispatcher } from '../../middleware/dispatcher.js';
+import { requireAdminManager } from '../../middleware/adminManager.js';
 import { validate } from '../../middleware/validate.js';
 import { validateParams } from '../../middleware/validate.js';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { createRuleSchema, updateRuleSchema } from './assignment-rules.schema.js
 
 const router = Router();
 
-router.use(authenticate, requireDispatcher);
+router.use(authenticate, requireAdminManager);
 
 router.get('/', listRules);
 router.post('/', validate(createRuleSchema), upsertRule);

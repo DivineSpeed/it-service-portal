@@ -24,6 +24,7 @@ import { saveSignature } from '../../../../services/signaturesService';
 import { isExemptFromLineManager } from '../../../../constants/requestRouting';
 import '../../admin/pages/RequestCatalog.css';
 import '../../../../components/SignaturePad/SignatureField.css';
+import '../../shared/SplitScreenPreview.css';
 
 const { Title, Paragraph } = Typography;
 
@@ -98,6 +99,9 @@ export default function NewRequestPage() {
           successMsg: submit ? t('new.submitted') : t('new.draftSaved'),
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+            // A real submission changes the dashboard's total/byStatus/trend
+            // figures — see the same note in RequestsQueuePage.jsx's refreshRequests.
+            if (submit) queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });
             navigate(basePath);
           },
         },
@@ -183,7 +187,7 @@ export default function NewRequestPage() {
               {requestType.description && <Paragraph>{requestType.description}</Paragraph>}
               <DynamicRequestForm
                 formTemplate={requestType.formTemplate}
-                activeOwner="REQUESTER"
+                activeOwners={['REQUESTER', ...(requestType.selfMatchedOwners ?? [])]}
                 formData={liveFormData}
                 user={user}
                 onValuesChange={setLiveFormData}
@@ -216,13 +220,15 @@ export default function NewRequestPage() {
               </DynamicRequestForm>
             </Card>
           </Col>
-          <Col xs={24} lg={12}>
+          <Col xs={24} lg={12} className="req-preview-col--sticky">
             <Card title={t('new.preview')}>
               <DocumentPreview
                 formTemplate={requestType.formTemplate}
                 formData={liveFormData}
                 chainPreset={requestType.approvalChainPreset}
                 requesterName={user?.fullName}
+                requesterJobTitle={user?.jobTitle}
+                requesterCin={user?.cin}
                 employeeSignatureImage={signatureValue}
                 showEmployeeRow
               />

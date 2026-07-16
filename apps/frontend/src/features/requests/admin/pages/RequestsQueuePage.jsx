@@ -11,7 +11,7 @@ import useAuthStore from '../../../../store/authStore';
 import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { DISPATCHER_TITLE } from '../../../../constants/requestRouting';
+import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
 import { REQUEST_STATUS } from '../../../../constants/requestStatus';
 import { DEFAULT_REQUEST_SORT } from '../../../../constants/requestSortFields';
 import {
@@ -50,7 +50,7 @@ const BulkAssignModal = lazy(
 export default function RequestsQueuePage() {
   const { t } = useTranslation('requests');
   const user = useAuthStore((s) => s.user);
-  const isDispatcher = user?.jobTitle === DISPATCHER_TITLE;
+  const isAdminManager = checkIsAdminManager(user?.role);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -102,7 +102,10 @@ export default function RequestsQueuePage() {
     queryKey: ['users', 'it-admins-queue'],
     queryFn: async () => {
       const result = await getUsers({ role: 'IT_ADMINISTRATOR', limit: 100 });
-      return result.data.filter((u) => u.jobTitle !== DISPATCHER_TITLE);
+      // Assignable pool is single-role IT_ADMINISTRATOR only — a dual-role
+      // holder (Head of IT) routes/assigns work but never processes it
+      // themselves (mirrors the backend's requireItAdminAssignee gate).
+      return result.data.filter((u) => !checkIsAdminManager(u.role));
     },
     staleTime: 60_000,
   });
@@ -161,6 +164,11 @@ export default function RequestsQueuePage() {
 
   const refreshRequests = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+    // Assign/reassign/start/complete all change the dashboard's request
+    // stats (unassigned count, aging buckets, byStatus) — the dashboard's
+    // own 60s staleTime otherwise shows numbers from before this action
+    // until a hard reload.
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });
   }, [queryClient]);
 
   const clearSelection = useCallback(() => setSelectedKeys([]), []);
@@ -169,7 +177,7 @@ export default function RequestsQueuePage() {
     selectedKeys,
     records: data,
     currentUserId: user?.id,
-    isDispatcher,
+    isDispatcher: isAdminManager,
     msgApi,
     t,
     onClear: clearSelection,
@@ -177,8 +185,8 @@ export default function RequestsQueuePage() {
   });
 
   const eligible = useMemo(
-    () => getBulkEligibleCounts(data, selectedKeys, user?.id, isDispatcher),
-    [data, selectedKeys, user?.id, isDispatcher],
+    () => getBulkEligibleCounts(data, selectedKeys, user?.id, isAdminManager),
+    [data, selectedKeys, user?.id, isAdminManager],
   );
 
   const handleView = useCallback((record) => {
@@ -232,7 +240,7 @@ export default function RequestsQueuePage() {
   const handleBulkComplete = useCallback(() => handleBulkAction('complete'), [handleBulkAction]);
 
   const columns = useRequestsQueueColumns({
-    isDispatcher,
+    isDispatcher: isAdminManager,
     currentUserId: user?.id,
     run,
     refreshRequests,
@@ -248,7 +256,8 @@ export default function RequestsQueuePage() {
   }), [selectedKeys]);
 
   const handleRow = useCallback((record) => {
-    if (record.status === REQUEST_STATUS.COMPLETED || !record.submittedAt) return {};
+    const isFinished = record.status === REQUEST_STATUS.COMPLETED || record.status === REQUEST_STATUS.REJECTED;
+    if (isFinished || !record.submittedAt) return {};
     const level = getRequestAgeLevel(record.submittedAt);
     if (!level) return {};
     return { className: `req-queue-row--aging-${level}` };
@@ -272,7 +281,7 @@ export default function RequestsQueuePage() {
         assigneeOptions={adminOptions}
         subsidiaryOptions={subsidiaryOptions}
         siteOptions={siteOptions}
-        isDispatcher={isDispatcher}
+        isDispatcher={isAdminManager}
         sortBy={sortBy}
         sortOrder={sortOrder}
         dateRange={dateRange}
@@ -294,7 +303,7 @@ export default function RequestsQueuePage() {
       <RequestBulkActionBar
         count={selectedKeys.length}
         eligible={eligible}
-        isDispatcher={isDispatcher}
+        isDispatcher={isAdminManager}
         onClear={clearSelection}
         onAssignOpen={handleBulkAssignOpen}
         onBulkStart={handleBulkStart}
@@ -306,7 +315,7 @@ export default function RequestsQueuePage() {
         columns={columns}
         loading={loading}
         meta={meta}
-        isDispatcher={isDispatcher}
+        isDispatcher={isAdminManager}
         rowSelection={rowSelection}
         onPageChange={handlePageChange}
         onRow={handleRow}

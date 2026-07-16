@@ -48,21 +48,22 @@
     "submitted": "Request submitted.",
     "preview": "Live preview",
     "notYetFilled": "(To be filled by {{role}})",
+    "selfApprovalBanner": "You're also the approver for this step ({{role}}) — please fill this in too.",
     "fieldRequired": "{{label}} is required",
     "autoSetAtSubmit": "set automatically at submission"
   },
   "approvalTrailer": {
-    "title": "Approval sign-off",
+    "title": "Signatures",
     "signaturePending": "Signature pending",
     "signatureNotApplicable": "Not applicable",
-    "requesterStatus": "Submitted"
+    "requesterStatus": "Submitted",
+    "auditId": "ID: {{id}}"
   },
   "detail": {
     "title": "Request details",
     "downloadPdf": "Download PDF",
-    "generatingPdf": "Generating PDF…",
     "pdfFailed": "Couldn't generate the PDF. Please try again.",
-    "formData": "Form responses",
+    "formData": "Document preview",
     "approvalSteps": "Approval steps",
     "timeline": "Timeline",
     "overview": "Overview",
@@ -92,8 +93,18 @@
     "allApprovalsComplete": "All approvals complete",
     "awaitingAssignment": "Awaiting dispatcher assignment",
     "assignedTo": "Assigned to {{name}}",
+    "reassignedTo": "Reassigned to {{name}}",
+    "unassigned": "Unassigned",
+    "assignedBy": "Assigned by {{name}}",
+    "autoAssigned": "Automatically assigned",
+    "autoApproved": "Auto-approved",
+    "autoApprovedComment": "No approval required for this request type.",
     "processingStarted": "Processing started",
-    "completed": "Request completed"
+    "startedBy": "Started by {{name}}",
+    "completed": "Request completed",
+    "completedBy": "Completed by {{name}}",
+    "progressReset": "Processing reset",
+    "resetBy": "Automatically reset following reassignment by {{name}}"
   },
   "catalog": {
     "searchCategories": "Search categories",
@@ -106,6 +117,7 @@
     "namePlaceholder": "e.g. Access",
     "description": "Description",
     "descriptionPlaceholder": "Optional description…",
+    "noDescription": "No description yet.",
     "slug": "Slug",
     "slugAutoHint": "Slug will be created automatically: {{slug}}",
     "active": "Active",
@@ -126,7 +138,7 @@
       "intro": "Reference only — these chain presets are fixed for now. Customizing them (adding/removing steps per preset) is a possible future addition, not built yet.",
       "noSteps": "No approval steps — auto-approved on submit."
     },
-    "editLetterhead": "Edit letterhead",
+    "editLetterhead": "Edit base template",
     "rootTemplate": {
       "title": "Root / letterhead template",
       "hint": "This is the starting content for brand-new request types (e.g. the logo and header). Editing it only affects types created afterward — existing types keep their own content unchanged.",
@@ -250,7 +262,17 @@
       "validationCodes": {
         "NAME_TOO_SHORT": "must be at least 2 characters long",
         "NAME_TOO_LONG": "must be at most 120 characters long",
-        "DESCRIPTION_TOO_LONG": "must be at most 2000 characters long"
+        "DESCRIPTION_TOO_LONG": "must be at most 2000 characters long",
+        "MISSING_NAME": "has no name",
+        "DUPLICATE_NAME": "has a name already used by another field",
+        "UNKNOWN_TYPE": "has an invalid field type",
+        "DROPDOWN_NO_OPTIONS": "needs at least one option (dropdown)",
+        "REQUESTER_SIGNATURE_NOT_ALLOWED": "is no longer needed — the requester's signature is now automatic",
+        "INVALID_OWNER": "has no valid owner",
+        "OWNER_NOT_IN_CHAIN": "isn't compatible with the selected approval chain",
+        "INVALID_DOCUMENT": "The document isn't valid.",
+        "NO_VARIABLES": "The document must contain at least one field.",
+        "TOO_MANY_VARIABLES": "The document has too many fields (max 100)."
       }
     }
   },
@@ -280,12 +302,13 @@
   "history": {
     "title": "Approval history",
     "empty": "You haven't decided on any requests yet.",
-    "loadFailed": "Failed to load approval history."
+    "loadFailed": "Failed to load approval history.",
+    "decidedTooltip": "Decided {{date}}"
   },
   "queue": {
     "title": "Requests queue",
     "loadFailed": "Failed to load requests queue.",
-    "search": "Search title",
+    "search": "Search by title, type, or requester",
     "statuses": "Statuses",
     "category": "Category",
     "type": "Type",
@@ -323,8 +346,8 @@
     "sortBy": "Sort",
     "clearFilters": "Clear filters",
     "datePreset": {
-      "24h": "24h+",
-      "48h": "48h+ (Warning)",
+      "24h": "24-48h",
+      "48h": "48-96h (Warning)",
       "96h": "96h+ (Critical)"
     }
   },
@@ -333,6 +356,7 @@
     "status": "Status",
     "title": "Title",
     "createdAt": "Created",
+    "decidedAt": "Decided",
     "asc": "Ascending",
     "desc": "Descending"
   },

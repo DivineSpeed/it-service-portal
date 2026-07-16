@@ -10,7 +10,7 @@ import { ERROR_CODES } from '../../lib/error-codes.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { filterFormDataByOwner, validateFormData } from '../../lib/tiptap-template.js';
 import { resolveFieldOwners } from '../../lib/approval-chain.js';
-import { requireRequest, resolveAssigneeId, finalizePdfForRequest } from './requests.helpers.js';
+import { requireRequest, resolveAssigneeId, finalizePdfForRequest, invalidateStatsCache } from './requests.helpers.js';
 import { canViewRequest } from './requests.authz.js';
 import { snapshotUserSignature } from '../signatures/signatures.service.js';
 
@@ -113,7 +113,11 @@ export async function approveRequest(id, { comment, formData }, user) {
       }
     }
 
-    await finalizePdfForRequest(id);
+    // Fire-and-forget: Puppeteer generation is multi-second and the caller
+    // is waiting on this HTTP response (the approve modal). finalizePdfForRequest
+    // already fails soft internally, and the lazy GET /requests/:id/pdf path
+    // regenerates on demand if this hasn't finished by the time it's opened.
+    finalizePdfForRequest(id);
   }
 
   await writeAuditLog({
@@ -124,6 +128,8 @@ export async function approveRequest(id, { comment, formData }, user) {
     detailsParams: { title: updated.title },
     userId:     user.id,
   });
+
+  await invalidateStatsCache();
 
   return updated;
 }
@@ -142,6 +148,10 @@ export async function rejectRequest(id, { comment }, user) {
     await processRejection(id, user.id, comment, signatureImage),
   );
 
+  // Fire-and-forget, same as approveRequest — a rejected request is archived
+  // too, and the lazy GET /requests/:id/pdf path covers any failure here.
+  finalizePdfForRequest(id);
+
   await writeAuditLog({
     action:     AUDIT_ACTIONS.REQUEST_REJECTED,
     entityType: ENTITY_TYPES.REQUEST,
@@ -150,6 +160,8 @@ export async function rejectRequest(id, { comment }, user) {
     detailsParams: { title: updated.title, comment },
     userId:     user.id,
   });
+
+  await invalidateStatsCache();
 
   return updated;
 }

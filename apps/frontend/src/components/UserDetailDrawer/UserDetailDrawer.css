@@ -79,6 +79,13 @@
   padding: 4px 0;
 }
 
+/* Separates the merged Manager/Profile-fields sections within one tab */
+.udd__profile-divider {
+  height: 1px;
+  background: var(--color-border-subtle);
+  margin: 20px 0;
+}
+
 .udd__section-label {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -121,4 +128,32 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* ─── Profile fields tab ──────────────────────────────────────────────────── */
+
+.udd__profile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.udd__profile-row + .udd__profile-row {
+  margin-top: 12px;
+}
+
+.udd__profile-value {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.udd__profile-edit {
+  display: flex;
+  flex-direction: column;
+}
+
+.udd__profile-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
 }

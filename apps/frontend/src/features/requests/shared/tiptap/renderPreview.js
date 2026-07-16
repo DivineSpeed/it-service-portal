@@ -8,8 +8,8 @@ import { generateHTML } from '@tiptap/html';
 import { templateExtensions } from './extensions';
 import { mergeFormDataIntoDoc } from './template';
 
-export function renderTemplatePreviewHtml(doc, formData) {
+export function renderTemplatePreviewHtml(doc, formData, approvalSteps, requestStatus) {
   if (!doc) return '';
-  const merged = mergeFormDataIntoDoc(doc, formData);
+  const merged = mergeFormDataIntoDoc(doc, formData, { approvalSteps, requestStatus });
   return generateHTML(merged, templateExtensions);
 }

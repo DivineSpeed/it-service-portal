@@ -10,7 +10,9 @@
     "department": "Department",
     "jobTitle": "Job title",
     "subsidiary": "Subsidiary",
-    "site": "Site"
+    "site": "Site",
+    "manager": "Manager",
+    "notSet": "Not set"
   },
   "signature": {
     "title": "My signature",

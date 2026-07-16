@@ -1,0 +1,28 @@
+.coming-soon-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 320px;
+  padding: 48px;
+}
+
+.coming-soon-page__icon {
+  font-size: 32px;
+  color: var(--color-text-placeholder);
+  margin-bottom: 6px;
+}
+
+.coming-soon-page__title {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md, 15px);
+  color: var(--color-text-primary);
+}
+
+.coming-soon-page__message {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  max-width: 320px;
+}

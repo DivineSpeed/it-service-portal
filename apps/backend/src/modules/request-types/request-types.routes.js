@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
-import { requireDispatcher } from '../../middleware/dispatcher.js';
+import { requireAdminManager } from '../../middleware/adminManager.js';
 import { validate, validateQuery } from '../../middleware/validate.js';
 import {
   createRequestType,
@@ -24,21 +24,21 @@ router.get('/:id', getRequestType);
 
 router.post(
   '/',
-  requireDispatcher,
+  requireAdminManager,
   validate(createRequestTypeSchema),
   createRequestType,
 );
 
 router.patch(
   '/:id',
-  requireDispatcher,
+  requireAdminManager,
   validate(updateRequestTypeSchema),
   updateRequestType,
 );
 
 router.delete(
   '/:id',
-  requireDispatcher,
+  requireAdminManager,
   deleteRequestType,
 );
 

@@ -28,18 +28,28 @@ function formatOptionLabel(options, value) {
   return options?.find((o) => o.value === value)?.label ?? value;
 }
 
+// Mirrors the frontend twin exactly — hardcoded French, only used once
+// mergeFormDataIntoDoc has actually set emptyReason (request in a terminal
+// status); a still-in-progress document never reaches this pipeline anyway
+// (PDFs only generate for PDF_ELIGIBLE_STATUSES).
+function emptyFieldText(label, emptyReason) {
+  if (emptyReason === 'not_reached') return '(Étape non atteinte)';
+  if (emptyReason === 'optional') return '(Non renseigné)';
+  return `[${label}]`;
+}
+
 function variableContent(attrs) {
-  const { type, value, label, options } = attrs;
+  const { type, value, label, options, emptyReason } = attrs;
   const isEmpty = value === null || value === undefined || value === '';
 
   if (type === 'signature') {
-    return isEmpty ? [`[${label}]`] : [['img', { src: value, class: 'variable-node__signature' }]];
+    return isEmpty ? [emptyFieldText(label, emptyReason)] : [['img', { src: value, class: 'variable-node__signature' }]];
   }
   if (type === 'checkbox') {
     return [value === true ? '☑' : '☐'];
   }
   if (isEmpty) {
-    return [`[${label}]`];
+    return [emptyFieldText(label, emptyReason)];
   }
   if (type === 'dropdown') {
     return [String(formatOptionLabel(options, value))];
@@ -66,6 +76,7 @@ const Variable = Node.create({
       owner:    { default: 'REQUESTER' },
       prefill:  { default: null },
       value:    { default: null },
+      emptyReason: { default: null },
     };
   },
 

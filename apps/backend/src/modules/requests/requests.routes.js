@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
-import { requireDispatcher } from '../../middleware/dispatcher.js';
+import { requireAdminManager } from '../../middleware/adminManager.js';
 import { validate, validateQuery, validateParams } from '../../middleware/validate.js';
 import {
   createRequest,
@@ -40,7 +40,7 @@ router.post('/', validate(createRequestSchema), createRequest);
 router.post('/:id/submit', validateParams(requestIdParamsSchema), submitRequest);
 router.post('/:id/approve', validateParams(requestIdParamsSchema), validate(approveRequestSchema), approveRequest);
 router.post('/:id/reject', validateParams(requestIdParamsSchema), validate(rejectRequestSchema), rejectRequest);
-router.patch('/:id/assign', requireDispatcher, validateParams(requestIdParamsSchema), validate(assignRequestSchema), assignRequest);
+router.patch('/:id/assign', requireAdminManager, validateParams(requestIdParamsSchema), validate(assignRequestSchema), assignRequest);
 router.post('/:id/start', validateParams(requestIdParamsSchema), startRequest);
 router.post('/:id/complete', validateParams(requestIdParamsSchema), completeRequest);
 router.get('/:id/pdf', validateParams(requestIdParamsSchema), getRequestPdf);

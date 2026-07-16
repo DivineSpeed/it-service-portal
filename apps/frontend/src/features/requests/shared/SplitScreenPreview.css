@@ -1,0 +1,20 @@
+/**
+ * SplitScreenPreview.css — shared by NewRequestPage (employee fill) and
+ * RequestDetailDrawer's approve modal, the two places that show a form
+ * column next to a live "Aperçu en direct" preview column.
+ *
+ * Both used to share one scroll region with the form, so scrolling down a
+ * long form scrolled the preview out of view too. Sticky-positioning the
+ * preview column (relative to whichever ancestor actually scrolls — the
+ * layout's <main> on the fill page, the Modal body in the approve drawer)
+ * keeps it in view while the form scrolls past it, with its own bounded
+ * height + scroll for when the rendered document itself is long.
+ */
+
+.req-preview-col--sticky {
+  position:    sticky;
+  top:         16px;
+  align-self:  flex-start; /* don't stretch to match the form column's height */
+  max-height:  calc(100vh - 120px);
+  overflow-y:  auto;
+}

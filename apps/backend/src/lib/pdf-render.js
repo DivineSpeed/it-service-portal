@@ -22,6 +22,48 @@ import { getObjectStream } from './object-storage.js';
 
 const API_PREFIX = '/api/v1/';
 
+// ─── Idle-timeout browser reuse ──────────────────────────────────────────────
+// A fresh headless Chromium launch is the dominant cost of generating a PDF
+// (multi-second cold start). Launch one lazily on first use, reuse it across
+// every subsequent call (each call still gets its own `page`/tab, closed after
+// use), and close it once nobody has generated a PDF for a while so it isn't
+// held open forever. Every new generation resets the idle timer, so a burst
+// of approvals shares one browser and a quiet period releases it.
+const IDLE_TIMEOUT_MS = Number(process.env.PDF_BROWSER_IDLE_TIMEOUT_MS) || 20 * 60 * 1000;
+
+let browserPromise = null;
+let idleTimer = null;
+
+function getBrowser() {
+  if (!browserPromise) {
+    browserPromise = puppeteer.launch({ headless: true }).then((browser) => {
+      // A crashed/manually-closed browser must not be reused — drop the
+      // cached promise so the next call launches a fresh one.
+      browser.once('disconnected', () => {
+        clearTimeout(idleTimer);
+        browserPromise = null;
+      });
+      return browser;
+    });
+  }
+  return browserPromise;
+}
+
+function scheduleIdleClose() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    const promise = browserPromise;
+    browserPromise = null;
+    try {
+      const browser = await promise;
+      await browser.close();
+    } catch {
+      // Already closed/crashed — nothing left to clean up.
+    }
+  }, IDLE_TIMEOUT_MS);
+  idleTimer.unref?.();
+}
+
 async function streamToBuffer(stream) {
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -132,21 +174,34 @@ const PDF_STYLES = `
     font-weight: 600; font-size: 12px; text-transform: uppercase;
     letter-spacing: 0.06em; color: #4a5063; margin-bottom: 12px;
   }
-  .approval-trailer__steps { display: flex; flex-direction: column; gap: 12px; }
+  .approval-trailer__steps {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  }
   .approval-trailer__step {
+    display: flex; flex-direction: column;
     border: 1px solid #9aa1ad; border-radius: 2px; background: #fff;
     overflow: hidden; break-inside: avoid; page-break-inside: avoid;
   }
   .approval-trailer__step--approved { border-width: 1.5px; border-color: #4a5063; }
-  .approval-trailer__step--rejected { border-style: dashed; }
+  .approval-trailer__step--rejected, .approval-trailer__step--skipped { border-style: dashed; }
   .approval-trailer__role {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
     font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em;
     background: #eceff2; border-bottom: 1px solid #9aa1ad; padding: 6px 14px;
+  }
+  .approval-trailer__jobtitle {
+    font-weight: 500; font-size: 10.5px; text-transform: none; letter-spacing: normal; color: #6b7280;
   }
   .approval-trailer__approver, .approval-trailer__status, .approval-trailer__date {
     font-size: 12.5px; color: #3d4250; padding: 0 14px;
   }
-  .approval-trailer__approver { margin-top: 8px; font-weight: 600; }
+  .approval-trailer__approver {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin-top: 8px; font-weight: 600;
+  }
+  .approval-trailer__cin {
+    font-weight: 400; font-size: 11px; color: #8b93a3; font-variant-numeric: tabular-nums;
+  }
   .approval-trailer__status { color: #6b7280; }
   .approval-trailer__date { color: #8b93a3; }
   .approval-trailer__signature {
@@ -154,7 +209,11 @@ const PDF_STYLES = `
   }
   .approval-trailer__signature-placeholder {
     font-size: 12px; color: #9199a8; font-style: italic;
-    border-bottom: 1px dotted #b0b4bb; padding: 0 14px 10px; margin: 6px 14px 12px;
+    padding: 0 14px 10px; margin: 6px 14px 12px;
+  }
+  .approval-trailer__audit-id {
+    margin-top: auto; font-size: 9.5px; color: #aeb3bd; font-variant-numeric: tabular-nums;
+    border-top: 1px solid #e4e6ea; padding: 4px 14px;
   }
 `;
 
@@ -164,14 +223,20 @@ async function buildHtmlDocument(request) {
   // older/seed-fabricated rows can predate that, so fall back to the type's
   // current live template rather than handing `mergeFormDataIntoDoc` a null doc.
   const templateDoc = request.templateSnapshot ?? request.requestType?.formTemplate;
-  const merged = mergeFormDataIntoDoc(templateDoc, request.formData ?? {});
+  const merged = mergeFormDataIntoDoc(templateDoc, request.formData ?? {}, {
+    approvalSteps: request.approvalSteps,
+    requestStatus: request.status,
+  });
   const bodyHtml = renderTemplateHtml(merged);
   const trailerHtml = buildApprovalTrailerHtml({
     approvalSteps:          request.approvalSteps,
     chainPreset:            request.requestType?.approvalChainPreset,
     requesterName:          request.requester?.fullName,
+    requesterJobTitle:      request.requester?.jobTitle,
+    requesterCin:           request.requester?.cin,
     submittedAt:            request.submittedAt,
     employeeSignatureImage: request.employeeSignatureImage,
+    requestId:              request.id,
   });
 
   const html = `<!DOCTYPE html>
@@ -187,9 +252,9 @@ async function buildHtmlDocument(request) {
 export async function renderRequestPdf(request) {
   const html = await buildHtmlDocument(request);
 
-  const browser = await puppeteer.launch();
+  const browser = await getBrowser();
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     // Matches `.pdf-page`'s own 794x1123 (A4 at 96dpi) so the pre-print
     // rendering pass lays out against the same width the print pass will
     // use — no ambiguity between "screen" and "print" layout width.
@@ -206,6 +271,7 @@ export async function renderRequestPdf(request) {
       },
     });
   } finally {
-    await browser.close();
+    await page.close();
+    scheduleIdleClose();
   }
 }

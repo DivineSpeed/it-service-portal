@@ -57,7 +57,7 @@ export async function runTypeManagementTests(h, ctx) {
       cookie: ctx.dispatcherCookie,
       body: { name: `Dup ${Date.now()}`, categoryId: ctx.accessCategoryId, approvalChainPreset: 'NONE', formTemplate: dupDoc },
     });
-    const hasFieldError = json?.error?.fields?.some((f) => /duplicate/i.test(f.message));
+    const hasFieldError = json?.error?.fields?.some((f) => f.code === 'DUPLICATE_NAME');
     return status === 400 && hasFieldError ? { pass: true } : { pass: false, detail: `status ${status}, body=${JSON.stringify(json)}` };
   });
 
@@ -89,7 +89,7 @@ export async function runTypeManagementTests(h, ctx) {
       cookie: ctx.dispatcherCookie,
       body: { name: `BadOwner ${Date.now()}`, categoryId: ctx.accessCategoryId, approvalChainPreset: 'STANDARD', formTemplate: doc },
     });
-    const hasFieldError = json?.error?.fields?.some((f) => /no step in the STANDARD chain/i.test(f.message));
+    const hasFieldError = json?.error?.fields?.some((f) => f.code === 'OWNER_NOT_IN_CHAIN');
     return status === 400 && hasFieldError ? { pass: true } : { pass: false, detail: `status ${status}, body=${JSON.stringify(json)}` };
   });
 

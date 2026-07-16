@@ -61,8 +61,10 @@ export async function runStatsAndFiltersTests(h, ctx) {
     return { pass: status === 200 && allActive, detail: `count=${users.length}` };
   });
 
-  await test('?department=Information Technology filters by dept', async () => {
-    const dept = 'Information Technology';
+  await test('?department=Technologies de l\'Information filters by dept', async () => {
+    // French since K1 (ldap:sweep) — department values now come from the
+    // translated LDAP seed, not the old hardcoded English DB defaults.
+    const dept = 'Technologies de l\'Information';
     const { json, status } = await req(
       'GET', `/api/v1/users?department=${encodeURIComponent(dept)}`, { cookie: ctx.adminCookie },
     );

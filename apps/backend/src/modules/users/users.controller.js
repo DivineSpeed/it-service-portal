@@ -120,6 +120,21 @@ export async function updateManager(req, res, next) {
   }
 }
 
+// ─── PATCH /users/:id/profile ─────────────────────────────────────────────────
+
+export async function updateProfile(req, res, next) {
+  try {
+    const user = await usersService.updateUserProfile(
+      req.user.id,
+      req.params.id,
+      req.body,
+    );
+    sendSuccess(res, { user });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ─── GET /users/departments ───────────────────────────────────────────────────
 
 export async function getDepartments(req, res, next) {

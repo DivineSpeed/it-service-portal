@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react';
-import { Form, Input, InputNumber, Select, Checkbox, Button, Space } from 'antd';
+import { Form, Input, InputNumber, Select, Checkbox, Button, Space, Alert } from 'antd';
 import { useTranslation } from 'react-i18next';
 import SignaturePad from '../../../components/SignaturePad/SignaturePad';
 import { VARIABLE_TYPES } from '../../../constants/requestVariables';
@@ -72,6 +72,8 @@ function formatReadOnlyValue(value, variable) {
 export default function DynamicRequestForm({
   formTemplate,
   activeOwner = 'REQUESTER',
+  activeOwners,
+  showSelfApprovalBanner = true,
   formData = {},
   user,
   initialValues,
@@ -88,6 +90,11 @@ export default function DynamicRequestForm({
   const [internalForm] = Form.useForm();
   const form = externalForm ?? internalForm;
   const variables = extractVariables(formTemplate);
+  // `activeOwners` (plural) supports a requester who also self-matches a
+  // later approval step (F12) — the approve modal still only ever passes a
+  // single `activeOwner` (its own step type), so that keeps working as-is.
+  const owners = activeOwners ?? [activeOwner];
+  const shownBanners = new Set();
 
   useEffect(() => {
     const values = buildInitialValues(variables, user, initialValues);
@@ -128,7 +135,7 @@ export default function DynamicRequestForm({
           );
         }
 
-        if (variable.owner !== activeOwner || COMPUTED_PREFILLS.has(variable.prefill)) {
+        if (!owners.includes(variable.owner) || COMPUTED_PREFILLS.has(variable.prefill)) {
           const value = formatReadOnlyValue(formData?.[variable.name], variable);
           return (
             <div key={variable.name} className="dyn-form__readonly">
@@ -140,8 +147,30 @@ export default function DynamicRequestForm({
           );
         }
 
+        // Self-matched extra owner (F12): the requester also resolves as the
+        // approver for this variable's step, so its fields are active here
+        // too — one plain banner per distinct extra role, shown just once
+        // above the first field it introduces. Structurally impossible in the
+        // approve-modal context — a step where the approver self-matches the
+        // requester auto-approves at submission and is never left PENDING for
+        // a manual approve action to reach — so that caller opts out entirely
+        // via `showSelfApprovalBanner={false}` rather than this ever needing
+        // an identity check.
+        const showBanner = showSelfApprovalBanner
+          && variable.owner !== 'REQUESTER'
+          && !shownBanners.has(variable.owner);
+        if (showBanner) shownBanners.add(variable.owner);
+
         return (
           <div key={variable.name} className="dyn-form__field">
+            {showBanner && (
+              <Alert
+                type="info"
+                showIcon
+                className="dyn-form__self-approval-banner"
+                message={t('new.selfApprovalBanner', { role: t(`stepTypes.${variable.owner}`) })}
+              />
+            )}
             <Form.Item
               name={variable.name}
               label={variable.type === 'checkbox' ? undefined : variable.label}

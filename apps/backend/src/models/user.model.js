@@ -47,8 +47,13 @@ export const userProfileSelect = {
   lastLoginAt:    true,
   createdAt:      true,
   managerId:      true,   // needed for drawer manager tab
+  manager:        { select: { id: true, fullName: true } }, // for self-service Profile modal — a plain managerId isn't displayable, and GET /users (which resolves it elsewhere) is admin-only
   sessionVersion: true,   // needed for force-logout checks
   signatureImage: true,   // reusable default signature — pre-fills SignaturePad
+  // Rides free on the existing login/`/auth/me` query — no extra round-trip.
+  // Gates Approvals/History/My Team nav visibility for an IT_ADMINISTRATOR-
+  // only viewer in AdminLayout, independent of role/isAdminManager (8N/N3).
+  _count:         { select: { subordinates: true } },
 };
 
 /**
@@ -99,6 +104,22 @@ export const UserModel = {
     }),
 
   /**
+   * Whether this user (by cin) currently has ≥1 direct report — used as an
+   * LDAP-sync durability floor (auth.service.js's resolveRole) so a DB-side
+   * Employee→Manager promotion survives a login where LDAP doesn't report
+   * Managers-group membership. Returns false for a not-yet-created user
+   * (first-ever login), which is the correct default.
+   * @param {string} cin
+   */
+  hasDirectReports: async (cin) => {
+    const user = await prisma.user.findUnique({
+      where:  { cin },
+      select: { _count: { select: { subordinates: true } } },
+    });
+    return (user?._count?.subordinates ?? 0) > 0;
+  },
+
+  /**
    * Find a user by their LDAP uid (username).
    * Used to resolve manager references from LDAP DNs.
    * @param {string} username
@@ -117,13 +138,18 @@ export const UserModel = {
    * @param {string} cin
    * @param {string} username
    * @param {object} fields - mutable LDAP-sourced fields (email, fullName, etc.)
+   *   May omit fullName/department/jobTitle/subsidiary/site/managerId entirely
+   *   when LDAP didn't supply a value this login, so `update` leaves whatever
+   *   is already in the DB untouched. `fullName` is the one exception that
+   *   needs a value on first creation regardless (the column is required) —
+   *   falls back to the username, which unlike fullName is always guaranteed.
    * @returns {object} the updated user (public shape)
    */
   upsertFromLdap: (cin, username, fields) =>
     prisma.user.upsert({
       where:  { cin },
       update: fields,
-      create: { cin, username, ...fields },
+      create: { cin, username, fullName: username, ...fields },
       select: userPublicSelect,
     }),
 
@@ -163,14 +189,14 @@ export const UserModel = {
     }),
 
   /**
-   * Update a user's role.
+   * Update a user's role set.
    * @param {string} id
-   * @param {string} role
+   * @param {string[]} roles
    */
-  updateRole: (id, role) =>
+  updateRole: (id, roles) =>
     prisma.user.update({
       where:  { id },
-      data:   { role },
+      data:   { role: roles },
       select: userProfileSelect,
     }),
 
@@ -223,6 +249,21 @@ export const UserModel = {
     }),
 
   /**
+   * Admin-set fallback for fields a real company AD may not reliably supply
+   * (fullName/department/jobTitle/subsidiary/site) — see auth.service.js's
+   * login sync, which now only overwrites these from LDAP when LDAP actually
+   * has a value, specifically so this admin-set value survives future logins.
+   * @param {string} id
+   * @param {{ fullName?, department?, jobTitle?, subsidiary?, site? }} fields
+   */
+  updateProfile: (id, fields) =>
+    prisma.user.update({
+      where:  { id },
+      data:   fields,
+      select: userProfileSelect,
+    }),
+
+  /**
    * Restore a soft-deleted user (set deletedAt back to null).
    * @param {string} id
    */
@@ -260,7 +301,9 @@ function buildUserWhere({ search, role, isActive, department, hasManager }) {
         { department: { contains: search, mode: 'insensitive' } },
       ],
     } : {}),
-    ...(role       !== undefined ? { role }     : {}),
+    // role is now a Role[] column — filtering by one role value means "does
+    // this user's set include it" (Prisma's array `has`), not exact equality.
+    ...(role       !== undefined ? { role: { has: role } } : {}),
     ...(isActive   !== undefined ? { isActive } : {}),
     ...(hasManager === true  ? { managerId: { not: null } } : {}),
     ...(hasManager === false ? { managerId: null } : {}),

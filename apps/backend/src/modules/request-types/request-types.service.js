@@ -1,5 +1,6 @@
 import { RequestTypeModel } from '../../models/request-type.model.js';
 import { RequestCategoryModel } from '../../models/request-category.model.js';
+import { UserModel } from '../../models/user.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
@@ -7,6 +8,7 @@ import { ERROR_CODES } from '../../lib/error-codes.js';
 import { assertFound } from '../../lib/assertFound.js';
 import { isHiddenFromViewer } from '../../lib/authz.js';
 import { validateTemplateDoc } from '../../lib/tiptap-template.js';
+import { resolveSelfMatchedOwners } from '../../lib/approval-chain.js';
 
 async function requireType(id) {
   return assertFound(
@@ -36,12 +38,25 @@ export async function listRequestTypes({
   });
 }
 
-export async function getRequestTypeById(id, { viewerRole } = {}) {
+export async function getRequestTypeById(id, { viewerRole, viewerId } = {}) {
   const type = await requireType(id);
   if (isHiddenFromViewer(type, viewerRole)) {
     throw createError(404, 'Request type not found', ERROR_CODES.REQUEST_TYPE_NOT_FOUND);
   }
-  return type;
+
+  // F12: tells the fill form which non-REQUESTER owned fields this specific
+  // viewer would also need to fill themselves, since they self-match one of
+  // the chain's approval steps (e.g. Head of IT - Dick submitting a request
+  // whose INFO_RESP_DICK step auto-approves to himself).
+  let selfMatchedOwners = [];
+  if (viewerId) {
+    const viewer = await UserModel.findById(viewerId);
+    if (viewer) {
+      selfMatchedOwners = await resolveSelfMatchedOwners(type.approvalChainPreset, viewer);
+    }
+  }
+
+  return { ...type, selfMatchedOwners };
 }
 
 export async function createRequestType(data, actorId) {
@@ -73,8 +88,12 @@ export async function updateRequestType(id, data, actorId) {
   const existing = await requireType(id);
   if (data.categoryId) await requireCategoryId(data.categoryId);
 
-  if (data.formTemplate !== undefined) {
-    validateTemplateDoc(data.formTemplate, {
+  // Reruns even when only `approvalChainPreset` changes (no new
+  // `formTemplate`) — otherwise a preset-only edit could silently orphan an
+  // existing field whose `owner` has no step in the new preset, since this
+  // check would never fire against the template that's actually still live.
+  if (data.formTemplate !== undefined || data.approvalChainPreset !== undefined) {
+    validateTemplateDoc(data.formTemplate ?? existing.formTemplate, {
       approvalChainPreset: data.approvalChainPreset ?? existing.approvalChainPreset,
     });
   }

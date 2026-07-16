@@ -43,7 +43,7 @@ export async function runListAndGetTests(h, ctx) {
   await test('?role=EMPLOYEE returns only employees', async () => {
     const { json, status } = await req('GET', '/api/v1/users?role=EMPLOYEE', { cookie: ctx.adminCookie });
     const users = json?.data ?? [];
-    const allEmployees = users.length > 0 && users.every((u) => u.role === 'EMPLOYEE');
+    const allEmployees = users.length > 0 && users.every((u) => u.role.includes('EMPLOYEE'));
     return { pass: status === 200 && allEmployees, detail: `roles: ${users.map((u) => u.role).join(', ')}` };
   });
 
