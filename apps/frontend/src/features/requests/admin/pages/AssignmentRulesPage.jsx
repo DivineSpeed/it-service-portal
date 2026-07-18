@@ -17,7 +17,7 @@ import {
   createAssignmentRule,
   deleteAssignmentRule,
 } from '../../../../services/assignmentRulesService';
-import { getUsers, getSubsidiaries, getSites } from '../../../../services/usersService';
+import { getUsers, getSubsidiarySites } from '../../../../services/usersService';
 
 import AssignmentRulesSummary from '../components/AssignmentRulesSummary';
 import AssignmentRulesToolbar from '../components/AssignmentRulesToolbar';
@@ -71,28 +71,16 @@ export default function AssignmentRulesPage() {
     [adminUsers],
   );
 
-  const { data: subsidiaries = [] } = useQuery({
-    queryKey: queryKeys.users.subsidiaries,
-    queryFn:  getSubsidiaries,
-    enabled:  isAdminManager,
-    staleTime: 60_000,
-  });
-
-  const { data: sites = [] } = useQuery({
-    queryKey: queryKeys.users.sites,
-    queryFn:  getSites,
+  const { data: subsidiarySites = [] } = useQuery({
+    queryKey: queryKeys.users.subsidiarySites,
+    queryFn:  getSubsidiarySites,
     enabled:  isAdminManager,
     staleTime: 60_000,
   });
 
   const subsidiaryOptions = useMemo(
-    () => subsidiaries.map((s) => ({ value: s, label: s })),
-    [subsidiaries],
-  );
-
-  const siteOptions = useMemo(
-    () => sites.map((s) => ({ value: s, label: s })),
-    [sites],
+    () => subsidiarySites.map((s) => ({ value: s.subsidiary, label: s.subsidiary })),
+    [subsidiarySites],
   );
 
   const filteredRules = useMemo(() => {
@@ -141,19 +129,54 @@ export default function AssignmentRulesPage() {
     });
   }, [run, t, refreshRules]);
 
-  const handleSubmitRule = useCallback((values) => {
-    const existing = rules.find(
-      (r) => r.subsidiary === values.subsidiary && r.site === values.site,
+  // Creates one rule per selected site, same assignee — partial-success
+  // reporting (not a blocking per-site confirm) matches how every other bulk
+  // action in this app reports "N succeeded, N failed" after the fact.
+  const persistBulkRules = useCallback(async ({ subsidiary, sites, assigneeUserId }) => {
+    let succeeded = 0;
+    for (const site of sites) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        await createAssignmentRule({ subsidiary, site, assigneeUserId });
+        succeeded += 1;
+      } catch {
+        // counted via total - succeeded below; individual failures don't
+        // stop the rest of the batch.
+      }
+    }
+    const failed = sites.length - succeeded;
+    msgApi[failed > 0 ? 'warning' : 'success'](
+      t('rules.bulkCreated', { succeeded, failed, total: sites.length }),
     );
+    setAddOpen(false);
+    refreshRules();
+  }, [msgApi, t, refreshRules]);
 
-    if (existing) {
-      setPendingRule(values);
-      setOverwriteOpen(true);
+  const handleSubmitRule = useCallback((values) => {
+    const { subsidiary, sites, assigneeUserId } = values;
+
+    // A single selected site keeps today's exact UX (client-side overwrite
+    // warning before touching an existing rule) — only a genuine multi-site
+    // batch goes through the new bulk path, where a per-site blocking
+    // confirm would be tedious against the whole point of picking several.
+    if (sites.length === 1) {
+      const singleValues = { subsidiary, site: sites[0], assigneeUserId };
+      const existing = rules.find(
+        (r) => r.subsidiary === subsidiary && r.site === sites[0],
+      );
+
+      if (existing) {
+        setPendingRule(singleValues);
+        setOverwriteOpen(true);
+        return;
+      }
+
+      persistRule(singleValues);
       return;
     }
 
-    persistRule(values);
-  }, [rules, persistRule]);
+    persistBulkRules({ subsidiary, sites, assigneeUserId });
+  }, [rules, persistRule, persistBulkRules]);
 
   const handleOverwriteConfirm = useCallback(async () => {
     if (!pendingRule) return;
@@ -190,7 +213,7 @@ export default function AssignmentRulesPage() {
     <div className="admin-dashboard">
       {ctxHolder}
 
-      <AssignmentRulesSummary rules={rules} />
+      <AssignmentRulesSummary rules={rules} subsidiarySites={subsidiarySites} />
 
       <AssignmentRulesToolbar
         search={search}
@@ -213,7 +236,7 @@ export default function AssignmentRulesPage() {
         open={addOpen}
         adminOptions={adminOptions}
         subsidiaryOptions={subsidiaryOptions}
-        siteOptions={siteOptions}
+        subsidiarySites={subsidiarySites}
         onCancel={() => setAddOpen(false)}
         onSubmit={handleSubmitRule}
       />

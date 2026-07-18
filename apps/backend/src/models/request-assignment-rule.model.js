@@ -47,5 +47,16 @@ export const RequestAssignmentRuleModel = {
       where:  { id },
       select: requestAssignmentRuleSelect,
     }),
+
+  /**
+   * Drops every routing rule targeting this assignee — called from
+   * changeUserRole (users.service.js) whenever IT_ADMINISTRATOR is removed
+   * from someone's role, since they can no longer be a valid routing target.
+   * @param {string} assigneeUserId
+   */
+  deleteByAssignee: (assigneeUserId) =>
+    prisma.requestAssignmentRule.deleteMany({
+      where: { assigneeUserId },
+    }),
 };
 

@@ -27,6 +27,7 @@ import {
   listPendingApprovalQuerySchema,
   listApprovalHistoryQuerySchema,
   assignRequestSchema,
+  completeRequestSchema,
 } from './requests.schema.js';
 
 const router = Router();
@@ -42,7 +43,7 @@ router.post('/:id/approve', validateParams(requestIdParamsSchema), validate(appr
 router.post('/:id/reject', validateParams(requestIdParamsSchema), validate(rejectRequestSchema), rejectRequest);
 router.patch('/:id/assign', requireAdminManager, validateParams(requestIdParamsSchema), validate(assignRequestSchema), assignRequest);
 router.post('/:id/start', validateParams(requestIdParamsSchema), startRequest);
-router.post('/:id/complete', validateParams(requestIdParamsSchema), completeRequest);
+router.post('/:id/complete', validateParams(requestIdParamsSchema), validate(completeRequestSchema), completeRequest);
 router.get('/:id/pdf', validateParams(requestIdParamsSchema), getRequestPdf);
 router.get('/:id', validateParams(requestIdParamsSchema), getRequest);
 router.patch('/:id', validateParams(requestIdParamsSchema), validate(updateRequestSchema), updateRequest);

@@ -15,6 +15,10 @@ const DOT_CLASS = {
   ASSIGNED:   'rdd__step-dot--approved',
   STARTED:    'rdd__step-dot--started',
   COMPLETED:  'rdd__step-dot--completed',
+  // A completion the admin marked as failed reads as a distinct terminal
+  // state — same fully-filled-dot treatment as COMPLETED/REJECTED, red
+  // instead of green, so it's visible without reading the comment text.
+  COMPLETED_FAILED: 'rdd__step-dot--rejected-final',
   RESET:      'rdd__step-dot--reset',
 };
 
@@ -46,7 +50,7 @@ function buildAssignmentEntries(request, t) {
     return [];
   }
 
-  return events.map((event) => ({
+  return events.map((event, i) => ({
     key:      `assignment-${event.id}`,
     // A second-or-later hand-off reads as distinct from the original
     // assignment purely from the title, no need to parse order/timestamps.
@@ -54,9 +58,22 @@ function buildAssignmentEntries(request, t) {
       ? t(event.order > 1 ? 'timeline.reassignedTo' : 'timeline.assignedTo', { name: event.assignee.fullName })
       : t('timeline.unassigned'),
     dotClass: event.assignee ? DOT_CLASS.ASSIGNED : DOT_CLASS.SKIPPED,
-    approver: event.assignedBy
-      ? t('timeline.assignedBy', { name: event.assignedBy.fullName })
-      : t('timeline.autoAssigned'),
+    // reason === 'ROLE_CHANGE': assignedBy is still the admin who performed
+    // the role change, but they didn't consciously act on *this* request —
+    // say so, instead of reading like a deliberate per-request dispatcher
+    // action (same distinction the RESET progress event already draws).
+    // Names the person who actually lost the assignment (the immediately
+    // preceding event's assignee, not a generic placeholder) — correct even
+    // across repeated assign/downgrade cycles, since each unassign event
+    // only ever looks one step back at whoever it's actually displacing.
+    approver: event.reason === 'ROLE_CHANGE'
+      ? t('timeline.unassignedDueToRoleChange', {
+        adminName:  event.assignedBy?.fullName,
+        personName: events[i - 1]?.assignee?.fullName,
+      })
+      : (event.assignedBy
+        ? t('timeline.assignedBy', { name: event.assignedBy.fullName })
+        : t('timeline.autoAssigned')),
     timestamp: event.assignedAt,
   }));
 }
@@ -103,12 +120,14 @@ function buildProgressEntries(request, t) {
       };
     }
     if (event.type === 'COMPLETED') {
+      const failed = event.outcome === 'FAILED';
       return {
         key:       `progress-${event.id}`,
-        title:     t('timeline.completed'),
-        dotClass:  DOT_CLASS.COMPLETED,
+        title:     failed ? t('timeline.completedFailed') : t('timeline.completed'),
+        dotClass:  failed ? DOT_CLASS.COMPLETED_FAILED : DOT_CLASS.COMPLETED,
         approver:  t('timeline.completedBy', { name }),
         timestamp: event.occurredAt,
+        comment:   event.comment,
       };
     }
     // RESET — a mid-fulfillment reassignment interrupted the work in progress.
@@ -215,8 +234,8 @@ export default function RequestApprovalTimeline({ request, t }) {
     <div className="rdd__section rdd__section--timeline">
       <h3 className="rdd__section-title">{t('detail.timeline')}</h3>
       <div className="rdd__timeline">
-        {entries.map((entry) => (
-          <TimelineStep key={entry.key} {...entry} />
+        {entries.map(({ key, ...entry }) => (
+          <TimelineStep key={key} {...entry} />
         ))}
 
         {entries.length === 0 && status === 'DRAFT' && (

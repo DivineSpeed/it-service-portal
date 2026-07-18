@@ -22,4 +22,14 @@ export function isApiErrorCode(err, code) {
   return getApiErrorCode(err) === code;
 }
 
+/**
+ * Extract the structured `fields` payload from an Axios error, if present
+ * (e.g. `{ assignedRequestsCount }` on a HAS_ASSIGNED_REQUESTS response).
+ * @param {unknown} err
+ * @returns {object|null}
+ */
+export function getApiErrorFields(err) {
+  return err?.response?.data?.error?.fields ?? null;
+}
+
 export { ERROR_CODES };

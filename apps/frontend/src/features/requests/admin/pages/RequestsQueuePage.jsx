@@ -46,6 +46,9 @@ const AssignRequestModal = lazy(
 const BulkAssignModal = lazy(
   () => import('../components/BulkAssignModal'),
 );
+const CompleteRequestModal = lazy(
+  () => import('../components/CompleteRequestModal'),
+);
 
 export default function RequestsQueuePage() {
   const { t } = useTranslation('requests');
@@ -62,6 +65,11 @@ export default function RequestsQueuePage() {
   const [assignTo, setAssignTo] = useState(undefined);
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
   const [bulkAssignTo, setBulkAssignTo] = useState(undefined);
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [completing, setCompleting] = useState(null);
+  const [completeOutcome, setCompleteOutcome] = useState('SUCCESS');
+  const [completeComment, setCompleteComment] = useState('');
+  const [completeLoading, setCompleteLoading] = useState(false);
 
   const { data, meta, loading, setQuery, search, setSearch } = usePaginatedQuery(getRequests, {
     queryKey: queryKeys.requests.root,
@@ -209,10 +217,29 @@ export default function RequestsQueuePage() {
     [],
   );
 
-  const handleComplete = useCallback(
-    (id) => completeRequest(id),
-    [],
-  );
+  const handleCompleteOpen = useCallback((record) => {
+    setCompleting(record);
+    setCompleteOutcome('SUCCESS');
+    setCompleteComment('');
+    setCompleteOpen(true);
+  }, []);
+
+  const handleCompleteConfirm = useCallback(async () => {
+    if (!completing) return;
+    setCompleteLoading(true);
+    await run(
+      () => completeRequest(completing.id, { outcome: completeOutcome, comment: completeComment.trim() || undefined }),
+      {
+        successMsg: t('queue.completed'),
+        onSuccess: () => {
+          setCompleteOpen(false);
+          setCompleting(null);
+          refreshRequests();
+        },
+      },
+    );
+    setCompleteLoading(false);
+  }, [completing, completeOutcome, completeComment, run, t, refreshRequests]);
 
   const handleAssignConfirm = useCallback(async () => {
     if (!assigning) return;
@@ -247,7 +274,7 @@ export default function RequestsQueuePage() {
     onView: handleView,
     onAssign: handleAssignOpen,
     onStart: handleStart,
-    onComplete: handleComplete,
+    onComplete: handleCompleteOpen,
   });
 
   const rowSelection = useMemo(() => ({
@@ -360,6 +387,22 @@ export default function RequestsQueuePage() {
             onAssignToChange={setBulkAssignTo}
             onCancel={() => { setBulkAssignOpen(false); setBulkAssignTo(undefined); }}
             onConfirm={handleBulkAssignConfirm}
+          />
+        </Suspense>
+      )}
+
+      {completeOpen && (
+        <Suspense fallback={null}>
+          <CompleteRequestModal
+            open
+            request={completing}
+            outcome={completeOutcome}
+            comment={completeComment}
+            onOutcomeChange={setCompleteOutcome}
+            onCommentChange={setCompleteComment}
+            onCancel={() => { setCompleteOpen(false); setCompleting(null); }}
+            onConfirm={handleCompleteConfirm}
+            confirmLoading={completeLoading}
           />
         </Suspense>
       )}

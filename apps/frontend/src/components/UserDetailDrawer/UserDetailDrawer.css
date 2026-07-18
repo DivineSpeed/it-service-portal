@@ -23,27 +23,36 @@
   color: var(--color-text-secondary);
 }
 
-/* ── Activity tab ── */
+/* ── Activity tab ──
+ * A divided list (hairline between rows) instead of a sunken box per entry
+ * — a boxed card per row reads fine at 10 entries but turns into heavy,
+ * repetitive visual noise once a full page can hold up to 100. Badge stays
+ * fixed-width on the left; details take the remaining space; the timestamp
+ * is pinned to the right on the same line instead of stacked underneath,
+ * so a full page scans like a real log rather than a stack of cards. */
 .udd__log-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   padding: 4px 0;
 }
 
 .udd__log-entry {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.udd__log-entry:last-child {
+  border-bottom: none;
 }
 
 .udd__log-body {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
   flex: 1;
   min-width: 0;
 }
@@ -57,6 +66,8 @@
 .udd__log-time {
   font-size: var(--font-size-xs);
   color: var(--color-text-placeholder);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .udd__pagination {
@@ -101,6 +112,7 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-sunken);
 }
 
@@ -131,29 +143,86 @@
 }
 
 /* ─── Profile fields tab ──────────────────────────────────────────────────── */
+/* View mode: label/value pairs, one per row, separated by a hairline — same
+   pattern as ProfileModal's read-only info rows, for visual consistency
+   between the self-service and admin-editable surfaces. */
 
 .udd__profile-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.udd__profile-row + .udd__profile-row {
-  margin-top: 12px;
+.udd__profile-row:last-of-type {
+  border-bottom: none;
+}
+
+.udd__profile-row .udd__section-label {
+  margin-bottom: 0;
+  flex-shrink: 0;
 }
 
 .udd__profile-value {
   font-size: var(--font-size-sm);
   color: var(--color-text-primary);
+  text-align: right;
 }
 
+/* Edit mode: label above a full-width input instead — the row layout above
+   doesn't fit an <Input>, so this reverts to a stacked column. */
 .udd__profile-edit {
   display: flex;
   flex-direction: column;
+}
+
+.udd__profile-edit .udd__profile-row {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  border-bottom: none;
+  padding: 0;
+  gap: 4px;
+}
+
+.udd__profile-edit .udd__profile-row + .udd__profile-row {
+  margin-top: 12px;
 }
 
 .udd__profile-edit-actions {
   display: flex;
   gap: 8px;
   margin-top: 16px;
+}
+
+/* ── Team tab ── */
+.udd__team-section {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.udd__team-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.udd__team-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.udd__team-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }

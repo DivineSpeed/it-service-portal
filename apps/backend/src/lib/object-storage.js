@@ -17,6 +17,8 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
   CreateBucketCommand,
   HeadBucketCommand,
   CopyObjectCommand,
@@ -83,6 +85,46 @@ export async function getObjectStream(key) {
 
 export async function deleteObject(key) {
   await getClient().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
+}
+
+/**
+ * Deletes every object under a key prefix — used by the dev `db:reset` flow
+ * to sweep `requests/`/`signatures/` before a full Postgres wipe, since a
+ * full DB reset means every object under those prefixes is guaranteed
+ * orphaned anyway (no need to cross-reference which ones are still live).
+ * Not used by any request-serving path — only the reset script.
+ * @param {string} prefix
+ * @returns {Promise<number>} number of objects deleted
+ */
+export async function deleteByPrefix(prefix) {
+  const s3 = getClient();
+  let token;
+  let deleted = 0;
+
+  do {
+    const listed = await s3.send(new ListObjectsV2Command({
+      Bucket: BUCKET, Prefix: prefix, ContinuationToken: token,
+    }));
+    const keys = (listed.Contents ?? []).map((o) => ({ Key: o.Key }));
+
+    if (keys.length > 0) {
+      // DeleteObjectsCommand caps at 1000 keys per call — ListObjectsV2's own
+      // default page size is also 1000, so this never needs a second batch
+      // per page in practice, but chunk defensively anyway.
+      for (let i = 0; i < keys.length; i += 1000) {
+        // eslint-disable-next-line no-await-in-loop
+        await s3.send(new DeleteObjectsCommand({
+          Bucket: BUCKET,
+          Delete: { Objects: keys.slice(i, i + 1000) },
+        }));
+      }
+      deleted += keys.length;
+    }
+
+    token = listed.NextContinuationToken;
+  } while (token);
+
+  return deleted;
 }
 
 /**

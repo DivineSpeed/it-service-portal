@@ -14,7 +14,7 @@ import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { REQUEST_STATUS, REQUEST_STATUSES } from '../../../../constants/requestStatus';
+import { REQUEST_STATUS, FILTERABLE_REQUEST_STATUSES } from '../../../../constants/requestStatus';
 import { isExemptFromLineManager } from '../../../../constants/requestRouting';
 import { REQUEST_SORT_BY, DEFAULT_REQUEST_SORT, SORT_ORDER } from '../../../../constants/requestSortFields';
 import { getRequests, submitRequest } from '../../../../services/requestsService';
@@ -43,7 +43,13 @@ export default function MyRequestsPage() {
   const basePath = useRequestsBasePath();
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
-  const canSubmit = Boolean(user?.managerId) || isExemptFromLineManager(user?.jobTitle);
+  // Deactivating a manager deliberately doesn't clear managerId (temporary),
+  // but a requester whose manager is currently deactivated is blocked the
+  // same as having no manager at all (mirrors the backend's MANAGER_INACTIVE
+  // guard) — distinct banner so the employee knows to chase IT, not fix
+  // something on their own end.
+  const managerInactive = Boolean(user?.managerId) && user?.manager?.isActive === false;
+  const canSubmit = (Boolean(user?.managerId) && !managerInactive) || isExemptFromLineManager(user?.jobTitle);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -121,7 +127,7 @@ export default function MyRequestsPage() {
 
   const statusOptions = useMemo(() => [
     { value: undefined, label: t('filters.allStatuses') },
-    ...REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+    ...FILTERABLE_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
   ], [t]);
 
   const columns = useMemo(() => [
@@ -209,7 +215,11 @@ export default function MyRequestsPage() {
       {ctxHolder}
 
       {!canSubmit && (
-        <Alert type="warning" message={t('noManagerBanner')} showIcon />
+        <Alert
+          type="warning"
+          title={managerInactive ? t('managerInactiveBanner') : t('noManagerBanner')}
+          showIcon
+        />
       )}
 
       <div className="admin-dashboard__toolbar">
@@ -264,7 +274,9 @@ export default function MyRequestsPage() {
             pageSize: meta.limit,
             total:    meta.total,
             showSizeChanger: false,
-            showTotal: (total) => t('common:table.total', { count: total }),
+            showTotal: (total, range) => t('common:table.totalRange', {
+              from: range[0], to: range[1], total, noun: t('common:table.nouns.requests'),
+            }),
             onChange: (page, limit) => setQuery((q) => ({ ...q, page, limit })),
           }}
         />

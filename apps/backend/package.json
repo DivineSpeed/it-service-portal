@@ -6,16 +6,21 @@
   "scripts": {
     "dev": "nodemon --env-file=.env src/server.js",
     "start": "node --env-file=.env src/server.js",
-    "seed": "prisma generate && node --env-file=.env prisma/seed/index.js",
-    "db:reset": "prisma migrate reset --force",
+    "seed": "prisma generate && node --env-file=.env scripts/seed/index.js",
+    "db:reset": "node --env-file=.env scripts/seed/reset-storage.js && prisma migrate reset --force",
+    "reset:storage": "node --env-file=.env scripts/seed/reset-storage.js",
     "verify:api": "node --env-file=.env scripts/verify/api/index.js",
     "verify:users": "node --env-file=.env scripts/verify/users/index.js",
     "verify:requests": "node --env-file=.env scripts/verify/requests/index.js",
     "verify:all": "node --env-file=.env scripts/verify/all.js",
-    "ldap:sweep": "node --env-file=.env scripts/ldap-login-sweep.js"
+    "ldap:sweep": "node --env-file=.env scripts/seed/ldap-login-sweep.js",
+    "seed:signatures": "node --env-file=.env scripts/seed/seed-signatures.js",
+    "seed:catalog": "node --env-file=.env scripts/seed/seed-catalog.js",
+    "seed:demo": "node --env-file=.env scripts/seed/seed-demo-requests.js",
+    "sweep:console": "node --env-file=.env scripts/dev/console-sweep.js"
   },
   "prisma": {
-    "seed": "node --env-file=.env prisma/seed/index.js"
+    "seed": "node --env-file=.env scripts/seed/index.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.712.0",

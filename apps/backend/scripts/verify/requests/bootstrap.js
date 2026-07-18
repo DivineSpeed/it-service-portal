@@ -86,7 +86,7 @@ export async function bootstrap(h) {
   }
 
   // These 3 accounts always have a real, generated-or-drawn signature by seed
-  // design (see prisma/seed/index.js) — the "cannot approve before saving a
+  // design (see scripts/seed/index.js) — the "cannot approve before saving a
   // signature" tests have to null it out directly in the DB to actually
   // exercise that path. Snapshot the real value now so cleanup.js can put it
   // back, rather than leaving these accounts on the test's throwaway one.

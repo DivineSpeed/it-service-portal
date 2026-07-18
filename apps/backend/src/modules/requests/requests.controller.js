@@ -134,7 +134,7 @@ export async function startRequest(req, res, next) {
 
 export async function completeRequest(req, res, next) {
   try {
-    const request = await requestsService.completeRequest(req.params.id, req.user);
+    const request = await requestsService.completeRequest(req.params.id, req.user, req.body);
     sendSuccess(res, request);
   } catch (err) {
     next(err);

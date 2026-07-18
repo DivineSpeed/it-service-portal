@@ -1,5 +1,5 @@
 /**
- * Request type definitions for prisma/seed/index.js (Sprint 2 + Phase 6.5).
+ * Request type definitions for scripts/seed/index.js (Sprint 2 + Phase 6.5).
  *
  * All 5 active types below are hand-authored TipTap JSON documents with
  * typed, owner-tagged Variable nodes (see lib/tiptap-template.js), each

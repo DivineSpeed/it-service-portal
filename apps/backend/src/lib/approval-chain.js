@@ -75,8 +75,13 @@ export async function findActiveUserByJobTitle(title) {
 }
 
 /**
- * Throws if the user cannot submit requests (missing line manager).
- * @param {{ managerId?: string|null }} user
+ * Throws if the user cannot submit requests — either no line manager is
+ * assigned, or one is assigned but their account is currently deactivated.
+ * Deactivating a manager deliberately does NOT clear managerId (deactivation
+ * is often temporary), so this is a distinct check from the missing-manager
+ * case, with its own error code so the employee gets an accurate reason
+ * (chase IT, not themselves) rather than the misleading "no manager" text.
+ * @param {{ managerId?: string|null, manager?: { isActive?: boolean } | null }} user
  */
 export function assertCanSubmitRequests(user) {
   if (!user?.managerId && !isExemptFromLineManager(user?.jobTitle)) {
@@ -84,6 +89,13 @@ export function assertCanSubmitRequests(user) {
       400,
       'A line manager must be assigned before you can submit requests',
       ERROR_CODES.NO_MANAGER_ASSIGNED,
+    );
+  }
+  if (user?.managerId && user?.manager?.isActive === false) {
+    throw createError(
+      400,
+      "Your manager's account is currently inactive",
+      ERROR_CODES.MANAGER_INACTIVE,
     );
   }
 }

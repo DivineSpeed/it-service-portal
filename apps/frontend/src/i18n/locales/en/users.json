@@ -42,12 +42,16 @@
     "newRole": "New role",
     "selectRole": "Select a role",
     "confirm": "Confirm",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "activeDutiesTitle": "This user has active duties",
+    "confirmForceAssigned": "This user currently has {{count}} assigned request(s). Change their role anyway?",
+    "confirmForceOk": "Change anyway"
   },
   "drawer": {
     "title": "User Details",
     "tabActivity": "Activity Log",
     "tabProfile": "Profile",
+    "tabTeam": "Team",
     "noActivity": "No activity recorded yet.",
     "currentManager": "Current manager",
     "assignManager": "Assign manager",
@@ -65,6 +69,14 @@
       "site": "Site",
       "notSet": "Not set",
       "edit": "Edit fields"
+    },
+    "team": {
+      "directReports": "Direct reports",
+      "noReports": "No direct reports yet.",
+      "inactive": "Inactive",
+      "pendingApprovals": "Pending their approval",
+      "noPendingApprovals": "Nothing awaiting their approval.",
+      "loadFailed": "Failed to load team information."
     }
   },
   "audit": {

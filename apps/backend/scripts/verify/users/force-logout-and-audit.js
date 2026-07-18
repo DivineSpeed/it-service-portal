@@ -1,5 +1,8 @@
 /** force-logout-and-audit.js — PATCH /users/:id/force-logout + GET /users/:id/audit. */
 
+import prisma from '../../../src/lib/prisma.js';
+import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
+
 export async function runForceLogoutAndAuditTests(h, ctx) {
   const { test, section, req } = h;
 
@@ -13,26 +16,21 @@ export async function runForceLogoutAndAuditTests(h, ctx) {
   });
 
   await test('Force logout employee → 200 + message', async () => {
-    if (!ctx.employeeId) return { pass: false, detail: 'No employee ID available' };
-    const { json, status } = await req('PATCH', `/api/v1/users/${ctx.employeeId}/force-logout`, {
+    // A disposable target, not the real shared Employee test account — this
+    // endpoint only bumps sessionVersion on whatever row it's given, so it
+    // doesn't need a real logged-in session behind it, and using a throwaway
+    // one here means this test can never kick a real manual-testing session
+    // (logged in as the real Employee account) out mid-suite.
+    const candidate = await createThrowawayUser(prisma, { role: ['EMPLOYEE'] });
+    const { json, status } = await req('PATCH', `/api/v1/users/${candidate.id}/force-logout`, {
       cookie: ctx.adminCookie,
     });
+    await deleteThrowawayUser(prisma, candidate.id);
     return {
       pass: status === 200 && typeof json?.data?.message === 'string',
       detail: json?.data?.message,
     };
   });
-
-  // Force-logout increments sessionVersion — refresh employee cookie for later tests
-  {
-    const { res, json } = await req('POST', '/api/v1/auth/login', {
-      body: { cin: '12345678', password: 'Employee@123' },
-    });
-    const cookie = res.headers.get('set-cookie') ?? '';
-    if (cookie && json?.success === true) {
-      ctx.employeeCookie = cookie.split(';')[0];
-    }
-  }
 
   section('7. Audit Log — GET /api/v1/users/:id/audit');
 

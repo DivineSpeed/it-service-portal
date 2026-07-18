@@ -29,7 +29,9 @@ function UsersTable({
           pageSize:        meta.limit,
           total:           meta.total,
           showSizeChanger: false,
-          showTotal:       (total) => t('common:table.total', { count: total }),
+          showTotal:       (total, range) => t('common:table.totalRange', {
+            from: range[0], to: range[1], total, noun: t('common:table.nouns.users'),
+          }),
           onChange:        onPageChange,
         }}
       />

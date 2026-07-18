@@ -522,7 +522,7 @@ export default function ChatPage() {
                 showIcon
                 closable
                 onClose={() => setError(null)}
-                message="Un problème est survenu"
+                title="Un problème est survenu"
                 description={error}
               />
             )}

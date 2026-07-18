@@ -71,7 +71,15 @@
   },
   "table": {
     "noData": "No data available",
-    "total": "{{count}} total records"
+    "totalRange": "{{from}}–{{to}} of {{total}} {{noun}}",
+    "nouns": {
+      "users": "users",
+      "requests": "requests",
+      "approvals": "approvals",
+      "rules": "rules",
+      "types": "types",
+      "entries": "entries"
+    }
   },
   "errors": {
     "generic":                    "An unexpected error occurred. Please try again.",
@@ -89,12 +97,15 @@
     "USER_ALREADY_DELETED":       "This user has already been deleted.",
     "USER_NOT_DELETED":           "This user is not deleted and cannot be restored.",
     "MANAGER_NOT_FOUND":          "The selected manager was not found.",
+    "HAS_ASSIGNED_REQUESTS":      "This user currently has assigned requests.",
+    "HAS_PENDING_APPROVALS":      "This user currently has pending approvals.",
     "REQUEST_NOT_FOUND":          "Request not found.",
     "REQUEST_TYPE_NOT_FOUND":     "Request type not found.",
     "REQUEST_CATEGORY_NOT_FOUND": "Request category not found.",
     "REQUEST_CATEGORY_HAS_TYPES": "This category cannot be deleted because request types are assigned to it.",
     "REQUEST_CATEGORY_SLUG_TAKEN":"A category with this slug already exists.",
     "NO_MANAGER_ASSIGNED":        "A line manager must be assigned to your account before you can submit requests.",
+    "MANAGER_INACTIVE":           "Your manager's account is currently inactive. Please contact IT support.",
     "ROUTING_INFO_MISSING":       "Your account must have a subsidiary and site set before you can submit requests.",
     "APPROVER_NOT_CONFIGURED":    "A required approver is not configured in the system. Please contact IT support.",
     "INVALID_STATUS_TRANSITION":  "This action is not allowed for the current request status.",

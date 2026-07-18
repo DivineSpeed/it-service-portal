@@ -170,18 +170,11 @@ export function useRequestsQueueColumns({
             )}
 
             {canComplete && (
-              <ConfirmAction
-                tooltip={t('queue.complete')}
-                confirm={t('queue.confirmComplete', { title: record.title })}
-                onConfirm={() => run(() => onComplete(record.id), {
-                  successMsg: t('queue.completed'),
-                  onSuccess: refreshRequests,
-                })}
-              >
-                <button type="button" className="adt__icon-btn">
+              <Tooltip title={t('queue.complete')}>
+                <button type="button" className="adt__icon-btn" onClick={() => onComplete(record)}>
                   <CheckCircleOutlined />
                 </button>
-              </ConfirmAction>
+              </Tooltip>
             )}
           </div>
         );

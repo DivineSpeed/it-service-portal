@@ -168,7 +168,7 @@ export default function DynamicRequestForm({
                 type="info"
                 showIcon
                 className="dyn-form__self-approval-banner"
-                message={t('new.selfApprovalBanner', { role: t(`stepTypes.${variable.owner}`) })}
+                title={t('new.selfApprovalBanner', { role: t(`stepTypes.${variable.owner}`) })}
               />
             )}
             <Form.Item

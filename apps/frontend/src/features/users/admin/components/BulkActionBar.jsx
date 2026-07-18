@@ -21,6 +21,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { BULK_ACTION } from '../../../../constants/bulkActions';
+import { ROLES } from '../../../../constants/roles';
 import { useRoleOptions } from '../../../../hooks/useRoleOptions';
 import { useManagers } from '../../../../hooks/useManagers';
 import './BulkActionBar.css';
@@ -53,6 +54,13 @@ export default function BulkActionBar({ count, selectedIds, canChangeRole, onCle
   function closeRoleModal() {
     setRoleModalOpen(false);
     setSelectedRoles([]);
+  }
+
+  // Echoes the backend's own normalization immediately — Employee never
+  // coexists with Manager/IT Administrator — same as RoleChangeModal's echo.
+  function handleRolesChange(roles) {
+    const dropsEmployee = roles.includes(ROLES.MANAGER) || roles.includes(ROLES.IT_ADMINISTRATOR);
+    setSelectedRoles(dropsEmployee ? roles.filter((r) => r !== ROLES.EMPLOYEE) : roles);
   }
 
   function handleRoleConfirm() {
@@ -176,7 +184,7 @@ export default function BulkActionBar({ count, selectedIds, canChangeRole, onCle
         <Checkbox.Group
           options={roleOptions}
           value={selectedRoles}
-          onChange={setSelectedRoles}
+          onChange={handleRolesChange}
           style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
         />
       </Modal>

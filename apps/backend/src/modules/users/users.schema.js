@@ -24,6 +24,9 @@ export const UpdateRoleSchema = z.object({
     (roles) => new Set(roles).size === roles.length,
     { message: 'Duplicate roles are not allowed' },
   ),
+  // Confirms a downgrade that would strip active duties (assigned requests)
+  // should proceed anyway — see changeUserRole's downgrade-safety guard.
+  force: z.boolean().optional(),
 });
 
 /** PATCH /users/:id/status */

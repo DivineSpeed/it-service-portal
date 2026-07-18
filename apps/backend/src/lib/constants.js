@@ -12,6 +12,7 @@ export const CACHE_KEYS = Object.freeze({
   USER_DEPARTMENTS:  'users:departments',
   USER_SUBSIDIARIES: 'users:subsidiaries',
   USER_SITES:        'users:sites',
+  USER_SUBSIDIARY_SITES: 'users:subsidiary-sites',
 });
 
 // ─── Audit log ────────────────────────────────────────────────────────────────
@@ -170,4 +171,11 @@ export const REQUEST_PROGRESS_EVENT_TYPE = Object.freeze({
   STARTED:   'STARTED',
   COMPLETED: 'COMPLETED',
   RESET:     'RESET',
+});
+
+/** Mirrors the Prisma RequestProgressEventOutcome enum — only ever set on a
+ * COMPLETED event. */
+export const REQUEST_PROGRESS_EVENT_OUTCOME = Object.freeze({
+  SUCCESS: 'SUCCESS',
+  FAILED:  'FAILED',
 });

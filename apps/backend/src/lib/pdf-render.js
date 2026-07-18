@@ -36,7 +36,11 @@ let idleTimer = null;
 
 function getBrowser() {
   if (!browserPromise) {
-    browserPromise = puppeteer.launch({ headless: true }).then((browser) => {
+    // 'shell' launches chrome-headless-shell, a dedicated headless-only
+    // binary with no windowing/GPU compositor at all — 'true' (Puppeteer's
+    // "new headless" mode) still runs full Chrome and can flash a visible
+    // window on Windows despite being headless.
+    browserPromise = puppeteer.launch({ headless: 'shell' }).then((browser) => {
       // A crashed/manually-closed browser must not be reused — drop the
       // cached promise so the next call launches a fresh one.
       browser.once('disconnected', () => {

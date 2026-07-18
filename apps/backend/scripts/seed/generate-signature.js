@@ -1,35 +1,22 @@
 /**
- * generate-signature.js — deterministic, per-user "signature-looking"
- * PNG generation for seed data.
+ * generate-signature.js — deterministic, per-user "signature-looking" PNG
+ * generation for seed data, uploaded via the real `POST /signatures` API
+ * (see scripts/seed/seed-signatures.js) instead of writing directly to object
+ * storage — same reason every other seed step moved off direct-DB writes:
+ * it goes through the exact same validation/storage code a real hand-drawn
+ * signature would, and the server (not this script) picks the filename.
  *
- * Same username always produces the same image at the same object-storage
- * key, so re-seeding never leaks a fresh orphaned object (the previous
- * approach uploaded a shared placeholder under a brand-new random UUID every
- * single seed run), and a coworker's totally empty environment gets a
- * distinct, believable-looking signature for every mock account with zero
- * manual drawing required.
- *
- * The generated filename still has to satisfy signatures.service.js's
- * FILENAME_PATTERN (a real UUID + .png) — these seeded signatures are real
- * `User.signatureImage` values, so if a mock account is ever used to submit
- * or approve something for real, `snapshotUserSignature()` must be able to
- * `copyObject()` it just like any hand-drawn one.
+ * The generated image is deterministic per username (same input always
+ * produces the same-looking scribble) purely so a fresh environment looks
+ * consistent across re-runs — this script only ever calls it for an account
+ * that doesn't already have a signature, so the orphaned-object question
+ * that matters for a real user *redrawing* theirs doesn't apply here.
  */
 
-import crypto from 'crypto';
 import puppeteer from 'puppeteer';
 
 const CANVAS_WIDTH = 380;
 const CANVAS_HEIGHT = 150;
-
-/** Deterministic pseudo-UUID (matches signatures.service.js's UUID shape) derived from a seed string. */
-export function deterministicSignatureFilename(seed) {
-  const hex = crypto.createHash('md5').update(`seed-signature:${seed}`).digest('hex');
-  const uuid = [
-    hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32),
-  ].join('-');
-  return `${uuid}.png`;
-}
 
 function hashSeed(str) {
   let hash = 0;
@@ -137,7 +124,10 @@ export function createSeedSignatureGenerator() {
   let pagePromise = null;
 
   async function getPage() {
-    if (!browserPromise) browserPromise = puppeteer.launch({ headless: true });
+    // 'shell' launches chrome-headless-shell (no windowing/GPU compositor at
+    // all) — 'true' still runs full Chrome's "new headless" mode, which can
+    // flash a visible window on Windows despite being headless.
+    if (!browserPromise) browserPromise = puppeteer.launch({ headless: 'shell' });
     if (!pagePromise) {
       pagePromise = browserPromise.then(async (browser) => {
         const page = await browser.newPage();
@@ -153,12 +143,11 @@ export function createSeedSignatureGenerator() {
     return pagePromise;
   }
 
-  /** @returns {Promise<Buffer>} a PNG buffer, deterministic for a given seed string */
-  async function generate(seedStr) {
+  /** @returns {Promise<string>} a `data:image/png;base64,...` URL, deterministic for a given seed string */
+  async function generateDataUrl(seedStr) {
     const page = await getPage();
     const strokes = buildStrokes(seedStr);
-    const dataUrl = await page.evaluate(drawStrokesOnCanvas, strokes, CANVAS_WIDTH, CANVAS_HEIGHT);
-    return Buffer.from(dataUrl.split(',')[1], 'base64');
+    return page.evaluate(drawStrokesOnCanvas, strokes, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
   async function close() {
@@ -167,5 +156,5 @@ export function createSeedSignatureGenerator() {
     await browser.close();
   }
 
-  return { generate, close };
+  return { generateDataUrl, close };
 }

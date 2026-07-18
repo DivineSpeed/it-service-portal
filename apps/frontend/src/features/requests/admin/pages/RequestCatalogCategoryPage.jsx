@@ -151,7 +151,14 @@ export default function RequestCatalogCategoryPage() {
           loading={isLoading}
           dataSource={types}
           tableLayout="fixed"
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+          pagination={{
+            pageSize: 10,
+            showSizeChanger: false,
+            total: types.length,
+            showTotal: (total, range) => t('common:table.totalRange', {
+              from: range[0], to: range[1], total, noun: t('common:table.nouns.types'),
+            }),
+          }}
           columns={columns}
         />
       </div>

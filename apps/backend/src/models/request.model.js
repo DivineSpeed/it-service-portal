@@ -50,6 +50,7 @@ export const assignmentEventSelect = {
   id:         true,
   order:      true,
   assignedAt: true,
+  reason:     true,
   assignee:   { select: { id: true, fullName: true } },
   assignedBy: { select: { id: true, fullName: true } },
 };
@@ -59,6 +60,8 @@ export const progressEventSelect = {
   order:      true,
   type:       true,
   occurredAt: true,
+  outcome:    true,
+  comment:    true,
   actor:      { select: { id: true, fullName: true } },
 };
 
@@ -240,19 +243,56 @@ export const RequestModel = {
   /** Records a manual dispatcher (re)assignment/unassignment as a new
    * history entry — `assignedById` set (unlike the automatic rule-based
    * entry `createRequest`/`submitDraft` write, which leaves it null) so the
-   * timeline/audit trail can tell the two apart. */
-  addAssignmentEvent: async (requestId, { assigneeId, assignedById }) => {
-    const lastEvent = await prisma.requestAssignmentEvent.findFirst({
-      where:   { requestId },
-      orderBy: { order: 'desc' },
-      select:  { order: true },
-    });
+   * timeline/audit trail can tell the two apart.
+   *
+   * Self-healing backfill (8N/N11 follow-up): a request can reach this point
+   * with a real `assigneeId` but zero history rows — e.g. seed/demo fixtures
+   * that set `assigneeId` directly via `prisma.request.create()`, bypassing
+   * `createRequest`/`submitDraft`'s own event-writing. Without this, the
+   * first ever call here would land as order:1 itself, making the *new*
+   * change look like the original assignment and silently erasing the real
+   * one from the timeline. So when there's no history yet but the request
+   * already has a real assignee, synthesize the missing "how it originally
+   * got assigned" entry first (using the request's own current
+   * assigneeId/assignedAt, assignedById left null — unknown/legacy origin,
+   * same as an automatic rule-based assignment reads), then record the real
+   * change after it. This is the only place that needs it — every future
+   * call for the same request will find real history and skip it. */
+  addAssignmentEvent: async (requestId, { assigneeId, assignedById, reason }) => {
+    const [lastEvent, request] = await Promise.all([
+      prisma.requestAssignmentEvent.findFirst({
+        where:   { requestId },
+        orderBy: { order: 'desc' },
+        select:  { order: true },
+      }),
+      prisma.request.findUnique({
+        where:  { id: requestId },
+        select: { assigneeId: true, assignedAt: true },
+      }),
+    ]);
+
+    let nextOrder = (lastEvent?.order ?? 0) + 1;
+
+    if (!lastEvent && request?.assigneeId) {
+      await prisma.requestAssignmentEvent.create({
+        data: {
+          requestId,
+          order:       nextOrder,
+          assigneeId:  request.assigneeId,
+          assignedAt:  request.assignedAt ?? undefined,
+          assignedById: null,
+        },
+      });
+      nextOrder += 1;
+    }
+
     return prisma.requestAssignmentEvent.create({
       data: {
         requestId,
-        order:      (lastEvent?.order ?? 0) + 1,
+        order:      nextOrder,
         assigneeId,
         assignedById,
+        reason: reason ?? null,
       },
     });
   },
@@ -261,7 +301,7 @@ export const RequestModel = {
    * new immutable history entry — called before any status/startedAt update
    * so the returned detail payload reflects it (same order-of-operations
    * requirement as addAssignmentEvent). */
-  addProgressEvent: async (requestId, { type, actorId }) => {
+  addProgressEvent: async (requestId, { type, actorId, outcome, comment }) => {
     const lastEvent = await prisma.requestProgressEvent.findFirst({
       where:   { requestId },
       orderBy: { order: 'desc' },
@@ -273,6 +313,8 @@ export const RequestModel = {
         order: (lastEvent?.order ?? 0) + 1,
         type,
         actorId,
+        outcome: outcome ?? null,
+        comment: comment ?? null,
       },
     });
   },

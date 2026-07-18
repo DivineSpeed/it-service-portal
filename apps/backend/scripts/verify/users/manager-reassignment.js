@@ -1,5 +1,8 @@
 /** manager-reassignment.js — PATCH /users/:id/manager. */
 
+import prisma from '../../../src/lib/prisma.js';
+import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
+
 export async function runManagerReassignmentTests(h, ctx) {
   const { test, section, req } = h;
 
@@ -52,28 +55,25 @@ export async function runManagerReassignmentTests(h, ctx) {
   await test('Assigning an Employee-only user as a manager auto-promotes them to MANAGER (one-way)', async () => {
     if (!ctx.employeeId) return { pass: false, detail: 'No employee ID' };
 
-    // Any employee can be a manager now — find one distinct from the
-    // employee under test to avoid a confusing self-referential assignment.
-    const { json: empListJson } = await req('GET', '/api/v1/users?role=EMPLOYEE&limit=50', { cookie: ctx.adminCookie });
-    const candidate = (empListJson?.data ?? []).find((u) => u.id !== ctx.employeeId);
-    if (!candidate) return { pass: false, detail: 'No distinct Employee-only user in seed data' };
+    // A disposable account, not a real seeded employee picked at random —
+    // if this test ever crashed between promotion and the cleanup demote
+    // below, a real demo employee could be left stuck as MANAGER. Deleting
+    // a throwaway user afterward is simpler than demoting-and-verifying too.
+    const candidate = await createThrowawayUser(prisma, { role: ['EMPLOYEE'] });
 
     const { json, status } = await req('PATCH', `/api/v1/users/${ctx.employeeId}/manager`, {
       cookie: ctx.adminCookie,
       body: { managerId: candidate.id },
     });
     if (status !== 200 || json?.data?.user?.managerId !== candidate.id) {
+      await deleteThrowawayUser(prisma, candidate.id);
       return { pass: false, detail: `Got ${status}, managerId=${json?.data?.user?.managerId}` };
     }
 
     const { json: managerJson } = await req('GET', `/api/v1/users/${candidate.id}`, { cookie: ctx.adminCookie });
     const promotedRole = managerJson?.data?.user?.role ?? [];
 
-    // Cleanup: demote back to EMPLOYEE so a re-run finds the same starting state.
-    await req('PATCH', `/api/v1/users/${candidate.id}/role`, {
-      cookie: ctx.adminCookie,
-      body: { role: ['EMPLOYEE'] },
-    });
+    await deleteThrowawayUser(prisma, candidate.id);
 
     return {
       pass: promotedRole.length === 1 && promotedRole[0] === 'MANAGER',

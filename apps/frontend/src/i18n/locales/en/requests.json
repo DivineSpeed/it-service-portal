@@ -2,6 +2,7 @@
   "title": "My requests",
   "newRequest": "New request",
   "noManagerBanner": "A line manager must be assigned to your account before you can submit requests. Please contact IT support.",
+  "managerInactiveBanner": "Your manager's account is currently inactive, so you cannot submit requests right now. Please contact IT support.",
   "empty": "You have no requests yet.",
   "columns": {
     "title": "Title",
@@ -96,12 +97,14 @@
     "reassignedTo": "Reassigned to {{name}}",
     "unassigned": "Unassigned",
     "assignedBy": "Assigned by {{name}}",
+    "unassignedDueToRoleChange": "Automatically unassigned — {{adminName}} changed {{personName}}'s role",
     "autoAssigned": "Automatically assigned",
     "autoApproved": "Auto-approved",
     "autoApprovedComment": "No approval required for this request type.",
     "processingStarted": "Processing started",
     "startedBy": "Started by {{name}}",
     "completed": "Request completed",
+    "completedFailed": "Request completed — marked as failed",
     "completedBy": "Completed by {{name}}",
     "progressReset": "Processing reset",
     "resetBy": "Automatically reset following reassignment by {{name}}"
@@ -330,7 +333,11 @@
     "complete": "Complete",
     "completed": "Request completed.",
     "confirmStart": "Start processing \"{{title}}\"?",
-    "confirmComplete": "Mark \"{{title}}\" as completed?",
+    "completeTitle": "Complete request",
+    "outcomeSuccess": "Success",
+    "outcomeFailed": "Failed",
+    "completionCommentRequired": "What went wrong? (required)",
+    "completionCommentOptional": "Add a comment (optional)",
     "rulesTitle": "Assignment rules",
     "subsidiary": "Subsidiary",
     "site": "Site",
@@ -383,8 +390,10 @@
     "saveRule": "Save rule",
     "deleteRule": "Delete rule",
     "subsidiaryRequired": "Subsidiary is required.",
-    "siteRequired": "Site is required.",
+    "sites": "Sites",
+    "siteRequired": "Select at least one site.",
     "assigneeRequired": "Assignee is required.",
+    "bulkCreated": "{{succeeded}} rule(s) created, {{failed}} failed.",
     "confirmDelete": "Delete routing rule for {{subsidiary}} / {{site}}?",
     "confirmOverwriteTitle": "Rule already exists",
     "confirmOverwrite": "A rule already exists for {{subsidiary}} / {{site}}. Assign to {{assignee}} instead?",
@@ -397,7 +406,7 @@
     "summary": {
       "total": "Rules",
       "subsidiaries": "Subsidiaries",
-      "sites": "Sites"
+      "siteCoverage": "Site coverage"
     }
   },
   "stepTypes": {

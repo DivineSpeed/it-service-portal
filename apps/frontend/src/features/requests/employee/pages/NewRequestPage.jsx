@@ -42,7 +42,10 @@ export default function NewRequestPage() {
   const basePath = useRequestsBasePath();
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
-  const canSubmit = Boolean(user?.managerId) || isExemptFromLineManager(user?.jobTitle);
+  // Mirrors MyRequestsPage.jsx's guard — a deactivated manager blocks
+  // submission the same as no manager at all (backend's MANAGER_INACTIVE).
+  const managerInactive = Boolean(user?.managerId) && user?.manager?.isActive === false;
+  const canSubmit = (Boolean(user?.managerId) && !managerInactive) || isExemptFromLineManager(user?.jobTitle);
   const [msgApi, ctxHolder] = message.useMessage();
   const run = useApiAction(msgApi);
   const queryClient = useQueryClient();
@@ -115,7 +118,11 @@ export default function NewRequestPage() {
     return (
       <div style={{ padding: 24 }}>
         {ctxHolder}
-        <Alert type="warning" message={t('noManagerBanner')} showIcon />
+        <Alert
+          type="warning"
+          title={managerInactive ? t('managerInactiveBanner') : t('noManagerBanner')}
+          showIcon
+        />
         <Link to={basePath} style={{ display: 'inline-block', marginTop: 16 }}>
           <Button icon={<ArrowLeftOutlined />}>{t('new.back')}</Button>
         </Link>

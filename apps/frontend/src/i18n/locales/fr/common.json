@@ -71,7 +71,15 @@
   },
   "table": {
     "noData": "Aucune donnée disponible",
-    "total": "{{count}} enregistrements au total"
+    "totalRange": "{{from}}–{{to}} sur {{total}} {{noun}}",
+    "nouns": {
+      "users": "utilisateurs",
+      "requests": "demandes",
+      "approvals": "approbations",
+      "rules": "règles",
+      "types": "types",
+      "entries": "entrées"
+    }
   },
   "errors": {
     "generic":                    "Une erreur inattendue s'est produite. Veuillez réessayer.",
@@ -89,12 +97,15 @@
     "USER_ALREADY_DELETED":       "Cet utilisateur a déjà été supprimé.",
     "USER_NOT_DELETED":           "Cet utilisateur n'est pas supprimé et ne peut pas être restauré.",
     "MANAGER_NOT_FOUND":          "Le responsable sélectionné est introuvable.",
+    "HAS_ASSIGNED_REQUESTS":      "Cet utilisateur a actuellement des demandes qui lui sont assignées.",
+    "HAS_PENDING_APPROVALS":      "Cet utilisateur a actuellement des approbations en attente de sa décision.",
     "REQUEST_NOT_FOUND":          "Demande introuvable.",
     "REQUEST_TYPE_NOT_FOUND":     "Type de demande introuvable.",
     "REQUEST_CATEGORY_NOT_FOUND": "Catégorie de demande introuvable.",
     "REQUEST_CATEGORY_HAS_TYPES": "Cette catégorie ne peut pas être supprimée car des types de demande y sont associés.",
     "REQUEST_CATEGORY_SLUG_TAKEN":"Une catégorie avec ce slug existe déjà.",
     "NO_MANAGER_ASSIGNED":        "Un responsable hiérarchique doit être assigné à votre compte avant de soumettre des demandes.",
+    "MANAGER_INACTIVE":           "Le compte de votre responsable hiérarchique est actuellement désactivé. Veuillez contacter le support IT.",
     "ROUTING_INFO_MISSING":       "Votre compte doit avoir une filiale et un site renseignés avant de pouvoir soumettre des demandes.",
     "APPROVER_NOT_CONFIGURED":    "Un approbateur requis n'est pas configuré. Veuillez contacter le support IT.",
     "INVALID_STATUS_TRANSITION":  "Cette action n'est pas autorisée pour le statut actuel de la demande.",

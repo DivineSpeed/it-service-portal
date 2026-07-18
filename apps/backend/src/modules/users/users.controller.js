@@ -28,6 +28,17 @@ export async function getUser(req, res, next) {
   }
 }
 
+// ─── GET /users/:id/team ──────────────────────────────────────────────────────
+
+export async function getTeam(req, res, next) {
+  try {
+    const team = await usersService.getUserTeam(req.params.id);
+    sendSuccess(res, team);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ─── PATCH /users/:id/role ────────────────────────────────────────────────────
 
 export async function updateRole(req, res, next) {
@@ -36,6 +47,7 @@ export async function updateRole(req, res, next) {
       req.user.id,        // admin performing the change
       req.params.id,      // target user
       req.body.role,
+      { force: req.body.force === true },
     );
     sendSuccess(res, { user });
   } catch (err) {
@@ -163,6 +175,17 @@ export async function getSites(req, res, next) {
   try {
     const sites = await usersService.getDistinctSites();
     sendSuccess(res, { sites });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─── GET /users/subsidiary-sites ──────────────────────────────────────────────
+
+export async function getSubsidiarySites(req, res, next) {
+  try {
+    const subsidiarySites = await usersService.getSubsidiarySites();
+    sendSuccess(res, { subsidiarySites });
   } catch (err) {
     next(err);
   }

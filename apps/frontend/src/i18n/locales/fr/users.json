@@ -42,12 +42,16 @@
     "newRole": "Nouveau rôle",
     "selectRole": "Sélectionner un rôle",
     "confirm": "Confirmer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "activeDutiesTitle": "Cet utilisateur a des tâches actives",
+    "confirmForceAssigned": "Cet utilisateur a actuellement {{count}} demande(s) assignée(s). Changer son rôle quand même ?",
+    "confirmForceOk": "Changer quand même"
   },
   "drawer": {
     "title": "Détails de l'utilisateur",
     "tabActivity": "Journal d'activité",
     "tabProfile": "Profil",
+    "tabTeam": "Équipe",
     "noActivity": "Aucune activité enregistrée.",
     "currentManager": "Responsable actuel",
     "assignManager": "Assigner un responsable",
@@ -65,6 +69,14 @@
       "site": "Site",
       "notSet": "Non défini",
       "edit": "Modifier les champs"
+    },
+    "team": {
+      "directReports": "Rapports directs",
+      "noReports": "Aucun rapport direct pour le moment.",
+      "inactive": "Inactif",
+      "pendingApprovals": "En attente de son approbation",
+      "noPendingApprovals": "Rien n'est en attente de son approbation.",
+      "loadFailed": "Échec du chargement des informations de l'équipe."
     }
   },
   "audit": {

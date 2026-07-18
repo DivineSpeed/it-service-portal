@@ -59,8 +59,14 @@ export async function startRequest(id) {
   return data.data;
 }
 
-export async function completeRequest(id) {
-  const { data } = await api.post(`/requests/${id}/complete`);
+/**
+ * @param {string} id
+ * @param {{ outcome?: 'SUCCESS'|'FAILED', comment?: string }} [payload] —
+ *   omit entirely for the bulk-complete shortcut (defaults to SUCCESS
+ *   server-side); the single-row action always passes both explicitly.
+ */
+export async function completeRequest(id, payload) {
+  const { data } = await api.post(`/requests/${id}/complete`, payload);
   return data.data;
 }
 

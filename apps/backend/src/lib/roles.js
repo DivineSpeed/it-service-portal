@@ -35,3 +35,20 @@ export function userHasAnyRole(user, roles) {
 export function userHasAllRoles(user, roles) {
   return Array.isArray(user?.role) && roles.every((r) => user.role.includes(r));
 }
+
+/**
+ * Normalizes a raw role array before it's persisted: EMPLOYEE is dropped
+ * whenever MANAGER and/or IT_ADMINISTRATOR is also present — both already
+ * subsume Employee-level self-service, and there's no benefit to holding
+ * EMPLOYEE alongside either (MANAGER+IT_ADMINISTRATOR together is the one
+ * legitimate combo — the dual-role AdminManager — and is left untouched).
+ * Used by every code path that writes User.role: changeUserRole (the Change
+ * Role modal, single + bulk), reassignManager's auto-promotion, and the
+ * LDAP-sync floor.
+ */
+export function normalizeRoles(roles) {
+  if (roles.includes(ROLES.MANAGER) || roles.includes(ROLES.IT_ADMINISTRATOR)) {
+    return roles.filter((r) => r !== ROLES.EMPLOYEE);
+  }
+  return roles;
+}

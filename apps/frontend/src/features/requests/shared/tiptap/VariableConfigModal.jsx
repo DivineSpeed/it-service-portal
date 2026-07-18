@@ -125,7 +125,7 @@ export default function VariableConfigModal({
       destroyOnHidden
     >
       <div className="req-catalog__form">
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
+        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
 
         <label className="req-catalog__label">{t('catalog.template.variableLabel')}</label>
         <Input value={form.label} onChange={(e) => handleLabelChange(e.target.value)} autoFocus />

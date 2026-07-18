@@ -194,7 +194,7 @@ export default function RequestTypeEditorPage({ readOnly = false }) {
           type="error"
           showIcon
           className="req-type-editor__errors"
-          message={t('catalog.template.validationIssues')}
+          title={t('catalog.template.validationIssues')}
           description={
             <ul>
               {fieldErrors.map((f) => {

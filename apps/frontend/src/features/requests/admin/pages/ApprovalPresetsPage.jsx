@@ -41,7 +41,7 @@ export default function ApprovalPresetsPage() {
       <Alert
         type="info"
         showIcon
-        message={t('catalog.approvalPresets.intro')}
+        title={t('catalog.approvalPresets.intro')}
         style={{ marginTop: 8}}
       />
 

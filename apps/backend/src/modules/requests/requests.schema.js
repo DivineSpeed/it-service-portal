@@ -85,3 +85,13 @@ export const listApprovalHistoryQuerySchema = searchableApprovalQuerySchema.exte
 export const assignRequestSchema = z.object({
   assigneeUserId: z.string().uuid().nullable(),
 });
+
+export const completeRequestSchema = z.object({
+  // Optional, defaults to SUCCESS — a bodyless call (e.g. the bulk-complete
+  // action, which doesn't collect a per-item outcome) still validates.
+  outcome: z.enum(['SUCCESS', 'FAILED']).optional().default('SUCCESS'),
+  comment: z.string().max(2000).trim().optional(),
+}).refine(
+  (data) => data.outcome !== 'FAILED' || Boolean(data.comment),
+  { message: 'A comment is required when marking a request as failed', path: ['comment'] },
+);

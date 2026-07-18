@@ -73,14 +73,14 @@ export default function RootTemplateEditorPage() {
         </Button>
       </div>
 
-      <Alert type="info" showIcon message={t('catalog.rootTemplate.hint')} />
+      <Alert type="info" showIcon title={t('catalog.rootTemplate.hint')} />
 
       {fieldErrors.length > 0 && (
         <Alert
           type="error"
           showIcon
           className="req-type-editor__errors"
-          message={t('catalog.template.validationIssues')}
+          title={t('catalog.template.validationIssues')}
           description={
             <ul>
               {fieldErrors.map((f) => {

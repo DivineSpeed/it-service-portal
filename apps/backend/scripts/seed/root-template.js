@@ -1,6 +1,6 @@
 /**
  * root-template.js — initial content for the `RootTemplate` singleton
- * row (see prisma/seed/index.js). Mirrors
+ * row (see scripts/seed/index.js). Mirrors
  * apps/frontend/src/features/requests/shared/tiptap/template.js's
  * ROOT_TEMPLATE_DOC byte-for-byte at the time this seed was written — after
  * that, the two diverge on purpose: the frontend constant is now unused

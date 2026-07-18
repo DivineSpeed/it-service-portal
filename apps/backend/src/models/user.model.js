@@ -47,7 +47,7 @@ export const userProfileSelect = {
   lastLoginAt:    true,
   createdAt:      true,
   managerId:      true,   // needed for drawer manager tab
-  manager:        { select: { id: true, fullName: true } }, // for self-service Profile modal — a plain managerId isn't displayable, and GET /users (which resolves it elsewhere) is admin-only
+  manager:        { select: { id: true, fullName: true, isActive: true } }, // for self-service Profile modal, and isActive rides along for the submit-time MANAGER_INACTIVE guard (N11g) — a plain managerId isn't displayable, and GET /users (which resolves it elsewhere) is admin-only
   sessionVersion: true,   // needed for force-logout checks
   signatureImage: true,   // reusable default signature — pre-fills SignaturePad
   // Rides free on the existing login/`/auth/me` query — no extra round-trip.
@@ -104,20 +104,30 @@ export const UserModel = {
     }),
 
   /**
-   * Whether this user (by cin) currently has ≥1 direct report — used as an
-   * LDAP-sync durability floor (auth.service.js's resolveRole) so a DB-side
-   * Employee→Manager promotion survives a login where LDAP doesn't report
-   * Managers-group membership. Returns false for a not-yet-created user
-   * (first-ever login), which is the correct default.
-   * @param {string} cin
+   * Clears managerId on every user currently pointing at this manager —
+   * nobody should have a non-manager as their manager. Called from
+   * changeUserRole (users.service.js) whenever MANAGER is removed from
+   * someone's role, regardless of why they had direct reports in the first
+   * place (auto-promotion or a manual Change-Role-modal grant).
+   * @param {string} managerId
    */
-  hasDirectReports: async (cin) => {
-    const user = await prisma.user.findUnique({
-      where:  { cin },
-      select: { _count: { select: { subordinates: true } } },
-    });
-    return (user?._count?.subordinates ?? 0) > 0;
-  },
+  clearManagerFor: (managerId) =>
+    prisma.user.updateMany({
+      where: { managerId },
+      data:  { managerId: null },
+    }),
+
+  /**
+   * List a manager's direct reports — used by UserDetailDrawer's Team tab
+   * (N11e) alongside their pending-approvals count/list.
+   * @param {string} managerId
+   */
+  findSubordinates: (managerId) =>
+    prisma.user.findMany({
+      where:   { managerId, deletedAt: null },
+      select:  { id: true, fullName: true, email: true, jobTitle: true, isActive: true },
+      orderBy: { fullName: 'asc' },
+    }),
 
   /**
    * Find a user by their LDAP uid (username).
@@ -138,18 +148,22 @@ export const UserModel = {
    * @param {string} cin
    * @param {string} username
    * @param {object} fields - mutable LDAP-sourced fields (email, fullName, etc.)
-   *   May omit fullName/department/jobTitle/subsidiary/site/managerId entirely
-   *   when LDAP didn't supply a value this login, so `update` leaves whatever
-   *   is already in the DB untouched. `fullName` is the one exception that
-   *   needs a value on first creation regardless (the column is required) —
-   *   falls back to the username, which unlike fullName is always guaranteed.
+   *   May omit fullName/department/jobTitle/subsidiary/site entirely when LDAP
+   *   didn't supply a value this login, so `update` leaves whatever is already
+   *   in the DB untouched. `fullName` is the one exception that needs a value
+   *   on first creation regardless (the column is required) — falls back to
+   *   the username, which unlike fullName is always guaranteed.
+   * @param {object} [createOnlyFields] - fields that seed the DB row on first
+   *   creation only (role, managerId) and are never re-applied on subsequent
+   *   logins — from that point on, the app (changeUserRole/reassignManager)
+   *   is the sole owner of these two fields.
    * @returns {object} the updated user (public shape)
    */
-  upsertFromLdap: (cin, username, fields) =>
+  upsertFromLdap: (cin, username, fields, createOnlyFields = {}) =>
     prisma.user.upsert({
       where:  { cin },
       update: fields,
-      create: { cin, username, fullName: username, ...fields },
+      create: { cin, username, fullName: username, ...fields, ...createOnlyFields },
       select: userPublicSelect,
     }),
 

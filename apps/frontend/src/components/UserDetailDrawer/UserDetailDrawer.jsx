@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import {
-  Drawer, Tabs, Tooltip,
+  Drawer, Tabs, Tooltip, Pagination,
   Select, Input, Button, message, Typography, Spin, Popconfirm,
 } from 'antd';
 import {
@@ -20,10 +20,10 @@ import { useApiAction }      from '../../hooks/useApiAction';
 import { usePaginatedQuery } from '../../hooks/usePaginatedQuery';
 import { useManagers }       from '../../hooks/useManagers';
 import { queryKeys }         from '../../constants/queryKeys';
-import { ROLES }             from '../../constants/roles';
+import { ROLES, hasRole }    from '../../constants/roles';
 import { formatDate, formatRelativeTime } from '../../utils/format';
 import { formatAuditDetails } from '../../utils/auditDetails';
-import { getUserAuditLog, reassignManager, updateUserProfile } from '../../services/usersService';
+import { getUserAuditLog, reassignManager, updateUserProfile, getUserTeam } from '../../services/usersService';
 import './UserDetailDrawer.css';
 
 const { Text } = Typography;
@@ -35,7 +35,7 @@ const managerNameStyle   = { flex: 1, fontSize: 13 };
 function ActivityTab({ userId, msgApi }) {
   const { t, i18n } = useTranslation('users');
 
-  const { data: logs, loading } = usePaginatedQuery(
+  const { data: logs, meta, loading, setQuery } = usePaginatedQuery(
     (params) => getUserAuditLog(userId, params),
     {
       queryKey: queryKeys.users.audit(userId),
@@ -64,6 +64,19 @@ function ActivityTab({ userId, msgApi }) {
             </div>
           </div>
         ))}
+      </div>
+      <div className="udd__pagination">
+        <Pagination
+          current={meta.page}
+          pageSize={meta.limit}
+          total={meta.total}
+          size="small"
+          showSizeChanger={false}
+          showTotal={(total, range) => t('common:table.totalRange', {
+            from: range[0], to: range[1], total, noun: t('common:table.nouns.entries'),
+          })}
+          onChange={(page, limit) => setQuery((q) => ({ ...q, page, limit }))}
+        />
       </div>
     </>
   );
@@ -147,11 +160,15 @@ function ManagerTab({ user, msgApi, onSuccess }) {
       {editing && (
         <div className="udd__manager-edit">
           <Select
+            showSearch
             placeholder={t('drawer.selectManager')}
             loading={loadingManagers}
             options={managerOptions}
             value={selectedId}
             onChange={setSelectedId}
+            filterOption={(input, option) =>
+              (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+            }
             allowClear
             onClear={() => setSelectedId(null)}
             style={{ flex: 1 }}
@@ -265,6 +282,71 @@ function ProfileFieldsTab({ user, msgApi, onSuccess }) {
   );
 }
 
+// ─── Team Tab ─────────────────────────────────────────────────────────────────
+// Shown for MANAGER holders (including dual-role AdminManagers, who hold
+// MANAGER too — no special-casing needed) — direct reports + whatever's
+// currently awaiting their own approval.
+function TeamTab({ userId, msgApi }) {
+  const { t, i18n } = useTranslation('users');
+  const [loading, setLoading] = useState(true);
+  const [team, setTeam] = useState({ subordinates: [], pendingApprovals: [] });
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    getUserTeam(userId)
+      .then((result) => { if (!cancelled) setTeam(result); })
+      .catch(() => { if (!cancelled) msgApi.error(t('drawer.team.loadFailed')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [userId, msgApi, t]);
+
+  if (loading) return <div className="udd__empty"><Spin /></div>;
+
+  return (
+    <div className="udd__team-section">
+      <p className="udd__section-label">{t('drawer.team.directReports')}</p>
+      {team.subordinates.length ? (
+        <div className="udd__team-list">
+          {team.subordinates.map((sub) => (
+            <div key={sub.id} className="udd__team-row">
+              <UserAvatar name={sub.fullName} role={ROLES.EMPLOYEE} size="sm" />
+              <div className="udd__team-row-info">
+                <Text strong style={{ fontSize: 13 }}>{sub.fullName}</Text>
+                <Text type="secondary" style={{ fontSize: 12 }}>{sub.jobTitle || sub.email}</Text>
+              </div>
+              {!sub.isActive && <Text type="danger" style={{ fontSize: 11 }}>{t('drawer.team.inactive')}</Text>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Text type="secondary" italic>{t('drawer.team.noReports')}</Text>
+      )}
+
+      <div className="udd__profile-divider" />
+
+      <p className="udd__section-label">{t('drawer.team.pendingApprovals')}</p>
+      {team.pendingApprovals.length ? (
+        <div className="udd__team-list">
+          {team.pendingApprovals.map((req) => (
+            <div key={req.id} className="udd__team-row">
+              <div className="udd__team-row-info">
+                <Text strong style={{ fontSize: 13 }}>{req.title}</Text>
+                <Text type="secondary" style={{ fontSize: 12 }}>{req.requester?.fullName}</Text>
+              </div>
+              <Tooltip title={formatDate(req.submittedAt)}>
+                <span className="udd__log-time">{formatRelativeTime(req.submittedAt, i18n.language)}</span>
+              </Tooltip>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Text type="secondary" italic>{t('drawer.team.noPendingApprovals')}</Text>
+      )}
+    </div>
+  );
+}
+
 // ─── Main Drawer ──────────────────────────────────────────────────────────────
 export default function UserDetailDrawer({ open, user, onClose, onManagerSaved, onProfileSaved }) {
   const { t } = useTranslation('users');
@@ -318,6 +400,11 @@ export default function UserDetailDrawer({ open, user, onClose, onManagerSaved, 
                     </>
                   ),
                 },
+                ...(hasRole(user.role, ROLES.MANAGER) ? [{
+                  key: 'team',
+                  label: t('drawer.tabTeam'),
+                  children: <TeamTab userId={user.id} msgApi={msgApi} />,
+                }] : []),
               ]}
             />
           </>

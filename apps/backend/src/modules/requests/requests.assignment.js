@@ -3,7 +3,7 @@
  */
 
 import { RequestModel } from '../../models/request.model.js';
-import { AUDIT_ACTIONS, ENTITY_TYPES, REQUEST_STATUS, REQUEST_PROGRESS_EVENT_TYPE } from '../../lib/constants.js';
+import { AUDIT_ACTIONS, ENTITY_TYPES, REQUEST_STATUS, REQUEST_PROGRESS_EVENT_TYPE, REQUEST_PROGRESS_EVENT_OUTCOME } from '../../lib/constants.js';
 import { createError } from '../../lib/errors.js';
 import { ERROR_CODES } from '../../lib/error-codes.js';
 import { writeAuditLog } from '../../lib/audit.js';
@@ -119,7 +119,7 @@ export async function startRequest(id, user) {
   return updated;
 }
 
-export async function completeRequest(id, user) {
+export async function completeRequest(id, user, { outcome = REQUEST_PROGRESS_EVENT_OUTCOME.SUCCESS, comment } = {}) {
   const request = await requireRequest(id);
 
   if (request.status !== REQUEST_STATUS.IN_PROGRESS) {
@@ -135,6 +135,8 @@ export async function completeRequest(id, user) {
   await RequestModel.addProgressEvent(id, {
     type:    REQUEST_PROGRESS_EVENT_TYPE.COMPLETED,
     actorId: user.id,
+    outcome,
+    comment,
   });
 
   const updated = await RequestModel.updateRequest(id, {

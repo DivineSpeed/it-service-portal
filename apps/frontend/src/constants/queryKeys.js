@@ -12,6 +12,7 @@ export const queryKeys = {
     departments:  ['users', 'departments'],
     subsidiaries: ['users', 'subsidiaries'],
     sites:        ['users', 'sites'],
+    subsidiarySites: ['users', 'subsidiary-sites'],
   },
   managers: ['users', 'managers'],
   stats: {

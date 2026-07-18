@@ -5,7 +5,9 @@
  * GET    /api/v1/users/departments     → distinct department names (for filter dropdown)
  * GET    /api/v1/users/subsidiaries    → distinct subsidiary names (for filter dropdown)
  * GET    /api/v1/users/sites           → distinct site names (for filter dropdown)
+ * GET    /api/v1/users/subsidiary-sites → subsidiaries grouped with their real sites
  * GET    /api/v1/users/:id             → get single user
+ * GET    /api/v1/users/:id/team        → direct reports + pending approvals (Team tab)
  * GET    /api/v1/users/:id/audit       → paginated audit log for a user
  * PATCH  /api/v1/users/:id/role        → change role — dual-role holders only
  * PATCH  /api/v1/users/:id/status      → activate / deactivate
@@ -35,7 +37,9 @@ import {
   getDepartments,
   getSubsidiaries,
   getSites,
+  getSubsidiarySites,
   getUser,
+  getTeam,
   updateRole,
   updateStatus,
   deleteUser,
@@ -55,7 +59,9 @@ router.get('/',              validateQuery(ListUsersQuerySchema), listUsers);
 router.get('/departments',   getDepartments);
 router.get('/subsidiaries',  getSubsidiaries);
 router.get('/sites',         getSites);
+router.get('/subsidiary-sites', getSubsidiarySites);
 router.get('/:id/audit',     validateParams(UserIdParamsSchema), validateQuery(paginationSchema), getAuditLog);
+router.get('/:id/team',      validateParams(UserIdParamsSchema), getTeam);
 router.get('/:id',           validateParams(UserIdParamsSchema), getUser);
 // Role-change tightened from "any IT_ADMINISTRATOR" to dual-role holders
 // only (the Heads of IT) — a real permission reduction from prior behavior.

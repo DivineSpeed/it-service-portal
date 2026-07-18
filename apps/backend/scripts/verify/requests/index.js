@@ -3,7 +3,7 @@
  * Run: node --env-file=.env scripts/verify/requests/index.js
  * Requires the backend server to be running on port 3000.
  *
- * Exercises the real, currently-active pilot content (seeded via prisma/seed):
+ * Exercises the real, currently-active pilot content (seeded via scripts/seed):
  * "Accès Internet" (STANDARD), "Accès VPN" (EXTENDED), "PC Portable"
  * (STANDARD) — all built on the RootTemplate letterhead.
  *
@@ -20,8 +20,11 @@ import { runStandardChainTests } from './standard-chain.js';
 import { runRejectWorkflowTests } from './reject-workflow.js';
 import { runExtendedChainTests } from './extended-chain.js';
 import { runRoutingFulfillmentTests } from './routing-fulfillment.js';
+import { runCompletionOutcomeTests } from './completion-outcome.js';
 import { runListFilterTests } from './list-filters.js';
 import { runEmployeeGuardTests } from './employee-guard.js';
+import { runApproverConfigTests } from './approver-config.js';
+import { runManagerSelfAndApproveTests } from './manager-self-and-approve.js';
 import { cleanup } from './cleanup.js';
 
 export async function run() {
@@ -38,8 +41,11 @@ export async function run() {
   await runRejectWorkflowTests(h, ctx);
   await runExtendedChainTests(h, ctx);
   await runRoutingFulfillmentTests(h, ctx);
+  await runCompletionOutcomeTests(h, ctx);
   await runListFilterTests(h, ctx);
   await runEmployeeGuardTests(h, ctx);
+  await runApproverConfigTests(h, ctx);
+  await runManagerSelfAndApproveTests(h, ctx);
 
   h.section('Cleanup — restore mutated shared-account state');
   await cleanup(ctx);

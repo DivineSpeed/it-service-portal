@@ -1,5 +1,5 @@
 /**
- * Request category definitions for prisma/seed/index.js (Sprint 2).
+ * Request category definitions for scripts/seed/index.js (Sprint 2).
  * Stable slugs are used as upsert keys across environments.
  */
 

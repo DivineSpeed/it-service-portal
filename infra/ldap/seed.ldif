@@ -243,6 +243,32 @@ employeeNumber: 21000004
 manager: uid=it.dick,ou=Users,dc=poulina,dc=local
 userPassword: Salma@123
 
+# Disposable demo IT admin — the sole purpose of this account is the demo
+# seed's "auto-unassigned via role change" scenario (see seed-demo-requests.js):
+# it temporarily owns the HX-1/ST-6 routing rule (carved out of fedi.kammoun's
+# range) so one demo request auto-assigns to them, then gets demoted via a
+# real PATCH /users/:id/role call — producing a genuine ROLE_CHANGE-reasoned
+# auto-unassignment timeline entry without disturbing any of the 4 real
+# routing-rule admins (fedi/rym/anis/salma), who stay stable for the rest of
+# the demo. Not meant to be used for anything else.
+dn: uid=karim.sassi,ou=Users,dc=poulina,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: karim.sassi
+cn: Karim Sassi
+sn: Sassi
+givenName: Karim
+mail: karim.sassi@poulina.local
+title: Administrateur informatique
+departmentNumber: Technologies de l'Information
+ou: HX-1
+physicalDeliveryOfficeName: ST-6
+employeeNumber: 21000005
+manager: uid=it.dick,ou=Users,dc=poulina,dc=local
+userPassword: Karim@123
+
 # ─── 2 more department managers (report to GD) ───────────────────────────────
 
 dn: uid=sami.cherif,ou=Users,dc=poulina,dc=local
@@ -524,3 +550,4 @@ member: uid=fedi.kammoun,ou=Users,dc=poulina,dc=local
 member: uid=rym.belhaj,ou=Users,dc=poulina,dc=local
 member: uid=anis.chaouch,ou=Users,dc=poulina,dc=local
 member: uid=salma.trabelsi,ou=Users,dc=poulina,dc=local
+member: uid=karim.sassi,ou=Users,dc=poulina,dc=local

@@ -4,6 +4,9 @@
   display:         flex;
   justify-content: center;
   margin:          0 0 12px;
+  position:        sticky;
+  top:             10px;
+  z-index:         var(--z-raised);
 }
 
 .req-bulk-bar {

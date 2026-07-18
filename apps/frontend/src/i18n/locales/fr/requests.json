@@ -2,6 +2,7 @@
   "title": "Mes demandes",
   "newRequest": "Nouvelle demande",
   "noManagerBanner": "Un responsable hiérarchique doit être assigné à votre compte avant de pouvoir soumettre des demandes. Veuillez contacter le support IT.",
+  "managerInactiveBanner": "Le compte de votre responsable hiérarchique est actuellement désactivé, vous ne pouvez donc pas soumettre de demandes pour le moment. Veuillez contacter le support IT.",
   "empty": "Vous n'avez aucune demande pour le moment.",
   "columns": {
     "title": "Titre",
@@ -96,12 +97,14 @@
     "reassignedTo": "Réassignée à {{name}}",
     "unassigned": "Non assignée",
     "assignedBy": "Assignée par {{name}}",
+    "unassignedDueToRoleChange": "Désassignée automatiquement — {{adminName}} a modifié le rôle de {{personName}}",
     "autoAssigned": "Assignée automatiquement",
     "autoApproved": "Approuvée automatiquement",
     "autoApprovedComment": "Aucune approbation requise pour ce type de demande.",
     "processingStarted": "Traitement démarré",
     "startedBy": "Démarré par {{name}}",
     "completed": "Demande terminée",
+    "completedFailed": "Demande terminée — marquée comme échouée",
     "completedBy": "Terminé par {{name}}",
     "progressReset": "Traitement réinitialisé",
     "resetBy": "Réinitialisé automatiquement suite à la réassignation par {{name}}"
@@ -330,7 +333,11 @@
     "complete": "Terminer",
     "completed": "Demande terminée.",
     "confirmStart": "Démarrer le traitement de « {{title}} » ?",
-    "confirmComplete": "Marquer « {{title}} » comme terminée ?",
+    "completeTitle": "Terminer la demande",
+    "outcomeSuccess": "Succès",
+    "outcomeFailed": "Échec",
+    "completionCommentRequired": "Que s'est-il passé ? (requis)",
+    "completionCommentOptional": "Ajouter un commentaire (facultatif)",
     "rulesTitle": "Règles d'affectation",
     "subsidiary": "Filiale",
     "site": "Site",
@@ -383,8 +390,10 @@
     "saveRule": "Enregistrer",
     "deleteRule": "Supprimer la règle",
     "subsidiaryRequired": "La filiale est requise.",
-    "siteRequired": "Le site est requis.",
+    "sites": "Sites",
+    "siteRequired": "Sélectionnez au moins un site.",
     "assigneeRequired": "L'assigné est requis.",
+    "bulkCreated": "{{succeeded}} règle(s) créée(s), {{failed}} échouée(s).",
     "confirmDelete": "Supprimer la règle pour {{subsidiary}} / {{site}} ?",
     "confirmOverwriteTitle": "Règle déjà existante",
     "confirmOverwrite": "Une règle existe déjà pour {{subsidiary}} / {{site}}. Assigner à {{assignee}} ?",
@@ -397,7 +406,7 @@
     "summary": {
       "total": "Règles",
       "subsidiaries": "Filiales",
-      "sites": "Sites"
+      "siteCoverage": "Couverture des sites"
     }
   },
   "stepTypes": {

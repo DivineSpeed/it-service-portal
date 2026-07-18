@@ -309,6 +309,15 @@ model Request {
   @@map("requests")
 }
 
+enum AssignmentEventReason {
+  // The assignee lost IT_ADMINISTRATOR via a role change (changeUserRole's
+  // cascade) — assignedById is still the admin who performed that role
+  // change, but they didn't consciously unassign *this* request; this tag
+  // lets the timeline say so instead of reading like a deliberate dispatcher
+  // action on this specific request.
+  ROLE_CHANGE
+}
+
 // One row per fulfillment-assignment moment (the initial rule-based
 // auto-assign at submission, plus every manual dispatcher reassignment
 // after that) — Request.assigneeId/assignedAt alone only ever holds the
@@ -331,6 +340,11 @@ model RequestAssignmentEvent {
   assignedById String?
   assignedBy   User?   @relation("RequestAssignmentEventActor", fields: [assignedById], references: [id])
 
+  // null = an ordinary manual dispatcher (re)assignment/unassignment —
+  // only set when this event was an automatic side effect of something
+  // else (currently: losing IT_ADMINISTRATOR via a role change).
+  reason AssignmentEventReason?
+
   @@unique([requestId, order])
   @@index([requestId])
   @@map("request_assignment_events")
@@ -340,6 +354,11 @@ enum RequestProgressEventType {
   STARTED
   COMPLETED
   RESET
+}
+
+enum RequestProgressEventOutcome {
+  SUCCESS
+  FAILED
 }
 
 // One row per fulfillment-progress transition (started, completed, or reset
@@ -361,6 +380,14 @@ model RequestProgressEvent {
 
   actorId String
   actor   User   @relation("RequestProgressEventActor", fields: [actorId], references: [id])
+
+  // Only ever set on a COMPLETED event — did the admin's fulfillment work
+  // actually succeed? Lives on the event (not a top-level Request field) so
+  // a request completed, reset, and completed again by someone else keeps
+  // each attempt's own outcome/comment in history, same reasoning as
+  // ApprovalStep.comment living on the step rather than the Request.
+  outcome RequestProgressEventOutcome?
+  comment String?                      @db.Text
 
   @@unique([requestId, order])
   @@index([requestId])

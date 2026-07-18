@@ -28,13 +28,27 @@ export async function getUserById(id) {
 }
 
 /**
+ * Get a manager's direct reports plus the requests currently awaiting their
+ * own approval — powers UserDetailDrawer's Team tab (only shown for MANAGER
+ * holders).
+ * @param {string} id
+ * @returns {Promise<{ subordinates, pendingApprovals }>}
+ */
+export async function getUserTeam(id) {
+  const { data } = await api.get(`users/${id}/team`);
+  return data.data;
+}
+
+/**
  * Change a user's role set (User.role is Role[] — at least one required).
  * @param {string} id
  * @param {string[]} role
+ * @param {boolean} [force] — confirms a downgrade that would strip active
+ *   duties (assigned requests) should proceed anyway.
  * @returns {Promise<{ user }>}
  */
-export async function updateUserRole(id, role) {
-  const { data } = await api.patch(`users/${id}/role`, { role });
+export async function updateUserRole(id, role, force = false) {
+  const { data } = await api.patch(`users/${id}/role`, { role, ...(force && { force }) });
   return data.data;
 }
 
@@ -128,4 +142,15 @@ export async function getSubsidiaries() {
 export async function getSites() {
   const { data } = await api.get('/users/sites');
   return data.data.sites;
+}
+
+/**
+ * Fetch subsidiaries grouped with the real sites seen among their own users
+ * — used by the assignment-rules "create for these sites" flow so the site
+ * picker only offers sites that genuinely belong to the chosen subsidiary.
+ * @returns {Promise<Array<{ subsidiary: string, sites: string[] }>>}
+ */
+export async function getSubsidiarySites() {
+  const { data } = await api.get('/users/subsidiary-sites');
+  return data.data.subsidiarySites;
 }
