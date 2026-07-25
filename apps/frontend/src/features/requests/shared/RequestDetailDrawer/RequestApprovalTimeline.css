@@ -125,6 +125,16 @@
   background:   var(--color-success-alpha-15);
 }
 
+/* Assignment/reassignment is a routing action, not a chain decision or a
+   fulfillment step — used to reuse --approved's green, which made a
+   dispatcher hand-off indistinguishable from an actual approval at a
+   glance. Violet also keeps it clearly apart from --submitted/--pending's
+   navy, the only other blue-family dots in this timeline. */
+.rdd__step-dot--assigned {
+  border-color: var(--color-assignment);
+  background:   var(--color-assignment-alpha-15);
+}
+
 .rdd__step-dot--rejected-final {
   border-color: var(--color-error);
   background:   var(--color-error);

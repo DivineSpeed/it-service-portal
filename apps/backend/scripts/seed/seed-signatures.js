@@ -12,12 +12,13 @@
  * approve/complete call from anyone without one.
  *
  * Requires: backend running on port 3000, and every account already exists
- * in the DB (run `npm run ldap:sweep` first on a fresh reset).
+ * in the DB (run `npm run seed:all` on a fresh reset, which runs this in
+ * sequence right after the LDAP login sweep that creates those DB rows).
  *
  * Run: node --env-file=.env scripts/seed/seed-signatures.js
  */
 
-import prisma from '../../src/lib/prisma.js';
+import prisma from '../../src/lib/storage/prisma.js';
 import { CREDENTIALS } from './demo-credentials.js';
 import { createSeedSignatureGenerator } from './generate-signature.js';
 
@@ -61,7 +62,7 @@ async function main() {
       // eslint-disable-next-line no-await-in-loop
       const user = await prisma.user.findUnique({ where: { username }, select: { signatureImage: true } });
       if (!user) {
-        console.log(`  ⚠  ${username} — no DB row yet (run npm run ldap:sweep first), skipping`);
+        console.log(`  ⚠  ${username} — no DB row yet (run npm run seed:all first), skipping`);
         continue;
       }
       if (user.signatureImage) {

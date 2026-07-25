@@ -5,35 +5,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Col, Row, Typography } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 
-import DynamicRequestForm from '../../shared/DynamicRequestForm';
-import DocumentPreview from '../../shared/DocumentPreview';
+import DynamicRequestForm from '../../shared/components/DynamicRequestForm';
+import DocumentPreview from '../../shared/components/DocumentPreview';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
-import RequestCategoryCards from '../../admin/components/RequestCategoryCards';
+import RequestCategoryCards from '../../admin/catalog/components/RequestCategoryCards';
 import { useApiAction } from '../../../../hooks/useApiAction';
+import { useRequestsBasePath } from '../../../../hooks/useRequestsBasePath';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { getRequestCatalog } from '../../../../services/requestCategoriesService';
-import { getRequestTypeById } from '../../../../services/requestTypesService';
-import { createRequest } from '../../../../services/requestsService';
+import { getRequestCatalog } from '../../../../services/requests/requestCategoriesService';
+import { getRequestTypeById } from '../../../../services/requests/requestTypesService';
+import { createRequest } from '../../../../services/requests/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
-import { isExemptFromLineManager } from '../../../../constants/requestRouting';
-import '../../admin/pages/RequestCatalog.css';
+import { isExemptFromLineManager } from '../../../../constants/requests/requestRouting';
+import '../../admin/catalog/pages/RequestCatalog.css';
 import '../../../../components/SignaturePad/SignatureField.css';
-import '../../shared/SplitScreenPreview.css';
+import '../../shared/components/SplitScreenPreview.css';
 
 const { Title, Paragraph } = Typography;
-
-function useRequestsBasePath() {
-  const { pathname } = useLocation();
-  if (pathname.startsWith('/manager')) return '/manager/requests';
-  if (pathname.startsWith('/admin')) return '/admin/my-requests';
-  return '/employee/requests';
-}
 
 export default function NewRequestPage() {
   const { categoryId, typeId } = useParams();
@@ -101,7 +95,7 @@ export default function NewRequestPage() {
         {
           successMsg: submit ? t('new.submitted') : t('new.draftSaved'),
           onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+            queryClient.invalidateQueries({ queryKey: queryKeys.requests.myRequests });
             // A real submission changes the dashboard's total/byStatus/trend
             // figures — see the same note in RequestsQueuePage.jsx's refreshRequests.
             if (submit) queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });

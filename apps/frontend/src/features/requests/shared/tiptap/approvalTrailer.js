@@ -11,7 +11,7 @@
  * PDF pipeline, so the PDF and every live preview render an identical trailer.
  */
 
-import { CHAIN_STEP_SEQUENCES } from '../../../../constants/approvalChain';
+import { CHAIN_STEP_SEQUENCES } from '../../../../constants/requests/approvalChain';
 
 const STATUS_LABEL_KEY = {
   PENDING:  'timeline.statusPending',

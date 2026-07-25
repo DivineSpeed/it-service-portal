@@ -21,7 +21,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { BULK_ACTION } from '../../../../constants/bulkActions';
-import { ROLES } from '../../../../constants/roles';
+import { normalizeRoles } from '../../../../constants/roles';
 import { useRoleOptions } from '../../../../hooks/useRoleOptions';
 import { useManagers } from '../../../../hooks/useManagers';
 import './BulkActionBar.css';
@@ -56,11 +56,8 @@ export default function BulkActionBar({ count, selectedIds, canChangeRole, onCle
     setSelectedRoles([]);
   }
 
-  // Echoes the backend's own normalization immediately — Employee never
-  // coexists with Manager/IT Administrator — same as RoleChangeModal's echo.
   function handleRolesChange(roles) {
-    const dropsEmployee = roles.includes(ROLES.MANAGER) || roles.includes(ROLES.IT_ADMINISTRATOR);
-    setSelectedRoles(dropsEmployee ? roles.filter((r) => r !== ROLES.EMPLOYEE) : roles);
+    setSelectedRoles(normalizeRoles(roles));
   }
 
   function handleRoleConfirm() {

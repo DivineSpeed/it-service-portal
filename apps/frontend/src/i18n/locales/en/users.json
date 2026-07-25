@@ -33,6 +33,8 @@
     "deactivate": "Deactivate {{name}}? They will be logged out and lose access.",
     "forceLogout": "Force logout {{name}}? Their active session will be immediately invalidated.",
     "delete": "Delete {{name}}? They will be removed from the portal. This cannot be undone.",
+    "deleteForceAssigned": "This user currently has {{count}} assigned request(s). Delete them anyway? Their assigned requests will be unassigned.",
+    "deleteForceOk": "Delete anyway",
     "yes": "Yes, proceed",
     "cancel": "Cancel"
   },

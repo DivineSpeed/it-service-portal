@@ -14,7 +14,7 @@
  * PATCH  /api/v1/users/:id/force-logout→ invalidate all sessions
  * PATCH  /api/v1/users/:id/manager     → assign / remove manager
  * PATCH  /api/v1/users/:id/profile     → set fields a real AD may not reliably supply
- * DELETE /api/v1/users/:id             → soft-delete user
+ * DELETE /api/v1/users/:id             → soft-delete user (?force=true bypasses the assigned-requests guard)
  */
 
 import { Router } from 'express';
@@ -31,6 +31,7 @@ import {
   UpdateManagerSchema,
   UpdateProfileSchema,
   UserIdParamsSchema,
+  DeleteUserQuerySchema,
 } from './users.schema.js';
 import {
   listUsers,
@@ -71,6 +72,6 @@ router.patch('/:id/force-logout', validateParams(UserIdParamsSchema), forceLogou
 router.patch('/:id/manager', validateParams(UserIdParamsSchema), validate(UpdateManagerSchema),      updateManager);
 router.patch('/:id/profile', validateParams(UserIdParamsSchema), validate(UpdateProfileSchema),      updateProfile);
 router.patch('/:id/restore', validateParams(UserIdParamsSchema), restoreUser);
-router.delete('/:id',        validateParams(UserIdParamsSchema), deleteUser);
+router.delete('/:id',        validateParams(UserIdParamsSchema), validateQuery(DeleteUserQuerySchema), deleteUser);
 
 export default router;

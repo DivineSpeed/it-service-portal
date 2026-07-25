@@ -5,7 +5,7 @@ import { APPROVAL_CHAIN_PRESETS } from '../../lib/constants.js';
  * Loose top-level shape check only — a TipTap document is an arbitrarily
  * nested node tree, so deep validation (variable attrs, owner-vs-chain
  * compatibility) happens in request-types.service.js via
- * `validateTemplateDoc()` (lib/tiptap-template.js), which has the resolved
+ * `validateTemplateDoc()` (lib/requests/tiptap-template.js), which has the resolved
  * `approvalChainPreset` in hand (payload on create, existing row on update).
  */
 const formTemplateSchema = z.object({

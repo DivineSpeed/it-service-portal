@@ -74,6 +74,14 @@ export const Variable = Node.create({
       owner:    { default: 'REQUESTER' },
       prefill:  { default: null },
       value:    { default: null },
+      // Per-type constraints, all optional/backward-compatible: TEXT/MULTILINE's
+      // maxLength, NUMBER's min/max, DATE's disallowPast + compareField (the
+      // name of another DATE variable this one must be on/after).
+      maxLength:     { default: null },
+      min:           { default: null },
+      max:           { default: null },
+      disallowPast:  { default: false },
+      compareField:  { default: null },
       // Runtime-only rendering hint, injected by mergeFormDataIntoDoc() —
       // never authored, never edited via the config modal.
       emptyReason: { default: null },

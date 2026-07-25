@@ -2,41 +2,31 @@
  * MyRequestsPage — employee/manager list of own requests.
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Input, Modal, Select, Table, Tooltip } from 'antd';
-import { PlusOutlined, EyeOutlined, SendOutlined, SearchOutlined } from '@ant-design/icons';
-import { Link, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { Alert, Button, Input, Select, Table } from 'antd';
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 
 import { usePaginatedQuery } from '../../../../hooks/usePaginatedQuery';
 import { useApiAction } from '../../../../hooks/useApiAction';
+import { useRequestsBasePath } from '../../../../hooks/useRequestsBasePath';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { REQUEST_STATUS, FILTERABLE_REQUEST_STATUSES } from '../../../../constants/requestStatus';
-import { isExemptFromLineManager } from '../../../../constants/requestRouting';
-import { REQUEST_SORT_BY, DEFAULT_REQUEST_SORT, SORT_ORDER } from '../../../../constants/requestSortFields';
-import { getRequests, submitRequest } from '../../../../services/requestsService';
-import { saveSignature } from '../../../../services/signaturesService';
-import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
-import ConfirmAction from '../../../../components/ConfirmAction/ConfirmAction';
-import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
-import RequestSortControl from '../../shared/RequestSortControl';
-import { formatCategoryTitle } from '../../admin/utils/requestQueueUtils';
-import { formatDate, formatAge } from '../../../../utils/format';
+import { FILTERABLE_REQUEST_STATUSES } from '../../../../constants/requests/requestStatus';
+import { isExemptFromLineManager } from '../../../../constants/requests/requestRouting';
+import { REQUEST_SORT_BY, DEFAULT_REQUEST_SORT, SORT_ORDER } from '../../../../constants/requests/requestSortFields';
+import { getRequests } from '../../../../services/requests/requestsService';
+import RequestSortControl from '../../shared/components/RequestSortControl';
+import { useMyRequestsColumns } from '../hooks/useMyRequestsColumns';
+import { useSubmitRequestFlow } from '../hooks/useSubmitRequestFlow';
+import SubmitRequestModal from '../components/SubmitRequestModal';
 
-import '../../shared/RequestListPage.css';
-import '../../../../components/SignaturePad/SignatureField.css';
+import '../../shared/components/RequestListPage.css';
 
 const RequestDetailDrawer = lazy(() => import('../../shared/RequestDetailDrawer'));
-
-function useRequestsBasePath() {
-  const { pathname } = useLocation();
-  if (pathname.startsWith('/manager')) return '/manager/requests';
-  if (pathname.startsWith('/admin')) return '/admin/my-requests';
-  return '/employee/requests';
-}
 
 export default function MyRequestsPage() {
   const { t } = useTranslation('requests');
@@ -58,33 +48,22 @@ export default function MyRequestsPage() {
   const [sortBy, setSortBy] = useState(DEFAULT_REQUEST_SORT.sortBy);
   const [sortOrder, setSortOrder] = useState(DEFAULT_REQUEST_SORT.sortOrder);
   const [selectedId, setSelectedId] = useState(null);
-  const [submitTarget, setSubmitTarget] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [signatureValue, setSignatureValue] = useState(null);
-  const [signatureDirty, setSignatureDirty] = useState(false);
-  const [signatureError, setSignatureError] = useState(false);
-
-  useEffect(() => {
-    if (submitTarget) {
-      setSignatureValue(user?.signatureImage ?? null);
-      setSignatureDirty(false);
-      setSignatureError(false);
-    }
-  }, [submitTarget, user?.signatureImage]);
 
   const { data, meta, loading, search, setSearch, setQuery, refetch } = usePaginatedQuery(getRequests, {
-    queryKey: queryKeys.requests.root,
+    queryKey: queryKeys.requests.myRequests,
     msgApi,
     errorMsg: t('error.loadFailed'),
     defaults: { mine: true },
   });
 
   const refreshRequests = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.requests.root });
+    queryClient.invalidateQueries({ queryKey: queryKeys.requests.myRequests });
     // Submitting a draft changes the dashboard's total/byStatus/trend figures
     // — see the same note in RequestsQueuePage.jsx's refreshRequests.
     queryClient.invalidateQueries({ queryKey: queryKeys.stats.admin });
   }, [queryClient]);
+
+  const submitFlow = useSubmitRequestFlow({ run, t, refreshRequests, user, updateUser });
 
   const handleStatusFilter = useCallback((value) => {
     setStatusFilter(value);
@@ -102,113 +81,17 @@ export default function MyRequestsPage() {
     setQuery((q) => ({ ...q, page: 1, sortOrder: next }));
   }, [setQuery, sortOrder]);
 
-  const handleConfirmSubmit = useCallback(async () => {
-    if (!signatureValue) {
-      setSignatureError(true);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      if (signatureDirty) {
-        const { url } = await saveSignature(signatureValue);
-        updateUser({ signatureImage: url });
-      }
-      await run(() => submitRequest(submitTarget.id), {
-        successMsg: t('new.submitted'),
-        onSuccess: () => {
-          setSubmitTarget(null);
-          refreshRequests();
-        },
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  }, [run, t, refreshRequests, submitTarget, signatureValue, signatureDirty, updateUser]);
-
   const statusOptions = useMemo(() => [
     { value: undefined, label: t('filters.allStatuses') },
     ...FILTERABLE_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
   ], [t]);
 
-  const columns = useMemo(() => [
-    {
-      title: t('columns.title'),
-      key: 'title',
-      ellipsis: true,
-      render: (_, r) => {
-        const label = formatCategoryTitle(r);
-        return (
-          <Tooltip title={label}>
-            <span className="adt__user-name">{label}</span>
-          </Tooltip>
-        );
-      },
-    },
-    {
-      title: t('columns.currentStep'),
-      key: 'currentStep',
-      width: 200,
-      ellipsis: true,
-      render: (_, r) => {
-        const pending = (r.approvalSteps ?? []).find((s) => s.status === 'PENDING');
-        if (!pending) return <span className="adt__never">—</span>;
-        const stepLabel = t(`stepTypes.${pending.stepType}`, { defaultValue: pending.stepType });
-        const approver = pending.approver?.fullName;
-        const tip = approver ? `${stepLabel} · ${approver}` : stepLabel;
-        return (
-          <Tooltip title={tip}>
-            <div className="adt__user-info">
-              <span className="adt__date">{stepLabel}</span>
-              {approver && <span className="adt__user-email">{approver}</span>}
-            </div>
-          </Tooltip>
-        );
-      },
-    },
-    {
-      title: t('columns.status'),
-      dataIndex: 'status',
-      key: 'status',
-      width: 130,
-      render: (status) => <RequestStatusBadge status={status} />,
-    },
-    {
-      title: t('columns.submittedAt'),
-      dataIndex: 'submittedAt',
-      key: 'submittedAt',
-      width: 130,
-      render: (v) => {
-        if (!v) return <span className="adt__never">—</span>;
-        return (
-          <Tooltip title={t('queue.submittedTooltip', { date: formatDate(v) })}>
-            <span className="adt__date">{formatAge(v)}</span>
-          </Tooltip>
-        );
-      },
-    },
-    {
-      title: t('columns.actions'),
-      key: 'actions',
-      width: 96,
-      render: (_, record) => (
-        <div className="adt__actions">
-          <ConfirmAction tooltip={t('actions.view')}>
-            <button type="button" className="adt__icon-btn" onClick={() => setSelectedId(record.id)}>
-              <EyeOutlined />
-            </button>
-          </ConfirmAction>
-
-          {record.status === REQUEST_STATUS.DRAFT && canSubmit && (
-            <Tooltip title={t('actions.submit')}>
-              <button type="button" className="adt__icon-btn" onClick={() => setSubmitTarget(record)}>
-                <SendOutlined />
-              </button>
-            </Tooltip>
-          )}
-        </div>
-      ),
-    },
-  ], [t, canSubmit]);
+  const columns = useMyRequestsColumns({
+    t,
+    canSubmit,
+    onView: (record) => setSelectedId(record.id),
+    onSubmit: submitFlow.openModal,
+  });
 
   return (
     <div className="admin-dashboard">
@@ -296,33 +179,15 @@ export default function MyRequestsPage() {
         </Suspense>
       )}
 
-      <Modal
-        title={submitTarget ? t('actions.confirmSubmit', { title: submitTarget.title }) : ''}
-        open={Boolean(submitTarget)}
-        onCancel={() => setSubmitTarget(null)}
-        onOk={handleConfirmSubmit}
-        okText={t('actions.submit')}
-        confirmLoading={submitting}
-        destroyOnHidden
-      >
-        <div className="signature-field">
-          <label className="signature-field__label">
-            {t('approvals.signature.label')}
-            <span className="signature-field__required">*</span>
-          </label>
-          <SignaturePad
-            value={signatureValue}
-            onChange={(value) => {
-              setSignatureValue(value);
-              setSignatureDirty(true);
-              setSignatureError(false);
-            }}
-          />
-          {signatureError && (
-            <div className="signature-field__error">{t('approvals.signature.required')}</div>
-          )}
-        </div>
-      </Modal>
+      <SubmitRequestModal
+        target={submitFlow.target}
+        submitting={submitFlow.submitting}
+        signatureValue={submitFlow.signatureValue}
+        signatureError={submitFlow.signatureError}
+        onSignatureChange={submitFlow.onSignatureChange}
+        onCancel={submitFlow.closeModal}
+        onConfirm={submitFlow.confirm}
+      />
     </div>
   );
 }

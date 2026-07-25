@@ -32,7 +32,7 @@ function SidebarHeader({ collapsed, onToggle, t }) {
     return (
       <div className="sidebar__header">
         <div className="sidebar__brand-collapse-area">
-          <img src={dickLogo} alt="DGP Connect" className="sidebar__brand-logo" />
+          <img src={dickLogo} alt="DPG Connect" className="sidebar__brand-logo" />
           <button
             className="sidebar__toggle--expand"
             onClick={onToggle}
@@ -48,9 +48,9 @@ function SidebarHeader({ collapsed, onToggle, t }) {
   return (
     <div className="sidebar__header">
       <div className="sidebar__brand">
-        <img src={dickLogo} alt="DGP Connect" className="sidebar__brand-logo" />
+        <img src={dickLogo} alt="DPG Connect" className="sidebar__brand-logo" />
         <div className="sidebar__brand-text">
-          <span className="sidebar__brand-name">DGP Connect</span>
+          <span className="sidebar__brand-name">DPG Connect</span>
           <span className="sidebar__brand-sub">Dick Group</span>
         </div>
       </div>

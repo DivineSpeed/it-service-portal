@@ -20,7 +20,7 @@
  * (wired into `npm run db:reset` — not usually run standalone)
  */
 
-import { deleteByPrefix } from '../../src/lib/object-storage.js';
+import { deleteByPrefix } from '../../src/lib/storage/object-storage.js';
 
 const PREFIXES = ['requests/', 'signatures/'];
 

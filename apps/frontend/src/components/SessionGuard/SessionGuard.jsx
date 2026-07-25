@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Spin } from 'antd';
 import useAuthStore from '../../store/authStore';
-import api from '../../services/api';
+import { getMe } from '../../services/authService';
 
 /**
  * Verifies the session cookie on every app mount.
@@ -31,8 +31,8 @@ export default function SessionGuard({ children }) {
       return;
     }
 
-    api.get('/auth/me')
-      .then(({ data }) => updateUser(data.data.user))
+    getMe()
+      .then((user) => updateUser(user))
       .catch(() => logout())                       // expired/revoked → clear state
       .finally(() => setChecking(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps — mount-only

@@ -1,5 +1,5 @@
-import { sendSuccess, sendPaginated } from '../../lib/respond.js';
-import * as requestsService from './requests.service.js';
+import { sendSuccess, sendPaginated } from '../../lib/api/respond.js';
+import * as requestsService from './service/requests.service.js';
 
 export async function listRequests(req, res, next) {
   try {

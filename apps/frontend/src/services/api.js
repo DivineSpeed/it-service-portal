@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { notifier } from './notifier';
 import useAuthStore from '../store/authStore';
+import { ROUTES } from '../constants/routes';
 import i18n from '../i18n';
 
 const rawApiBaseUrl = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
@@ -27,7 +28,7 @@ api.interceptors.response.use(
     // 401 on a protected route → session expired, not a login failure
     if (status === 401 && !isLoginRequest) {
       useAuthStore.getState().logout();
-      window.location.href = '/login';
+      window.location.href = ROUTES.login;
       return Promise.reject(error);
     }
 

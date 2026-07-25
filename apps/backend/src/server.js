@@ -1,5 +1,5 @@
 import app from './app.js';
-import { ensureBucket } from './lib/object-storage.js';
+import { ensureBucket } from './lib/storage/object-storage.js';
 import { ensureSystemAssets } from './modules/template-assets/template-assets.service.js';
 
 const PORT = process.env.PORT || 3000;

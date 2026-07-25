@@ -1,6 +1,6 @@
-import { sendSuccess } from '../../lib/respond.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
+import { sendSuccess } from '../../lib/api/respond.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
 import * as templateAssetsService from './template-assets.service.js';
 
 export async function uploadTemplateAsset(req, res, next) {

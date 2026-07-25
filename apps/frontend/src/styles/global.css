@@ -115,6 +115,29 @@ img, svg, video {
   border-color: var(--color-brand-navy-medium) !important;
 }
 
+/* A table's header "select all" checkbox defaults to an empty white box
+   with a small navy square in the middle for "some rows selected" — a
+   different shape from "all rows selected" (filled navy + white check),
+   but not obviously the same checkbox family at a glance. Make it read as
+   the same control in a different state instead: same filled-navy square
+   Ant already uses for "checked", just with a horizontal bar mark instead
+   of a checkmark. */
+.ant-checkbox.ant-checkbox-indeterminate,
+.ant-checkbox.ant-checkbox-indeterminate:hover {
+  background-color: var(--color-brand-navy) !important;
+  border-color: var(--color-brand-navy) !important;
+}
+
+.ant-checkbox.ant-checkbox-indeterminate::after {
+  top: 50% !important;
+  inset-inline-start: 50% !important;
+  width: 55% !important;
+  height: 2px !important;
+  background-color: var(--color-white) !important;
+  border: 0 !important;
+  transform: translate(-50%, -50%) !important;
+}
+
 /* ─── App Root ───────────────────────────────────────────────────────────────*/
 #root {
   min-height: 100vh;

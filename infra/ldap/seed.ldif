@@ -36,7 +36,7 @@ ou: Groups
 #        └─ all other employees, split across the 3
 # Head of IT - PGH (no manager)
 #   └─ Head of IT - Dick
-#        └─ all IT admins (admin.it, dispatcher.it, + 4 mock IT admins)
+#        └─ all IT admins (admin.it, amira.benyoussef, + 4 mock IT admins)
 
 # Employee — Ahmed Ben Ali
 dn: uid=ahmed.benali,ou=Users,dc=poulina,dc=local
@@ -95,24 +95,24 @@ employeeNumber: 11223344
 manager: uid=it.dick,ou=Users,dc=poulina,dc=local
 userPassword: ITAdmin@123
 
-# IT Dispatcher — Amira Ben Youssef (reports to Head of IT - Dick)
-dn: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
+# IT Administrator — Amira Ben Youssef (reports to Head of IT - Dick)
+dn: uid=amira.benyoussef,ou=Users,dc=poulina,dc=local
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
 objectClass: person
 objectClass: top
-uid: dispatcher.it
+uid: amira.benyoussef
 cn: Amira Ben Youssef
 sn: Ben Youssef
 givenName: Amira
-mail: dispatcher.it@poulina.local
-title: IT Administrator
+mail: amira.benyoussef@poulina.local
+title: Administrateur informatique
 departmentNumber: Technologies de l'Information
 ou: HX-2
 physicalDeliveryOfficeName: ST-2
 employeeNumber: 15000004
 manager: uid=it.dick,ou=Users,dc=poulina,dc=local
-userPassword: Dispatcher@123
+userPassword: Amira@123
 
 # General Director — Hichem Mansouri (top of the chart, no manager)
 dn: uid=gd.poulina,ou=Users,dc=poulina,dc=local
@@ -543,7 +543,7 @@ dn: cn=ITAdmins,ou=Groups,dc=poulina,dc=local
 objectClass: groupOfNames
 cn: ITAdmins
 member: uid=admin.it,ou=Users,dc=poulina,dc=local
-member: uid=dispatcher.it,ou=Users,dc=poulina,dc=local
+member: uid=amira.benyoussef,ou=Users,dc=poulina,dc=local
 member: uid=it.dick,ou=Users,dc=poulina,dc=local
 member: uid=it.pgh,ou=Users,dc=poulina,dc=local
 member: uid=fedi.kammoun,ou=Users,dc=poulina,dc=local

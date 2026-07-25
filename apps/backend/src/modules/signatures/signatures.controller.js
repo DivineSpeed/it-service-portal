@@ -1,4 +1,4 @@
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import * as signaturesService from './signatures.service.js';
 
 export async function saveSignature(req, res, next) {

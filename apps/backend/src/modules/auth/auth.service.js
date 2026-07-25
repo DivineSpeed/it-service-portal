@@ -1,11 +1,11 @@
 import jwt from 'jsonwebtoken';
 import * as ldap from '../../lib/ldap.js';
-import prisma from '../../lib/prisma.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { assertFound } from '../../lib/api/assertFound.js';
 import { UserModel } from '../../models/user.model.js';
 import { ROLES } from '../../lib/roles.js';
-import { cacheDel } from '../../lib/cache.js';
+import { cacheDel } from '../../lib/storage/cache.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import {
   LDAP_GROUPS,
@@ -100,10 +100,7 @@ export async function login(cin, password) {
 
   // 6. Check account status and get sessionVersion — one query does both.
   //    isActive: admin-controlled flag.  deletedAt: soft-delete guard.
-  const account = await prisma.user.findUnique({
-    where:  { id: user.id },
-    select: { sessionVersion: true, isActive: true, deletedAt: true },
-  });
+  const account = await UserModel.findAccountStatus(user.id);
 
   if (!account.isActive) {
     throw createError(401, 'Your account has been deactivated. Please contact IT support.', ERROR_CODES.ACCOUNT_INACTIVE);
@@ -127,9 +124,7 @@ export async function login(cin, password) {
 
 // ─── getMe ────────────────────────────────────────────────────────────────────
 export async function getMe(userId) {
-  const user = await UserModel.findById(userId);
-  if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-  return user;
+  return assertFound(await UserModel.findById(userId), 'User not found', ERROR_CODES.USER_NOT_FOUND);
 }
 
 // ─── logout ───────────────────────────────────────────────────────────────────

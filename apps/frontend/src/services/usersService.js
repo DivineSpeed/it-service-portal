@@ -69,9 +69,14 @@ export async function forceLogoutUser(id) {
   return data.data;
 }
 
-/** Soft-delete a user from the portal. */
-export async function deleteUser(id) {
-  const { data } = await api.delete(`users/${id}`);
+/**
+ * Soft-delete a user from the portal.
+ * @param {string} id
+ * @param {boolean} [force] — confirms deleting a user with active duties
+ *   (assigned requests) should proceed anyway.
+ */
+export async function deleteUser(id, force = false) {
+  const { data } = await api.delete(`users/${id}`, { params: { ...(force && { force }) } });
   return data.data;
 }
 

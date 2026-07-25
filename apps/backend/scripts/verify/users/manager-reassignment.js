@@ -1,6 +1,6 @@
 /** manager-reassignment.js — PATCH /users/:id/manager. */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
 
 export async function runManagerReassignmentTests(h, ctx) {

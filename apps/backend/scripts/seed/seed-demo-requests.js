@@ -1,16 +1,23 @@
 /**
- * seed-demo-requests.js — creates the 10 demo QA requests via real API calls
- * (submit → approve/reject → assign → start → complete) instead of hand-
- * constructing final DB rows, so every timeline/audit/event record is
- * exactly what a real user's actions would produce — the same reason a
- * hand-inserted request had no RequestAssignmentEvent/RequestProgressEvent
- * rows and a visibly worse timeline than anything created through real use.
+ * seed-demo-requests.js — creates 14 demo requests via real API calls
+ * (submit → approve/reject → assign → start → complete → reassign)
+ * instead of hand-constructing final DB rows, so every timeline/audit/event
+ * record is exactly what a real user's actions would produce — the same
+ * reason a hand-inserted request had no RequestAssignmentEvent/
+ * RequestProgressEvent rows and a visibly worse timeline than anything
+ * created through real use.
+ *
+ * What each scenario is there to demonstrate is documented in
+ * docs/base-docs/demo-data-reference.md — keep that file in sync with the
+ * scenarios below when either changes.
  *
  * A final, purely cosmetic pass backdates only the timestamp columns
  * (submittedAt, decidedAt, assignedAt, occurredAt, startedAt, completedAt)
  * so the demo set still looks realistically aged (submitted days ago,
  * decided over the following days, etc.) — every other column (who did
  * what, comments, outcome) is produced by the real flow and never touched.
+ * Titles are left exactly as the real API generates them — this data is
+ * meant to look like genuine production activity, not a labeled demo set.
  *
  * Requires: backend running on port 3000, DISABLE_RATE_LIMIT=true in .env,
  * and a just-reset/seeded DB (npm run db:reset or npm run seed) so the real
@@ -19,18 +26,21 @@
  * longer part of the automatic seed pipeline — it needs a live server to
  * call, unlike scripts/seed/index.js's other steps.
  *
- * Re-running this script deletes and recreates the whole demo set (real API
- * calls can't "upsert" a multi-step lifecycle the way a single prisma.upsert
- * could) — identified by a fixed title marker, not fixed UUIDs.
+ * This script only ever runs once against a freshly reset DB (see the
+ * pipeline in scripts/seed/index.js's header) — it isn't designed to be
+ * re-run standalone against an already-seeded one. It refuses to run if any
+ * Request row already exists, rather than silently wiping/recreating a
+ * previous run's data (a marker-tagged wipe-and-redo was considered and
+ * rejected — it only exists to support re-running this script in isolation
+ * while iterating on it, which isn't this project's real workflow).
  *
  * Run: node --env-file=.env scripts/seed/seed-demo-requests.js
  */
 
-import prisma from '../../src/lib/prisma.js';
+import prisma from '../../src/lib/storage/prisma.js';
 import { CREDENTIALS } from './demo-credentials.js';
 
 const BASE = 'http://localhost:3000/api/v1';
-const MARKER = '[DEMO]';
 
 const cookies = {};
 
@@ -74,9 +84,12 @@ async function draftAs(username, requestTypeId, formData) {
   return call('POST', '/requests', cookie, { requestTypeId, formData, submit: false });
 }
 
-async function approveAs(username, requestId, comment) {
+async function approveAs(username, requestId, comment, formData) {
   const cookie = await login(username);
-  return call('POST', `/requests/${requestId}/approve`, cookie, comment ? { comment } : {});
+  const body = {};
+  if (comment) body.comment = comment;
+  if (formData) body.formData = formData;
+  return call('POST', `/requests/${requestId}/approve`, cookie, body);
 }
 
 async function rejectAs(username, requestId, comment) {
@@ -116,7 +129,7 @@ async function setRoleAs(username, targetUserId, role, { force = false } = {}) {
 
 async function findUserId(username) {
   const user = await prisma.user.findUnique({ where: { username }, select: { id: true } });
-  if (!user) throw new Error(`Missing user "${username}" — run npm run ldap:sweep first`);
+  if (!user) throw new Error(`Missing user "${username}" — run npm run seed:all first`);
   return user.id;
 }
 
@@ -124,8 +137,10 @@ async function findUserId(username) {
 // real flow above) ────────────────────────────────────────────────────────
 
 function daysAgo(d) { return new Date(Date.now() - d * 24 * 60 * 60 * 1000); }
+function daysFromNow(d) { return new Date(Date.now() + d * 24 * 60 * 60 * 1000); }
 function hoursAgo(h) { return new Date(Date.now() - h * 60 * 60 * 1000); }
 function isoToday() { return new Date().toISOString().slice(0, 10); }
+function isoDate(date) { return date.toISOString().slice(0, 10); }
 
 async function backdate(requestId, { submittedAt, assignedAt, startedAt, completedAt, stepDates = [] } = {}) {
   const data = {};
@@ -153,6 +168,14 @@ async function backdate(requestId, { submittedAt, assignedAt, startedAt, complet
   }
 }
 
+// Backdates one specific (non-order-1) RequestAssignmentEvent — for a
+// reassignment staged to land chronologically between two backdated
+// approval steps, rather than the general backdate() above (which only
+// ever touches the request's very first, order-1 assignment).
+async function backdateAssignmentEvent(requestId, order, assignedAt) {
+  await prisma.requestAssignmentEvent.updateMany({ where: { requestId, order }, data: { assignedAt } });
+}
+
 // ─── Reference data (read-only lookups — not a substitute for the real
 // create/submit/approve/... calls above, which do all the actual writing) ──
 
@@ -174,11 +197,13 @@ async function requesterFields(username) {
   return { fullName: user.fullName, service: user.department, subsidiary: user.subsidiary, site: user.site, date: isoToday() };
 }
 
-async function wipePreviousDemoSet() {
-  const previous = await prisma.request.findMany({ where: { title: { startsWith: MARKER } }, select: { id: true } });
-  if (previous.length) {
-    await prisma.request.deleteMany({ where: { id: { in: previous.map((r) => r.id) } } });
-    console.log(`  🗑  removed ${previous.length} request(s) from a previous run`);
+async function guardAgainstExistingRequests() {
+  const existing = await prisma.request.count();
+  if (existing > 0) {
+    throw new Error(
+      `Refusing to run — ${existing} Request row(s) already exist. This script only runs against a `
+      + 'freshly reset DB; run `npm run db:reset` (then the rest of the seed pipeline) first.',
+    );
   }
 }
 
@@ -186,7 +211,7 @@ async function wipePreviousDemoSet() {
 
 async function main() {
   console.log('🌱  Seeding demo requests via the real API...\n');
-  await wipePreviousDemoSet();
+  await guardAgainstExistingRequests();
   const t = await loadTypeIds();
   let created = 0;
 
@@ -194,11 +219,10 @@ async function main() {
   {
     // youssef.malek: HX-1/ST-2 → manager sana.chaabane. Draft only, never submitted.
     const rf = await requesterFields('youssef.malek');
-    const req = await draftAs('youssef.malek', t['PC Portable'], {
+    await draftAs('youssef.malek', t['PC Portable'], {
       ...rf, marque: 'Dell', configuration: 'Intel i7 / 16 Go RAM / 512 Go SSD',
       accessoires: 'Sacoche, souris sans fil', serialNumber: 'DL-784521903', usageType: 'mobility',
     });
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     created += 1;
   }
   {
@@ -210,7 +234,6 @@ async function main() {
     });
     await approveAs('sami.cherif', req.id);
     await approveAs('gd.poulina', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
       submittedAt: daysAgo(6), assignedAt: daysAgo(6),
       stepDates: [{ order: 1, decidedAt: daysAgo(5) }, { order: 2, decidedAt: daysAgo(4) }],
@@ -226,7 +249,6 @@ async function main() {
       ...rf, requestKind: 'new', seniority: '1 an',
       motifs: 'Accès aux outils cloud et à la documentation technique pour le support terrain.',
     });
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, { submittedAt: hoursAgo(10), assignedAt: hoursAgo(10) });
     created += 1;
   }
@@ -238,26 +260,40 @@ async function main() {
       motifs: 'Consultation occasionnelle de sites professionnels.',
     });
     await rejectAs('nadia.ayari', req.id, 'Justification insuffisante pour un accès Internet.');
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, { submittedAt: daysAgo(4), assignedAt: daysAgo(4), stepDates: [{ order: 1, decidedAt: daysAgo(3) }] });
     created += 1;
   }
 
   // ── Accès VPN (EXTENDED: Manager → GD → INFO_RESP_DICK → INFO_RESP_PGH) ─
   {
-    // aymen.jendoubi: HX-2/ST-2 → manager nadia.ayari. Approved by manager, pending at GD.
+    // aymen.jendoubi: HX-2/ST-2 → manager nadia.ayari. Approved by manager,
+    // pending at GD (Hichem Mansouri) — step 1's decidedAt is backdated past
+    // the 48h aging threshold on purpose, so this row shows the Pending
+    // Approvals inbox's aging tint (getApprovalTurnAt reads it off the
+    // previous step's decidedAt, not the request's overall submittedAt).
     const rf = await requesterFields('aymen.jendoubi');
     const req = await submitAs('aymen.jendoubi', t['Accès VPN'], {
       ...rf, periodType: 'temporary', accessType: 'personalized',
       needs: 'Accès VPN pour clôture financière à distance.', applications: 'ERP, messagerie interne.',
     });
     await approveAs('nadia.ayari', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
-    await backdate(req.id, { submittedAt: daysAgo(2), assignedAt: daysAgo(2), stepDates: [{ order: 1, decidedAt: daysAgo(1) }] });
+    await backdate(req.id, { submittedAt: daysAgo(4), assignedAt: daysAgo(4), stepDates: [{ order: 1, decidedAt: daysAgo(3) }] });
     created += 1;
   }
   {
-    // mouna.bahri: HX-2/ST-5 → manager sana.chaabane. Approved by manager+GD, pending at IT Dick.
+    // mouna.bahri: HX-2/ST-5 → manager sana.chaabane, real rule routes to
+    // anis.chaouch — auto-assigned the instant the request is submitted
+    // (persistSubmittedRequest resolves the assignee at creation regardless
+    // of chain length; see requests.service.js), so assignedAt always
+    // matches submittedAt here, never a later date. Full 4-step chain
+    // approved, anis starts fulfillment — then a dispatcher (it.pgh)
+    // reassigns it to salma.trabelsi mid-flight, and salma picks it back up.
+    // Reassigning an IN_PROGRESS request resets it to APPROVED and clears
+    // startedAt (see requests.assignment.js's isReassignMidProgress), giving
+    // a RESET timeline entry alongside the new assignment event, followed by
+    // a second STARTED event once the new assignee resumes it — every other
+    // reassignment in this seed set happens before anyone starts work, so
+    // this is the only one showing a full hand-off-mid-flight recovery.
     const rf = await requesterFields('mouna.bahri');
     const req = await submitAs('mouna.bahri', t['Accès VPN'], {
       ...rf, periodType: 'permanent', accessType: 'full',
@@ -265,21 +301,32 @@ async function main() {
     });
     await approveAs('sana.chaabane', req.id);
     await approveAs('gd.poulina', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
-    await backdate(req.id, {
-      submittedAt: daysAgo(3), assignedAt: daysAgo(3),
-      stepDates: [{ order: 1, decidedAt: daysAgo(2) }, { order: 2, decidedAt: daysAgo(1) }],
+    await approveAs('it.dick', req.id, undefined, {
+      tokenSerial: 'TK-558214', deviceSerial: 'MB-902371',
+      periodStart: isoDate(daysAgo(5)), periodEnd: isoDate(daysFromNow(360)),
     });
+    await approveAs('it.pgh', req.id);
+    await startAs('anis.chaouch', req.id);
+    await backdate(req.id, {
+      submittedAt: daysAgo(6), assignedAt: daysAgo(6), startedAt: daysAgo(3),
+      stepDates: [
+        { order: 1, decidedAt: daysAgo(5) }, { order: 2, decidedAt: daysAgo(5) },
+        { order: 3, decidedAt: daysAgo(4) }, { order: 4, decidedAt: daysAgo(4) },
+      ],
+    });
+    await reassignAs('it.pgh', req.id, await findUserId('salma.trabelsi'));
+    await startAs('salma.trabelsi', req.id);
     created += 1;
   }
 
   // ── Demande adresse mail (STANDARD: Manager → GD) ───────────────────────
   {
     // chaker.riahi: HX-2/ST-6 → manager sana.chaabane, real rule auto-assigns
-    // to anis.chaouch. Fully approved, THEN manually reassigned by the
-    // AdminManager (it.dick) to rym.belhaj — a real dispatcher hand-off, not
-    // an automatic side effect, so the timeline shows "Reassigned to rym /
-    // by it.dick" distinct from the original auto-assignment.
+    // to anis.chaouch. Fully approved, THEN manually reassigned twice by two
+    // different AdminManagers in a row (it.dick → rym.belhaj, then it.pgh →
+    // fedi.kammoun) — real dispatcher hand-offs, not automatic side effects,
+    // so the timeline shows three distinct assignment entries: the original
+    // auto-assignment, then each manual reassignment with its own actor.
     const rf = await requesterFields('chaker.riahi');
     const req = await submitAs('chaker.riahi', t['Demande adresse mail'], {
       ...rf, requestedEmail: 'chaker.riahi@eddick.com.tn',
@@ -289,7 +336,7 @@ async function main() {
     await approveAs('sana.chaabane', req.id);
     await approveAs('gd.poulina', req.id);
     await reassignAs('it.dick', req.id, await findUserId('rym.belhaj'));
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
+    await reassignAs('it.pgh', req.id, await findUserId('fedi.kammoun'));
     await backdate(req.id, {
       submittedAt: daysAgo(3), assignedAt: daysAgo(3),
       stepDates: [{ order: 1, decidedAt: daysAgo(2) }, { order: 2, decidedAt: daysAgo(1) }],
@@ -307,9 +354,8 @@ async function main() {
     await approveAs('sami.cherif', req.id);
     await approveAs('gd.poulina', req.id);
     await startAs('salma.trabelsi', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
-      submittedAt: daysAgo(7), assignedAt: daysAgo(6), startedAt: daysAgo(1),
+      submittedAt: daysAgo(7), assignedAt: daysAgo(7), startedAt: daysAgo(1),
       stepDates: [{ order: 1, decidedAt: daysAgo(6) }, { order: 2, decidedAt: daysAgo(5) }],
     });
     created += 1;
@@ -326,7 +372,6 @@ async function main() {
     await approveAs('nadia.ayari', req.id);
     await approveAs('gd.poulina', req.id);
     await approveAs('it.dick', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
       submittedAt: daysAgo(2),
       stepDates: [{ order: 1, decidedAt: daysAgo(2) }, { order: 2, decidedAt: daysAgo(1) }, { order: 3, decidedAt: hoursAgo(20) }],
@@ -345,9 +390,8 @@ async function main() {
     await approveAs('it.dick', req.id);
     await startAs('admin.it', req.id);
     await completeAs('admin.it', req.id, 'SUCCESS');
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
-      submittedAt: daysAgo(14), assignedAt: daysAgo(12), startedAt: daysAgo(10), completedAt: daysAgo(3),
+      submittedAt: daysAgo(14), assignedAt: daysAgo(14), startedAt: daysAgo(10), completedAt: daysAgo(3),
       stepDates: [{ order: 1, decidedAt: daysAgo(13) }, { order: 2, decidedAt: daysAgo(13) }, { order: 3, decidedAt: daysAgo(12) }],
     });
     created += 1;
@@ -366,11 +410,13 @@ async function main() {
     });
     await approveAs('sami.cherif', req.id);
     await approveAs('gd.poulina', req.id);
-    await approveAs('it.dick', req.id);
+    await approveAs('it.dick', req.id, undefined, {
+      tokenSerial: 'TK-774032', deviceSerial: 'MB-115587',
+      periodStart: isoDate(daysAgo(8)), periodEnd: isoDate(daysFromNow(6)),
+    });
     await approveAs('it.pgh', req.id);
     await startAs('fedi.kammoun', req.id);
     await completeAs('fedi.kammoun', req.id, 'FAILED', "Le poste de l'auditeur ne supportait pas le client VPN fourni — accès annulé.");
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
       submittedAt: daysAgo(9), assignedAt: daysAgo(9), startedAt: daysAgo(2), completedAt: hoursAgo(6),
       stepDates: [
@@ -378,6 +424,64 @@ async function main() {
         { order: 3, decidedAt: daysAgo(6) }, { order: 4, decidedAt: daysAgo(5) },
       ],
     });
+    created += 1;
+  }
+
+  // ── Accès VPN (EXTENDED) — the whole timeline in one request ────────────
+  {
+    // ines.ghariani: HX-3/ST-1 → manager nadia.ayari, real rule routes to
+    // salma.trabelsi. One flagship scenario walking through nearly every
+    // distinct timeline event this platform can produce, short of a
+    // rejection: immediate auto-assignment at submission, a dispatcher
+    // hand-off *while approval is still in progress* (reassignment isn't
+    // gated on request status — only DRAFT/COMPLETED/REJECTED block it, see
+    // requests.assignment.js's assignRequest — so this is a real mid-chain
+    // hand-off, not simulated), all 4 EXTENDED approval steps (including IT
+    // Dick's owned equipment fields), a first fulfillment attempt once fully
+    // approved, a second dispatcher hand-off *mid-flight* (RESET event), a
+    // second fulfillment attempt by that new assignee, and finally a FAILED
+    // completion with a comment — everywhere else in this seed set only
+    // shows one or two of these events at a time.
+    const rf = await requesterFields('ines.ghariani');
+    const req = await submitAs('ines.ghariani', t['Accès VPN'], {
+      ...rf, periodType: 'temporary', accessType: 'personalized',
+      needs: 'Accès VPN pour le suivi des expéditions et la coordination avec les entrepôts distants.',
+      applications: 'WMS, ERP, messagerie interne.',
+    });
+    await approveAs('nadia.ayari', req.id);
+    await approveAs('gd.poulina', req.id);
+    // Reassigned here, between steps 2 and 3 — still SUBMITTED, not yet
+    // APPROVED, so this is a plain reassignment (no RESET; that only fires
+    // once fulfillment has actually started, see the mid-flight one below).
+    await reassignAs('it.dick', req.id, await findUserId('anis.chaouch'));
+    await approveAs('it.dick', req.id, undefined, {
+      tokenSerial: 'TK-330198', deviceSerial: 'MB-774520',
+      periodStart: isoDate(daysAgo(5)), periodEnd: isoDate(daysFromNow(14)),
+    });
+    await approveAs('it.pgh', req.id);
+    await backdate(req.id, {
+      submittedAt: daysAgo(10), assignedAt: daysAgo(10),
+      stepDates: [
+        { order: 1, decidedAt: daysAgo(9) }, { order: 2, decidedAt: daysAgo(8) },
+        { order: 3, decidedAt: daysAgo(6) }, { order: 4, decidedAt: daysAgo(5) },
+      ],
+    });
+    // The mid-approval reassignment (order 2) lands between step 2's and
+    // step 3's backdated decidedAt — backdate() above only ever touches the
+    // very first (order-1) assignment event, hence the dedicated call here.
+    await backdateAssignmentEvent(req.id, 2, daysAgo(7));
+
+    // Approved and started by anis.chaouch, then a burst of real activity
+    // (left unbackdated, same as this seed set's other post-approval
+    // reassignments): reassigned again mid-flight (RESET), started again,
+    // then fails.
+    await startAs('anis.chaouch', req.id);
+    await reassignAs('it.pgh', req.id, await findUserId('rym.belhaj'));
+    await startAs('rym.belhaj', req.id);
+    await completeAs(
+      'rym.belhaj', req.id, 'FAILED',
+      "Le token fourni n'a pas pu être activé après plusieurs tentatives — accès abandonné, à ressoumettre après remplacement du matériel.",
+    );
     created += 1;
   }
 
@@ -395,7 +499,6 @@ async function main() {
       motifs: 'Accès direct pour supervision des outils de reporting du groupe.',
       accessHours: 'all_day',
     });
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, { submittedAt: hoursAgo(3), assignedAt: hoursAgo(3) });
     created += 1;
   }
@@ -433,7 +536,6 @@ async function main() {
     // approving two consecutive steps is fine (F13), just two calls.
     await approveAs('gd.poulina', req.id);
     await approveAs('gd.poulina', req.id);
-    await prisma.request.update({ where: { id: req.id }, data: { title: `${MARKER} ${req.title}` } });
     await backdate(req.id, {
       submittedAt: daysAgo(1), assignedAt: daysAgo(1),
       stepDates: [{ order: 1, decidedAt: hoursAgo(20) }, { order: 2, decidedAt: hoursAgo(15) }],

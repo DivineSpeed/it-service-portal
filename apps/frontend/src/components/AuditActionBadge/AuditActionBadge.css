@@ -27,9 +27,9 @@
 
 /* User lifecycle */
 .audit-action-badge--role_changed {
-  background: rgba(114, 46, 209, 0.08);
-  color: #722ed1;
-  border: 1px solid rgba(114, 46, 209, 0.22);
+  background: var(--color-badge-purple-alpha-08);
+  color: var(--color-badge-purple);
+  border: 1px solid var(--color-badge-purple-alpha-22);
 }
 
 .audit-action-badge--user_activated,
@@ -53,43 +53,43 @@
 
 /* Manager */
 .audit-action-badge--manager_assigned {
-  background: rgba(19, 194, 194, 0.08);
-  color: #08979c;
-  border: 1px solid rgba(19, 194, 194, 0.25);
+  background: var(--color-badge-teal-alpha-08);
+  color: var(--color-badge-teal);
+  border: 1px solid var(--color-badge-teal-alpha-25);
 }
 
 .audit-action-badge--manager_removed {
-  background: rgba(250, 84, 28, 0.08);
-  color: #d4380d;
-  border: 1px solid rgba(250, 84, 28, 0.25);
+  background: var(--color-badge-vermilion-alpha-08);
+  color: var(--color-badge-vermilion);
+  border: 1px solid var(--color-badge-vermilion-alpha-25);
 }
 
 /* Profile fields (admin-set AD fallback) */
 .audit-action-badge--profile_updated {
-  background: rgba(47, 84, 235, 0.08);
-  color: #2f54eb;
-  border: 1px solid rgba(47, 84, 235, 0.22);
+  background: var(--color-badge-blue-alpha-08);
+  color: var(--color-badge-blue);
+  border: 1px solid var(--color-badge-blue-alpha-22);
 }
 
 /* Requests */
 .audit-action-badge--request_created,
 .audit-action-badge--request_submitted {
-  background: rgba(212, 136, 6, 0.08);
-  color: #d48806;
-  border: 1px solid rgba(212, 136, 6, 0.25);
+  background: var(--color-badge-gold-alpha-08);
+  color: var(--color-badge-gold);
+  border: 1px solid var(--color-badge-gold-alpha-25);
 }
 
 .audit-action-badge--request_approved,
 .audit-action-badge--request_completed {
-  background: rgba(124, 179, 5, 0.08);
-  color: #7cb305;
-  border: 1px solid rgba(124, 179, 5, 0.25);
+  background: var(--color-badge-lime-alpha-08);
+  color: var(--color-badge-lime);
+  border: 1px solid var(--color-badge-lime-alpha-25);
 }
 
 .audit-action-badge--request_rejected {
-  background: rgba(196, 29, 127, 0.08);
-  color: #c41d7f;
-  border: 1px solid rgba(196, 29, 127, 0.25);
+  background: var(--color-badge-magenta-alpha-08);
+  color: var(--color-badge-magenta);
+  border: 1px solid var(--color-badge-magenta-alpha-25);
 }
 
 /* Distinct from request_started (lighter blue) — assignment/routing is a
@@ -97,37 +97,37 @@
    though both stay in the same blue family since they're adjacent steps
    in one pipeline. */
 .audit-action-badge--request_assigned {
-  background: rgba(0, 80, 179, 0.08);
-  color: #0050b3;
-  border: 1px solid rgba(0, 80, 179, 0.25);
+  background: var(--color-badge-geekblue-alpha-08);
+  color: var(--color-badge-geekblue);
+  border: 1px solid var(--color-badge-geekblue-alpha-25);
 }
 
 .audit-action-badge--request_started {
-  background: rgba(24, 144, 255, 0.08);
-  color: #1890ff;
-  border: 1px solid rgba(24, 144, 255, 0.25);
+  background: var(--color-badge-skyblue-alpha-08);
+  color: var(--color-badge-skyblue);
+  border: 1px solid var(--color-badge-skyblue-alpha-25);
 }
 
 /* Request types / categories (admin config) */
 .audit-action-badge--request_type_created,
 .audit-action-badge--request_category_created {
-  background: rgba(146, 84, 222, 0.08);
-  color: #9254de;
-  border: 1px solid rgba(146, 84, 222, 0.25);
+  background: var(--color-badge-violet-alpha-08);
+  color: var(--color-badge-violet);
+  border: 1px solid var(--color-badge-violet-alpha-25);
 }
 
 .audit-action-badge--request_type_updated,
 .audit-action-badge--request_category_updated {
-  background: rgba(212, 107, 8, 0.08);
-  color: #d46b08;
-  border: 1px solid rgba(212, 107, 8, 0.25);
+  background: var(--color-badge-orange-alpha-08);
+  color: var(--color-badge-orange);
+  border: 1px solid var(--color-badge-orange-alpha-25);
 }
 
 .audit-action-badge--request_type_deleted,
 .audit-action-badge--request_category_deleted {
-  background: rgba(168, 7, 26, 0.08);
-  color: #a8071a;
-  border: 1px solid rgba(168, 7, 26, 0.25);
+  background: var(--color-badge-darkred-alpha-08);
+  color: var(--color-badge-darkred);
+  border: 1px solid var(--color-badge-darkred-alpha-25);
 }
 
 .audit-action-badge--default {

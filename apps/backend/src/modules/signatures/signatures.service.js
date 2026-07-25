@@ -1,6 +1,6 @@
 /**
  * Signatures Service — a user's reusable default digital signature, stored
- * in object storage (see lib/object-storage.js), plus the immutable per-
+ * in object storage (see lib/storage/object-storage.js), plus the immutable per-
  * decision snapshot taken at the moment a request is actually submitted or
  * approved. Customary signature only — not cryptographic/legally binding.
  *
@@ -9,9 +9,9 @@
  */
 
 import crypto from 'crypto';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
-import { putObject, getObjectStream, copyObject } from '../../lib/object-storage.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { putObject, getObjectStream, copyObject } from '../../lib/storage/object-storage.js';
 import { UserModel } from '../../models/user.model.js';
 
 const DATA_URL_PATTERN = /^data:image\/png;base64,([a-zA-Z0-9+/]+=*)$/;

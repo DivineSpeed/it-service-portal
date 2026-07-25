@@ -1,16 +1,16 @@
 /**
  * Template Assets Service — admin-uploaded images (logos/diagrams) embedded
  * into a RequestType's TipTap template. Stored in the `template-assets/`
- * prefix of the shared object-storage bucket (see lib/object-storage.js).
+ * prefix of the shared object-storage bucket (see lib/storage/object-storage.js).
  */
 
 import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
-import { putObject, getObjectStream } from '../../lib/object-storage.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { putObject, getObjectStream } from '../../lib/storage/object-storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

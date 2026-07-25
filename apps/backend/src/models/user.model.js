@@ -13,7 +13,7 @@
  *     select shape(s) it belongs to, then update consumers if needed.
  */
 
-import prisma from '../lib/prisma.js';
+import prisma from '../lib/storage/prisma.js';
 import { toPrismaPage } from '../lib/pagination.js';
 import { USER_SORT_FIELDS } from '../lib/constants.js';
 
@@ -286,6 +286,42 @@ export const UserModel = {
       where:  { id },
       data:   { deletedAt: null },
       select: userProfileSelect,
+    }),
+
+  /**
+   * Minimal account-status fields, re-checked right after LDAP bind on every
+   * login (isActive: admin-controlled flag; deletedAt: soft-delete guard).
+   * @param {string} id
+   */
+  findAccountStatus: (id) =>
+    prisma.user.findUnique({
+      where:  { id },
+      select: { sessionVersion: true, isActive: true, deletedAt: true },
+    }),
+
+  /**
+   * Distinct non-null values for one flat User field (department/subsidiary/
+   * site), sorted — powers the three GET /users/{field} dropdown endpoints.
+   * @param {'department'|'subsidiary'|'site'} field
+   */
+  findDistinctValues: (field) =>
+    prisma.user.findMany({
+      where:    nonDeletedUserWhere({ [field]: { not: null } }),
+      select:   { [field]: true },
+      distinct: [field],
+      orderBy:  { [field]: 'asc' },
+    }),
+
+  /**
+   * Every (subsidiary, site) pair actually seen among real users, sorted —
+   * the service groups this into { subsidiary, sites[] } per subsidiary.
+   */
+  findDistinctSubsidiarySites: () =>
+    prisma.user.findMany({
+      where:    nonDeletedUserWhere({ subsidiary: { not: null }, site: { not: null } }),
+      select:   { subsidiary: true, site: true },
+      distinct: ['subsidiary', 'site'],
+      orderBy:  [{ subsidiary: 'asc' }, { site: 'asc' }],
     }),
 };
 

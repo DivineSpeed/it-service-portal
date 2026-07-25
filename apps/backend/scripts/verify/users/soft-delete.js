@@ -1,6 +1,6 @@
 /** soft-delete.js — DELETE /users/:id (soft) + PATCH /users/:id/restore. */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
 
 export async function runSoftDeleteTests(h, ctx) {

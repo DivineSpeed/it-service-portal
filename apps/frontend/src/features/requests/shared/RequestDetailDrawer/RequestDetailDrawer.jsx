@@ -22,7 +22,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiAction } from '../../../../hooks/useApiAction';
 import useAuthStore from '../../../../store/authStore';
 import { queryKeys } from '../../../../constants/queryKeys';
-import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
+import { isAdminManager as checkIsAdminManager, hasRole, ROLES } from '../../../../constants/roles';
+import { REQUEST_STATUS } from '../../../../constants/requests/requestStatus';
 import RequestStatusBadge from '../../../../components/RequestStatusBadge/RequestStatusBadge';
 import SignaturePad from '../../../../components/SignaturePad/SignaturePad';
 import { formatDate } from '../../../../utils/format';
@@ -31,20 +32,22 @@ import {
   approveRequest,
   rejectRequest,
   getRequestPdfBlob,
-} from '../../../../services/requestsService';
+} from '../../../../services/requests/requestsService';
 import { saveSignature } from '../../../../services/signaturesService';
-import DocumentPreview from '../DocumentPreview';
-import DynamicRequestForm from '../DynamicRequestForm';
+import DocumentPreview from '../components/DocumentPreview';
+import DynamicRequestForm from '../components/DynamicRequestForm';
 
 import RequestDrawerHeader from './RequestDrawerHeader';
 import RequestApprovalTimeline from './RequestApprovalTimeline';
 import '../../../../components/SignaturePad/SignatureField.css';
-import '../SplitScreenPreview.css';
+import '../components/SplitScreenPreview.css';
 import './RequestDetailDrawer.css';
 
 // Mirrors the backend's PDF_ELIGIBLE_STATUSES (requests.service.js) — a PDF
 // only ever exists once a request has actually been approved.
-const PDF_ELIGIBLE_STATUSES = ['APPROVED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
+const PDF_ELIGIBLE_STATUSES = [
+  REQUEST_STATUS.APPROVED, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.COMPLETED, REQUEST_STATUS.REJECTED,
+];
 
 // Stable reference for the `request?.formData` fallback — a fresh `{}`
 // literal on every render would give `previewFormData`'s useMemo a
@@ -64,6 +67,12 @@ function RequestDetailDrawer({
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
   const isAdminManager = checkIsAdminManager(user?.role);
+  // Whether "the queue" means anything to this viewer — a plain IT admin or
+  // an AdminManager both have queue access; an employee/manager viewing
+  // their own request (MyRequestsPage) or a decided approval (History)
+  // never does, so fulfillmentHint below picks neutral wording for them
+  // instead of queue-specific phrasing they can't act on anyway.
+  const hasQueueAccess = hasRole(user?.role, ROLES.IT_ADMINISTRATOR);
   const run = useApiAction(msgApi);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
@@ -118,7 +127,7 @@ function RequestDetailDrawer({
   );
 
   const canAct = showApprovalActions
-    && request?.status === 'SUBMITTED'
+    && request?.status === REQUEST_STATUS.SUBMITTED
     && pendingStep?.approver?.id === user?.id;
 
   const templateDoc = request?.templateSnapshot ?? request?.requestType?.formTemplate;
@@ -141,24 +150,29 @@ function RequestDetailDrawer({
       ? `${requester.subsidiary} / ${requester.site}`
       : null;
 
-    if (status === 'SUBMITTED') return t('detail.fulfillmentHint.pendingApproval');
-    if (status === 'APPROVED' && !assignee) {
+    if (status === REQUEST_STATUS.SUBMITTED) return t('detail.fulfillmentHint.pendingApproval');
+    if (status === REQUEST_STATUS.APPROVED && !assignee) {
+      if (!hasQueueAccess) return t('detail.fulfillmentHint.awaitingAssignmentGeneric');
       return routing
         ? t('detail.fulfillmentHint.awaitingAssignmentRoute', { routing })
         : t('detail.fulfillmentHint.awaitingAssignment');
     }
-    if (status === 'APPROVED' && assignee && !isAssignee && !isAdminManager) {
-      return t('detail.fulfillmentHint.assignedToOther', { name: assignee.fullName });
+    if (status === REQUEST_STATUS.APPROVED && assignee && !isAssignee && !isAdminManager) {
+      return hasQueueAccess
+        ? t('detail.fulfillmentHint.assignedToOther', { name: assignee.fullName })
+        : t('detail.fulfillmentHint.assignedToOtherGeneric', { name: assignee.fullName });
     }
-    if (status === 'APPROVED' && assignee && isAssignee) return t('detail.fulfillmentHint.canStart');
-    if (status === 'IN_PROGRESS' && assignee && !isAssignee && !isAdminManager) {
-      return t('detail.fulfillmentHint.inProgressOther', { name: assignee.fullName });
+    if (status === REQUEST_STATUS.APPROVED && assignee && isAssignee) return t('detail.fulfillmentHint.canStart');
+    if (status === REQUEST_STATUS.IN_PROGRESS && assignee && !isAssignee && !isAdminManager) {
+      return hasQueueAccess
+        ? t('detail.fulfillmentHint.inProgressOther', { name: assignee.fullName })
+        : t('detail.fulfillmentHint.inProgressOtherGeneric', { name: assignee.fullName });
     }
-    if (status === 'IN_PROGRESS' && assignee && isAssignee) return t('detail.fulfillmentHint.canComplete');
-    if (status === 'COMPLETED') return t('detail.fulfillmentHint.completed');
-    if (status === 'REJECTED') return t('detail.fulfillmentHint.rejected');
+    if (status === REQUEST_STATUS.IN_PROGRESS && assignee && isAssignee) return t('detail.fulfillmentHint.canComplete');
+    if (status === REQUEST_STATUS.COMPLETED) return t('detail.fulfillmentHint.completed');
+    if (status === REQUEST_STATUS.REJECTED) return t('detail.fulfillmentHint.rejected');
     return null;
-  }, [showFulfillmentContext, request, user?.id, isAdminManager, t]);
+  }, [showFulfillmentContext, request, user?.id, isAdminManager, hasQueueAccess, t]);
 
   const currentStepLabel = useMemo(() => {
     const pending = request?.approvalSteps?.find((s) => s.status === 'PENDING');

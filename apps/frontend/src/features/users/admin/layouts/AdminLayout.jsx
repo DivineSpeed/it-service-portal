@@ -29,27 +29,28 @@ import AppSidebar   from '../../../../layouts/AppSidebar';
 import AppTopbar    from '../../../../layouts/AppTopbar';
 import useAuthStore from '../../../../store/authStore';
 import { isAdminManager as checkIsAdminManager } from '../../../../constants/roles';
+import { ROUTES } from '../../../../constants/routes';
 import './AdminLayout.css';
 
 const COLLAPSE_KEY = 'admin-sidebar-collapsed';
 
 const ROUTE_META = {
-  '/admin/dashboard':        { titleKey: 'nav.dashboard',        subtitleKey: 'nav.subtitle.dashboard',        Icon: DashboardOutlined },
-  '/admin/users':            { titleKey: 'nav.users',            subtitleKey: 'nav.subtitle.users',            Icon: TeamOutlined },
-  '/admin/my-requests/new':  { titleKey: 'nav.newRequest',       subtitleKey: 'nav.subtitle.newRequest',       Icon: FileAddOutlined },
-  '/admin/my-requests':      { titleKey: 'nav.myRequests',       subtitleKey: 'nav.subtitle.myRequests',       Icon: FileTextOutlined },
-  '/admin/approvals':        { titleKey: 'nav.approvals',        subtitleKey: 'nav.subtitle.approvals',        Icon: CheckSquareOutlined },
-  '/admin/history':          { titleKey: 'nav.history',          subtitleKey: 'nav.subtitle.history',          Icon: HistoryOutlined },
-  '/admin/team':             { titleKey: 'nav.myTeam',           subtitleKey: 'nav.subtitle.myTeam',           Icon: UsergroupAddOutlined },
-  '/admin/requests':         { titleKey: 'nav.requests',         subtitleKey: 'nav.subtitle.requests',         Icon: FileTextOutlined },
-  '/admin/assignment-rules': { titleKey: 'nav.assignmentRules',  subtitleKey: 'nav.subtitle.assignmentRules',  Icon: ApartmentOutlined },
-  '/admin/request-catalog':  { titleKey: 'nav.requestCatalog',   subtitleKey: 'nav.subtitle.requestCatalog',   Icon: AppstoreOutlined },
-  '/admin/request-catalog/approval-presets': { titleKey: 'nav.approvalPresets', Icon: ApartmentOutlined },
-  '/admin/request-catalog/root-template': { titleKey: 'nav.editLetterhead', Icon: AppstoreOutlined },
-  '/admin/workstations':     { titleKey: 'nav.workstations',     subtitleKey: 'nav.subtitle.workstations',     Icon: LaptopOutlined },
-  '/admin/access':           { titleKey: 'nav.access',           subtitleKey: 'nav.subtitle.access',           Icon: SafetyOutlined },
-  '/admin/knowledge':        { titleKey: 'nav.knowledge',        subtitleKey: 'nav.subtitle.knowledge',        Icon: BookOutlined },
-  '/admin/notifications':    { titleKey: 'nav.notifications',    subtitleKey: 'nav.subtitle.notifications',    Icon: BellOutlined },
+  [ROUTES.admin.dashboard]:        { titleKey: 'nav.dashboard',        subtitleKey: 'nav.subtitle.dashboard',        Icon: DashboardOutlined },
+  [ROUTES.admin.users]:            { titleKey: 'nav.users',            subtitleKey: 'nav.subtitle.users',            Icon: TeamOutlined },
+  [ROUTES.admin.newMyRequest]:     { titleKey: 'nav.newRequest',       subtitleKey: 'nav.subtitle.newRequest',       Icon: FileAddOutlined },
+  [ROUTES.admin.myRequests]:       { titleKey: 'nav.myRequests',       subtitleKey: 'nav.subtitle.myRequests',       Icon: FileTextOutlined },
+  [ROUTES.admin.approvals]:        { titleKey: 'nav.approvals',        subtitleKey: 'nav.subtitle.approvals',        Icon: CheckSquareOutlined },
+  [ROUTES.admin.history]:          { titleKey: 'nav.history',          subtitleKey: 'nav.subtitle.history',          Icon: HistoryOutlined },
+  [ROUTES.admin.team]:             { titleKey: 'nav.myTeam',           subtitleKey: 'nav.subtitle.myTeam',           Icon: UsergroupAddOutlined },
+  [ROUTES.admin.requestsQueue]:    { titleKey: 'nav.requests',         subtitleKey: 'nav.subtitle.requests',         Icon: FileTextOutlined },
+  [ROUTES.admin.assignmentRules]:  { titleKey: 'nav.assignmentRules',  subtitleKey: 'nav.subtitle.assignmentRules',  Icon: ApartmentOutlined },
+  [ROUTES.admin.requestCatalog.root]: { titleKey: 'nav.requestCatalog', subtitleKey: 'nav.subtitle.requestCatalog', Icon: AppstoreOutlined },
+  [ROUTES.admin.requestCatalog.approvalPresets]: { titleKey: 'nav.approvalPresets', Icon: ApartmentOutlined },
+  [ROUTES.admin.requestCatalog.rootTemplate]: { titleKey: 'nav.editLetterhead', Icon: AppstoreOutlined },
+  [ROUTES.admin.workstations]:     { titleKey: 'nav.workstations',     subtitleKey: 'nav.subtitle.workstations',     Icon: LaptopOutlined },
+  [ROUTES.admin.access]:           { titleKey: 'nav.access',           subtitleKey: 'nav.subtitle.access',           Icon: SafetyOutlined },
+  [ROUTES.admin.knowledge]:        { titleKey: 'nav.knowledge',        subtitleKey: 'nav.subtitle.knowledge',        Icon: BookOutlined },
+  [ROUTES.admin.notifications]:    { titleKey: 'nav.notifications',    subtitleKey: 'nav.subtitle.notifications',    Icon: BellOutlined },
 };
 
 export default function AdminLayout() {
@@ -65,49 +66,49 @@ export default function AdminLayout() {
   const navItems = useMemo(() => {
     if (isAdminManager) {
       return [
-        { key: 'dashboard',        label: t('nav.dashboard'),        icon: <DashboardOutlined />,  path: '/admin/dashboard'        },
-        { key: 'users',            label: t('nav.users'),            icon: <TeamOutlined />,       path: '/admin/users'            },
+        { key: 'dashboard',        label: t('nav.dashboard'),        icon: <DashboardOutlined />,  path: ROUTES.admin.dashboard        },
+        { key: 'users',            label: t('nav.users'),            icon: <TeamOutlined />,       path: ROUTES.admin.users            },
         { type: 'separator',       key: 'sep-d0' },
-        { key: 'my-requests',      label: t('nav.myRequests'),       icon: <FileTextOutlined />,   path: '/admin/my-requests'      },
-        { key: 'approvals',        label: t('nav.approvals'),        icon: <CheckSquareOutlined />, path: '/admin/approvals'        },
-        { key: 'history',          label: t('nav.history'),          icon: <HistoryOutlined />,    path: '/admin/history'          },
-        { key: 'team',             label: t('nav.myTeam'),           icon: <UsergroupAddOutlined />, path: '/admin/team'            },
+        { key: 'my-requests',      label: t('nav.myRequests'),       icon: <FileTextOutlined />,   path: ROUTES.admin.myRequests       },
+        { key: 'approvals',        label: t('nav.approvals'),        icon: <CheckSquareOutlined />, path: ROUTES.admin.approvals        },
+        { key: 'history',          label: t('nav.history'),          icon: <HistoryOutlined />,    path: ROUTES.admin.history          },
+        { key: 'team',             label: t('nav.myTeam'),           icon: <UsergroupAddOutlined />, path: ROUTES.admin.team            },
         { type: 'separator',       key: 'sep-d1' },
-        { key: 'requests',         label: t('nav.requests'),         icon: <FileTextOutlined />,   path: '/admin/requests'         },
-        { key: 'assignment-rules', label: t('nav.assignmentRules'),  icon: <ApartmentOutlined />,  path: '/admin/assignment-rules' },
-        { key: 'request-catalog',  label: t('nav.requestCatalog'),   icon: <AppstoreOutlined />,   path: '/admin/request-catalog'  },
+        { key: 'requests',         label: t('nav.requests'),         icon: <FileTextOutlined />,   path: ROUTES.admin.requestsQueue    },
+        { key: 'assignment-rules', label: t('nav.assignmentRules'),  icon: <ApartmentOutlined />,  path: ROUTES.admin.assignmentRules  },
+        { key: 'request-catalog',  label: t('nav.requestCatalog'),   icon: <AppstoreOutlined />,   path: ROUTES.admin.requestCatalog.root },
         { type: 'separator',       key: 'sep-d2' },
-        { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: '/admin/workstations' },
-        { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: '/admin/access'       },
-        { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: '/admin/knowledge'    },
+        { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: ROUTES.admin.workstations },
+        { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: ROUTES.admin.access       },
+        { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: ROUTES.admin.knowledge    },
         { type: 'separator',       key: 'sep-d3' },
-        { key: 'notifications',    label: t('nav.notifications'),    icon: <BellOutlined />,       path: '/admin/notifications'    },
+        { key: 'notifications',    label: t('nav.notifications'),    icon: <BellOutlined />,       path: ROUTES.admin.notifications    },
       ];
     }
 
     const items = [
-      { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: '/admin/dashboard'    },
-      { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: '/admin/users'        },
+      { key: 'dashboard',    label: t('nav.dashboard'),    icon: <DashboardOutlined />, path: ROUTES.admin.dashboard    },
+      { key: 'users',        label: t('nav.users'),        icon: <TeamOutlined />,      path: ROUTES.admin.users        },
       { type: 'separator',   key: 'sep0' },
-      { key: 'my-requests',  label: t('nav.myRequests'),   icon: <FileTextOutlined />,  path: '/admin/my-requests'  },
+      { key: 'my-requests',  label: t('nav.myRequests'),   icon: <FileTextOutlined />,  path: ROUTES.admin.myRequests   },
     ];
 
     if (hasReports) {
       items.push(
-        { key: 'approvals', label: t('nav.approvals'), icon: <CheckSquareOutlined />,   path: '/admin/approvals' },
-        { key: 'history',   label: t('nav.history'),   icon: <HistoryOutlined />,       path: '/admin/history'   },
-        { key: 'team',      label: t('nav.myTeam'),    icon: <UsergroupAddOutlined />,  path: '/admin/team'      },
+        { key: 'approvals', label: t('nav.approvals'), icon: <CheckSquareOutlined />,   path: ROUTES.admin.approvals },
+        { key: 'history',   label: t('nav.history'),   icon: <HistoryOutlined />,       path: ROUTES.admin.history   },
+        { key: 'team',      label: t('nav.myTeam'),    icon: <UsergroupAddOutlined />,  path: ROUTES.admin.team      },
       );
     }
 
     items.push(
       { type: 'separator',   key: 'sep1' },
-      { key: 'requests',     label: t('nav.requests'),     icon: <FileTextOutlined />,  path: '/admin/requests'     },
-      { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: '/admin/workstations' },
-      { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: '/admin/access'       },
+      { key: 'requests',     label: t('nav.requests'),     icon: <FileTextOutlined />,  path: ROUTES.admin.requestsQueue },
+      { key: 'workstations', label: t('nav.workstations'), icon: <LaptopOutlined />,    path: ROUTES.admin.workstations  },
+      { key: 'access',       label: t('nav.access'),       icon: <SafetyOutlined />,    path: ROUTES.admin.access        },
       { type: 'separator',   key: 'sep2' },
-      { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: '/admin/knowledge'    },
-      { key: 'notifications',label: t('nav.notifications'),icon: <BellOutlined />,      path: '/admin/notifications'},
+      { key: 'knowledge',    label: t('nav.knowledge'),    icon: <BookOutlined />,      path: ROUTES.admin.knowledge     },
+      { key: 'notifications',label: t('nav.notifications'),icon: <BellOutlined />,      path: ROUTES.admin.notifications },
     );
 
     return items;

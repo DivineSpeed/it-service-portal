@@ -101,57 +101,64 @@ export default function ProfileModal({ open, onClose }) {
             ))}
           </nav>
 
+          {/* Every pane is always rendered, stacked in the same grid cell
+              (see ProfileModal.css) — the container sizes itself to the
+              tallest one (profile, by far) so switching tabs never resizes
+              the modal; inactive panes are just visually hidden in place. */}
           <div className="profile-modal__content">
-            {section === 'profile' ? (
-              <>
-                <div className="profile-modal__header">
-                  <UserAvatar name={user?.fullName} role={user?.role} size="lg" />
-                  <div className="profile-modal__header-text">
-                    <Text strong className="profile-modal__name">{user?.fullName}</Text>
-                    <Text type="secondary" className="profile-modal__subtitle">
-                      {(Array.isArray(user?.role) ? user.role : [user?.role])
-                        .filter(Boolean)
-                        .map((r) => t(`roles.${r}`, { ns: 'users', defaultValue: r }))
-                        .join(' | ')}
-                    </Text>
-                  </div>
+            <div className={`profile-modal__pane${section === 'profile' ? '' : ' profile-modal__pane--hidden'}`}>
+              <div className="profile-modal__header">
+                <UserAvatar name={user?.fullName} role={user?.role} size="lg" />
+                <div className="profile-modal__header-text">
+                  <Text strong className="profile-modal__name">{user?.fullName}</Text>
+                  <Text type="secondary" className="profile-modal__subtitle">
+                    {(Array.isArray(user?.role) ? user.role : [user?.role])
+                      .filter(Boolean)
+                      .map((r) => t(`roles.${r}`, { ns: 'users', defaultValue: r }))
+                      .join(' | ')}
+                  </Text>
                 </div>
+              </div>
 
-                <div className="profile-modal__info">
-                  <InfoRow label={t('fields.email')} value={user?.email} emptyLabel={t('fields.notSet')} />
-                  <InfoRow label={t('fields.department')} value={user?.department} emptyLabel={t('fields.notSet')} />
-                  <InfoRow label={t('fields.jobTitle')} value={user?.jobTitle} emptyLabel={t('fields.notSet')} />
-                  <InfoRow label={t('fields.subsidiary')} value={user?.subsidiary} emptyLabel={t('fields.notSet')} />
-                  <InfoRow label={t('fields.site')} value={user?.site} emptyLabel={t('fields.notSet')} />
-                  <InfoRow label={t('fields.manager')} value={user?.manager?.fullName} emptyLabel={t('fields.notSet')} />
-                </div>
+              <div className="profile-modal__info">
+                <InfoRow label={t('fields.email')} value={user?.email} emptyLabel={t('fields.notSet')} />
+                <InfoRow label={t('fields.department')} value={user?.department} emptyLabel={t('fields.notSet')} />
+                <InfoRow label={t('fields.jobTitle')} value={user?.jobTitle} emptyLabel={t('fields.notSet')} />
+                <InfoRow label={t('fields.subsidiary')} value={user?.subsidiary} emptyLabel={t('fields.notSet')} />
+                <InfoRow label={t('fields.site')} value={user?.site} emptyLabel={t('fields.notSet')} />
+                <InfoRow label={t('fields.manager')} value={user?.manager?.fullName} emptyLabel={t('fields.notSet')} />
+              </div>
 
-                <div className="profile-modal__signature">
-                  <Text strong className="profile-modal__signature-title">{t('signature.title')}</Text>
-                  <Text type="secondary" className="profile-modal__signature-hint">{t('signature.hint')}</Text>
-                  <SignaturePad
-                    value={signatureValue}
-                    onChange={(value) => { setSignatureValue(value); setSignatureDirty(true); }}
-                  />
-                  <Button
-                    type="primary"
-                    disabled={!signatureDirty}
-                    loading={saving}
-                    onClick={handleSaveSignature}
-                  >
-                    {t('signature.save')}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <div className="profile-modal__placeholder">
-                <span className="profile-modal__placeholder-icon">{PLACEHOLDER_ICON[section]}</span>
-                <Text strong className="profile-modal__placeholder-title">{t(`nav.${section}`)}</Text>
+              <div className="profile-modal__signature">
+                <Text strong className="profile-modal__signature-title">{t('signature.title')}</Text>
+                <Text type="secondary" className="profile-modal__signature-hint">{t('signature.hint')}</Text>
+                <SignaturePad
+                  value={signatureValue}
+                  onChange={(value) => { setSignatureValue(value); setSignatureDirty(true); }}
+                />
+                <Button
+                  type="primary"
+                  disabled={!signatureDirty}
+                  loading={saving}
+                  onClick={handleSaveSignature}
+                >
+                  {t('signature.save')}
+                </Button>
+              </div>
+            </div>
+
+            {NAV_ITEMS.filter((key) => key !== 'profile').map((key) => (
+              <div
+                key={key}
+                className={`profile-modal__pane profile-modal__placeholder${section === key ? '' : ' profile-modal__pane--hidden'}`}
+              >
+                <span className="profile-modal__placeholder-icon">{PLACEHOLDER_ICON[key]}</span>
+                <Text strong className="profile-modal__placeholder-title">{t(`nav.${key}`)}</Text>
                 <Text type="secondary" className="profile-modal__placeholder-desc">
                   {t('comingSoon.message', { ns: 'common' })}
                 </Text>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </Modal>

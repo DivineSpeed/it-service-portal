@@ -13,6 +13,7 @@ import { useTranslation }           from 'react-i18next';
 import useAuthStore   from '../store/authStore';
 import LanguageToggle from '../components/LanguageToggle/LanguageToggle';
 import { logout as apiLogout } from '../services/authService';
+import { ROUTES } from '../constants/routes';
 import './AppTopbar.css';
 
 export default function AppTopbar({ routeMeta = {}, routeTitles }) {
@@ -39,7 +40,7 @@ export default function AppTopbar({ routeMeta = {}, routeTitles }) {
   async function handleLogout() {
     try { await apiLogout(); } catch { /* ignore */ }
     logout();
-    navigate('/login', { replace: true });
+    navigate(ROUTES.login, { replace: true });
   }
 
   return (

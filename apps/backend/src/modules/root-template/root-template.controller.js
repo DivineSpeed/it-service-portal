@@ -1,4 +1,4 @@
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import * as rootTemplateService from './root-template.service.js';
 
 export async function getRootTemplate(req, res, next) {

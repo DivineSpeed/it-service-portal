@@ -1,4 +1,4 @@
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import { canSeeInactive } from '../../lib/authz.js';
 import * as requestCategoriesService from './request-categories.service.js';
 

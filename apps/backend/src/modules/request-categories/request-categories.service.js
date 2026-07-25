@@ -1,9 +1,9 @@
-import { RequestCategoryModel } from '../../models/request-category.model.js';
+import { RequestCategoryModel } from '../../models/requests/request-category.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
-import { assertFound } from '../../lib/assertFound.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { assertFound } from '../../lib/api/assertFound.js';
 import { canSeeInactive, isHiddenFromViewer } from '../../lib/authz.js';
 
 async function requireCategory(id) {

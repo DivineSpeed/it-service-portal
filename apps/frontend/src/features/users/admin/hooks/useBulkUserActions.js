@@ -6,6 +6,7 @@ import {
 import { BULK_ACTION } from '../../../../constants/bulkActions';
 import { excludeSelf } from '../../../../utils/selection';
 import { useInvalidateUserCaches } from '../../../../hooks/useInvalidateUserCaches';
+import { useBulkActionRunner } from '../../../../hooks/useBulkActionRunner';
 
 /**
  * Orchestrates bulk user mutations with partial-success handling.
@@ -15,6 +16,7 @@ export function useBulkUserActions({
   selectedKeys, currentUserId, msgApi, t, onClear,
 }) {
   const invalidateUserCaches = useInvalidateUserCaches();
+  const runBulk = useBulkActionRunner({ msgApi, t, onClear, onDone: invalidateUserCaches });
 
   return useCallback(async (action, extra = {}) => {
     let ids = excludeSelf(selectedKeys, currentUserId);
@@ -27,28 +29,17 @@ export function useBulkUserActions({
 
     const makeOps = () => {
       switch (action) {
-        case BULK_ACTION.ACTIVATE:   return ids.map((id) => updateUserStatus(id, true));
-        case BULK_ACTION.DEACTIVATE: return ids.map((id) => updateUserStatus(id, false));
-        case BULK_ACTION.LOGOUT:     return ids.map((id) => forceLogoutUser(id));
-        case BULK_ACTION.DELETE:     return ids.map((id) => deleteUser(id));
-        case BULK_ACTION.ROLE:       return ids.map((id) => updateUserRole(id, extra.role));
-        case BULK_ACTION.MANAGER:    return ids.map((id) => reassignManager(id, extra.managerId));
+        case BULK_ACTION.ACTIVATE:   return ids.map((id) => () => updateUserStatus(id, true));
+        case BULK_ACTION.DEACTIVATE: return ids.map((id) => () => updateUserStatus(id, false));
+        case BULK_ACTION.LOGOUT:     return ids.map((id) => () => forceLogoutUser(id));
+        case BULK_ACTION.DELETE:     return ids.map((id) => () => deleteUser(id));
+        case BULK_ACTION.ROLE:       return ids.map((id) => () => updateUserRole(id, extra.role));
+        case BULK_ACTION.MANAGER:    return ids.map((id) => () => reassignManager(id, extra.managerId));
         default: return [];
       }
     };
 
-    const results   = await Promise.allSettled(makeOps());
-    const failed    = results.filter((r) => r.status === 'rejected').length;
-    const succeeded = ids.length - failed;
-
-    if (failed > 0) {
-      msgApi.warning(t('bulk.partialSuccess', { succeeded, failed }));
-    } else {
-      const msgKey = action === BULK_ACTION.MANAGER ? 'bulk.managerSuccess' : 'bulk.success';
-      msgApi.success(t(msgKey, { count: succeeded }));
-    }
-
-    onClear();
-    await invalidateUserCaches();
-  }, [selectedKeys, currentUserId, msgApi, t, onClear, invalidateUserCaches]);
+    const successKey = action === BULK_ACTION.MANAGER ? 'bulk.managerSuccess' : 'bulk.success';
+    await runBulk(makeOps(), { successKey });
+  }, [selectedKeys, currentUserId, runBulk]);
 }

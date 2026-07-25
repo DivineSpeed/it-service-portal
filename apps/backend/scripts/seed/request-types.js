@@ -287,17 +287,20 @@ const vpnTemplateDoc = withLetterhead(
   heading(2, 'Équipement de sécurité'),
   paragraph(
     text('Token — N° de série : ', true),
-    variable({ name: 'tokenSerial', label: 'Token — N° de série', type: 'text', required: false, owner: 'INFO_RESP_DICK' }),
+    variable({ name: 'tokenSerial', label: 'Token — N° de série', type: 'text', required: true, owner: 'INFO_RESP_DICK' }),
   ),
   paragraph(
     text('Device mobile — N° de série : ', true),
-    variable({ name: 'deviceSerial', label: 'Device mobile — N° de série', type: 'text', required: false, owner: 'INFO_RESP_DICK' }),
+    variable({ name: 'deviceSerial', label: 'Device mobile — N° de série', type: 'text', required: true, owner: 'INFO_RESP_DICK' }),
   ),
   paragraph(
     text('Période souhaitée — Du : ', true),
-    variable({ name: 'periodStart', label: 'Période souhaitée — Du', type: 'date', required: false, owner: 'INFO_RESP_DICK' }),
+    variable({ name: 'periodStart', label: 'Période souhaitée — Du', type: 'date', required: true, owner: 'INFO_RESP_DICK' }),
     text('  Au : ', true),
-    variable({ name: 'periodEnd', label: 'Période souhaitée — Au', type: 'date', required: false, owner: 'INFO_RESP_DICK' }),
+    variable({
+      name: 'periodEnd', label: 'Période souhaitée — Au', type: 'date', required: true, owner: 'INFO_RESP_DICK',
+      compareField: 'periodStart', disallowPast: true,
+    }),
   ),
 );
 

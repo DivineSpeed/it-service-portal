@@ -21,17 +21,18 @@ import { useTranslation } from 'react-i18next';
 import AppSidebar   from '../../../../layouts/AppSidebar';
 import AppTopbar    from '../../../../layouts/AppTopbar';
 import useAuthStore from '../../../../store/authStore';
+import { ROUTES } from '../../../../constants/routes';
 import './EmployeeLayout.css';
 
 const COLLAPSE_KEY = 'employee-sidebar-collapsed';
 
 const ROUTE_META = {
-  '/employee/requests/new': { titleKey: 'nav.newRequest',    subtitleKey: 'nav.subtitle.newRequest',    Icon: FileAddOutlined },
-  '/employee/requests':     { titleKey: 'nav.myRequests',    subtitleKey: 'nav.subtitle.myRequests',    Icon: FileTextOutlined },
-  '/employee/workstation':  { titleKey: 'nav.myWorkstation', subtitleKey: 'nav.subtitle.myWorkstation', Icon: LaptopOutlined },
-  '/employee/access':       { titleKey: 'nav.myAccess',      subtitleKey: 'nav.subtitle.myAccess',      Icon: SafetyOutlined },
-  '/employee/knowledge':    { titleKey: 'nav.knowledge',     subtitleKey: 'nav.subtitle.knowledge',     Icon: BookOutlined },
-  '/employee/notifications':{ titleKey: 'nav.notifications', subtitleKey: 'nav.subtitle.notifications', Icon: BellOutlined },
+  [ROUTES.employee.newRequest]:   { titleKey: 'nav.newRequest',    subtitleKey: 'nav.subtitle.newRequest',    Icon: FileAddOutlined },
+  [ROUTES.employee.requests]:     { titleKey: 'nav.myRequests',    subtitleKey: 'nav.subtitle.myRequests',    Icon: FileTextOutlined },
+  [ROUTES.employee.workstation]:  { titleKey: 'nav.myWorkstation', subtitleKey: 'nav.subtitle.myWorkstation', Icon: LaptopOutlined },
+  [ROUTES.employee.access]:       { titleKey: 'nav.myAccess',      subtitleKey: 'nav.subtitle.myAccess',      Icon: SafetyOutlined },
+  [ROUTES.employee.knowledge]:    { titleKey: 'nav.knowledge',     subtitleKey: 'nav.subtitle.knowledge',     Icon: BookOutlined },
+  [ROUTES.employee.notifications]:{ titleKey: 'nav.notifications', subtitleKey: 'nav.subtitle.notifications', Icon: BellOutlined },
 };
 
 export default function EmployeeLayout() {
@@ -39,13 +40,13 @@ export default function EmployeeLayout() {
   const user = useAuthStore((s) => s.user);
 
   const navItems = useMemo(() => [
-    { key: 'requests',      label: t('nav.myRequests'),    icon: <FileTextOutlined />, path: '/employee/requests'      },
+    { key: 'requests',      label: t('nav.myRequests'),    icon: <FileTextOutlined />, path: ROUTES.employee.requests      },
     { type: 'separator',    key: 'sep1' },
-    { key: 'workstation',   label: t('nav.myWorkstation'), icon: <LaptopOutlined />,   path: '/employee/workstation'   },
-    { key: 'access',        label: t('nav.myAccess'),      icon: <SafetyOutlined />,   path: '/employee/access'        },
+    { key: 'workstation',   label: t('nav.myWorkstation'), icon: <LaptopOutlined />,   path: ROUTES.employee.workstation   },
+    { key: 'access',        label: t('nav.myAccess'),      icon: <SafetyOutlined />,   path: ROUTES.employee.access        },
     { type: 'separator',    key: 'sep2' },
-    { key: 'knowledge',     label: t('nav.knowledge'),     icon: <BookOutlined />,     path: '/employee/knowledge'     },
-    { key: 'notifications', label: t('nav.notifications'), icon: <BellOutlined />,     path: '/employee/notifications' },
+    { key: 'knowledge',     label: t('nav.knowledge'),     icon: <BookOutlined />,     path: ROUTES.employee.knowledge     },
+    { key: 'notifications', label: t('nav.notifications'), icon: <BellOutlined />,     path: ROUTES.employee.notifications },
   ], [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -20,8 +20,15 @@ export const USER_PREFILL_MAP = {
  * just previewed client-side (see `computedPreviewValue`). */
 export const COMPUTED_PREFILLS = new Set(['submissionDate']);
 
+// DATE variable values are always plain `YYYY-MM-DD` strings (matches the
+// backend's storage shape) — the one place both the submissionDate preview
+// and DynamicRequestForm's disallowPast check get "today" from.
+export function todayDateString() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export function computedPreviewValue(prefill) {
-  if (prefill === 'submissionDate') return new Date().toISOString().slice(0, 10);
+  if (prefill === 'submissionDate') return todayDateString();
   return null;
 }
 

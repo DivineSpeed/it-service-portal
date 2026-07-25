@@ -1,4 +1,4 @@
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import * as service from './assignment-rules.service.js';
 
 export async function listRules(req, res, next) {

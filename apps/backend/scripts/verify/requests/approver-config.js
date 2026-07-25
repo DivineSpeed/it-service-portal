@@ -10,7 +10,7 @@
  * already used by employee-guard.js's MANAGER_INACTIVE test.
  */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { VPN_FORM } from './fixtures.js';
 
 export async function runApproverConfigTests(h, ctx) {

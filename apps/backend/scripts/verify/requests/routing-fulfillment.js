@@ -1,6 +1,8 @@
-/** routing-fulfillment.js — Phase 5: assignment rules, auto-assign, NONE-preset instant-approve. */
+/** routing-fulfillment.js — Phase 5: assignment rules, auto-assign,
+ * NONE-preset instant-approve, the role-downgrade guard/cascade, and
+ * deleteUser's mirror of that same guard. */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { sampleFormTemplate } from './fixtures.js';
 import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
 
@@ -167,6 +169,105 @@ export async function runRoutingFulfillmentTests(h, ctx) {
   await test('Cleanup: delete the disposable admin + the PC Portable fixture', async () => {
     await deleteThrowawayUser(prisma, throwawayAdmin?.id);
     if (pcRequestId) await prisma.request.delete({ where: { id: pcRequestId } }).catch(() => {});
+    return { pass: true };
+  });
+
+  // ── deleteUser's guard mirrors changeUserRole's downgrade guard above
+  // (users.service.js's shared guardAssignedRequests/guardPendingApprovals/
+  // cascadeUnassignRequests helpers): soft-block+force on assigned requests
+  // (IT_ADMINISTRATOR), hard-block always — no force bypass — on pending
+  // approvals (MANAGER). Own disposable accounts + directly-constructed
+  // fixture requests, same reasoning as the legacy-fixture test below: this
+  // only needs a request in the right shape, not a real submit/approve walk.
+  let throwawayDeleteAdmin = null;
+  let adminAssignedRequestId = null;
+
+  await test('Setup: disposable IT admin with an active assigned request (deleteUser guard fixture)', async () => {
+    if (!ctx.employeeId || !ctx.internetTypeId) return { pass: false, detail: 'Missing prerequisites' };
+    throwawayDeleteAdmin = await createThrowawayUser(prisma, { role: ['IT_ADMINISTRATOR'] });
+    const created = await prisma.request.create({
+      data: {
+        title:         `Delete-guard fixture ${Date.now()}`,
+        status:        'APPROVED',
+        requesterId:   ctx.employeeId,
+        requestTypeId: ctx.internetTypeId,
+        assigneeId:    throwawayDeleteAdmin.id,
+        assignedAt:    new Date(),
+        submittedAt:   new Date(),
+      },
+      select: { id: true },
+    });
+    adminAssignedRequestId = created.id;
+    return { pass: Boolean(adminAssignedRequestId) };
+  });
+
+  await test('Deleting the disposable admin without force → 409 HAS_ASSIGNED_REQUESTS', async () => {
+    if (!ctx.hasDispatcherLogin || !throwawayDeleteAdmin || !adminAssignedRequestId) return { pass: true };
+    const { status, json } = await req('DELETE', `/api/v1/users/${throwawayDeleteAdmin.id}`, { cookie: ctx.dispatcherCookie });
+    const count = json?.error?.fields?.assignedRequestsCount ?? 0;
+    return status === 409 && json?.error?.code === 'HAS_ASSIGNED_REQUESTS' && count >= 1
+      ? { pass: true }
+      : { pass: false, detail: `status ${status}, code=${json?.error?.code}, count=${count}` };
+  });
+
+  await test('Force-deleting the disposable admin unassigns the request, tagged reason=USER_DELETED', async () => {
+    if (!ctx.hasDispatcherLogin || !throwawayDeleteAdmin || !adminAssignedRequestId) return { pass: true };
+    const { status } = await req('DELETE', `/api/v1/users/${throwawayDeleteAdmin.id}?force=true`, { cookie: ctx.dispatcherCookie });
+    if (status !== 200) return { pass: false, detail: `status ${status}` };
+
+    const { json: reqJson } = await req('GET', `/api/v1/requests/${adminAssignedRequestId}`, { cookie: ctx.dispatcherCookie });
+    if (reqJson?.data?.assignee != null) {
+      return { pass: false, detail: `still assigned to ${reqJson?.data?.assignee?.id}` };
+    }
+
+    const events = reqJson?.data?.assignmentEvents ?? [];
+    const unassignEvent = events.at(-1);
+    return unassignEvent?.reason === 'USER_DELETED'
+      ? { pass: true }
+      : { pass: false, detail: `expected reason=USER_DELETED on the last event, got ${JSON.stringify(unassignEvent)}` };
+  });
+
+  await test('Cleanup: delete the disposable admin + its fixture request', async () => {
+    await deleteThrowawayUser(prisma, throwawayDeleteAdmin?.id);
+    if (adminAssignedRequestId) await prisma.request.delete({ where: { id: adminAssignedRequestId } }).catch(() => {});
+    return { pass: true };
+  });
+
+  let throwawayDeleteManager = null;
+  let managerPendingRequestId = null;
+
+  await test('Setup: disposable manager with a pending approval on them (deleteUser guard fixture)', async () => {
+    if (!ctx.employeeId || !ctx.internetTypeId) return { pass: false, detail: 'Missing prerequisites' };
+    throwawayDeleteManager = await createThrowawayUser(prisma, { role: ['MANAGER'], jobTitle: 'Manager' });
+    const created = await prisma.request.create({
+      data: {
+        title:         `Delete-guard pending-approval fixture ${Date.now()}`,
+        status:        'SUBMITTED',
+        requesterId:   ctx.employeeId,
+        requestTypeId: ctx.internetTypeId,
+        submittedAt:   new Date(),
+        approvalSteps: {
+          create: [{ order: 1, stepType: 'LINE_MANAGER', status: 'PENDING', approverId: throwawayDeleteManager.id }],
+        },
+      },
+      select: { id: true },
+    });
+    managerPendingRequestId = created.id;
+    return { pass: Boolean(managerPendingRequestId) };
+  });
+
+  await test('Deleting the disposable manager (even with force) → 409 HAS_PENDING_APPROVALS, no bypass', async () => {
+    if (!ctx.hasDispatcherLogin || !throwawayDeleteManager || !managerPendingRequestId) return { pass: true };
+    const { status, json } = await req('DELETE', `/api/v1/users/${throwawayDeleteManager.id}?force=true`, { cookie: ctx.dispatcherCookie });
+    const count = json?.error?.fields?.pendingApprovalsCount ?? 0;
+    return status === 409 && json?.error?.code === 'HAS_PENDING_APPROVALS' && count >= 1
+      ? { pass: true }
+      : { pass: false, detail: `status ${status}, code=${json?.error?.code}, count=${count}` };
+  });
+
+  await test('Cleanup: delete the disposable manager + its fixture request', async () => {
+    await deleteThrowawayUser(prisma, throwawayDeleteManager?.id);
+    if (managerPendingRequestId) await prisma.request.delete({ where: { id: managerPendingRequestId } }).catch(() => {});
     return { pass: true };
   });
 

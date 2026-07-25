@@ -1,0 +1,220 @@
+/* Request catalog (dispatcher) — shared by RequestCatalogCategoriesPage and RequestCatalogCategoryPage */
+
+.req-catalog__cards {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap:                   14px;
+}
+
+.req-catalog__card {
+  border-radius: var(--radius-lg);
+  border:        1px solid var(--color-border-subtle);
+  box-shadow:    var(--shadow-sm);
+}
+
+.req-catalog__card--inactive {
+  opacity: 0.85;
+}
+
+.req-catalog__card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.req-catalog__inactive-pill {
+  font-size: var(--font-size-xs);
+  color:     var(--color-text-placeholder);
+  font-weight: var(--font-weight-medium);
+}
+
+.req-catalog__card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Scoped to this page's cards only — deliberately not a change to the
+   shared `.adt__icon-btn` base style (used across Users/Queue/MyRequests
+   too), so this refresh doesn't ripple to every icon button in the app. */
+.req-catalog__card-actions .adt__icon-btn {
+  width: 32px;
+  height: 32px;
+  background: var(--color-catalog-icon-bg);
+  border: 1px solid var(--color-catalog-icon-border);
+  border-radius: 8px;
+  color: var(--color-catalog-icon-text);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.req-catalog__card-actions .adt__icon-btn:hover {
+  background: var(--color-catalog-icon-bg-hover);
+  border-color: var(--color-catalog-icon-border-hover);
+  color: var(--color-catalog-icon-text-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
+}
+
+.req-catalog__deactivate-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-catalog-danger-bg);
+  border: 1px solid var(--color-catalog-danger-border);
+  border-radius: 8px;
+  color: var(--color-catalog-danger-text);
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.req-catalog__deactivate-btn:hover {
+  background: var(--color-catalog-danger-bg-hover);
+  border-color: var(--color-catalog-danger-border-hover);
+  color: var(--color-catalog-danger-text-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
+}
+
+.req-catalog__card-actions svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.req-catalog__card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.req-catalog__meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.req-catalog__meta-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.req-catalog__meta-value {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.req-catalog__description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.req-catalog__description--empty {
+  font-style: italic;
+  color: var(--color-text-placeholder);
+}
+
+.req-catalog__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 32px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-card);
+}
+
+.req-catalog__toggle-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.req-catalog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.req-catalog__label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.req-catalog__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-placeholder);
+  margin-top: -6px;
+}
+
+.req-catalog__row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.req-catalog__active-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.req-catalog__category-head {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 12px;
+}
+
+.req-catalog__category-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.req-catalog__category-desc {
+  margin-top: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.req-catalog__category-meta {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.req-catalog__type-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.req-catalog__table-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.req-catalog__confirm {
+  padding-top: 4px;
+}

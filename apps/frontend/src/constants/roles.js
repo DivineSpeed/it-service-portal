@@ -12,6 +12,8 @@
  *   import { ROLES, hasRole } from '../constants/roles';
  *   if (hasRole(user.role, ROLES.MANAGER)) { ... }
  */
+import { ROUTES } from './routes';
+
 export const ROLES = Object.freeze({
   EMPLOYEE:         'EMPLOYEE',
   MANAGER:          'MANAGER',
@@ -55,9 +57,9 @@ export function resolvePrimaryRole(roles) {
  * @type {Record<string, string>}
  */
 export const ROLE_HOME_ROUTES = Object.freeze({
-  [ROLES.EMPLOYEE]:         '/employee/requests',
-  [ROLES.MANAGER]:          '/manager/approvals',
-  [ROLES.IT_ADMINISTRATOR]: '/admin/dashboard',
+  [ROLES.EMPLOYEE]:         ROUTES.employee.requests,
+  [ROLES.MANAGER]:          ROUTES.manager.approvals,
+  [ROLES.IT_ADMINISTRATOR]: ROUTES.admin.dashboard,
 });
 
 /** Resolves a role set to its post-login home route (dual-role holders land
@@ -72,4 +74,17 @@ export function resolveHomeRoute(roles) {
  * generic "holds 2+ roles" check. */
 export function isAdminManager(roles) {
   return hasAllRoles(roles, [ROLES.IT_ADMINISTRATOR, ROLES.MANAGER]);
+}
+
+/**
+ * Echoes the backend's own normalization (`lib/roles.js`'s `normalizeRoles`)
+ * immediately, in a role picker — EMPLOYEE never coexists with MANAGER/
+ * IT_ADMINISTRATOR (both already subsume Employee-level self-service) — so
+ * the admin sees the true end-state right away instead of being surprised
+ * after saving. Used by RoleChangeModal and BulkActionBar's role pickers.
+ */
+export function normalizeRoles(roles) {
+  return hasAnyRole(roles, [ROLES.MANAGER, ROLES.IT_ADMINISTRATOR])
+    ? roles.filter((r) => r !== ROLES.EMPLOYEE)
+    : roles;
 }

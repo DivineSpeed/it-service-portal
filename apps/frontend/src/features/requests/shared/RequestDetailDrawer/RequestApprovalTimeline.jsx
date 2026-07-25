@@ -1,4 +1,5 @@
 import { formatDateTime } from '../../../../utils/format';
+import { REQUEST_STATUS } from '../../../../constants/requests/requestStatus';
 import './RequestApprovalTimeline.css';
 
 const DOT_CLASS = {
@@ -12,7 +13,7 @@ const DOT_CLASS = {
   // treatment as the COMPLETED dot, just red instead of green.
   REJECTED:   'rdd__step-dot--rejected-final',
   SKIPPED:    'rdd__step-dot--skipped',
-  ASSIGNED:   'rdd__step-dot--approved',
+  ASSIGNED:   'rdd__step-dot--assigned',
   STARTED:    'rdd__step-dot--started',
   COMPLETED:  'rdd__step-dot--completed',
   // A completion the admin marked as failed reads as a distinct terminal
@@ -226,7 +227,7 @@ export default function RequestApprovalTimeline({ request, t }) {
   const status = request?.status;
   const entries = buildTimelineEntries(request, t);
 
-  const hasContent = entries.length > 0 || status === 'DRAFT';
+  const hasContent = entries.length > 0 || status === REQUEST_STATUS.DRAFT;
 
   if (!hasContent) return null;
 
@@ -238,7 +239,7 @@ export default function RequestApprovalTimeline({ request, t }) {
           <TimelineStep key={key} {...entry} />
         ))}
 
-        {entries.length === 0 && status === 'DRAFT' && (
+        {entries.length === 0 && status === REQUEST_STATUS.DRAFT && (
           <TimelineStep
             dotClass="rdd__step-dot--waiting"
             title={t('timeline.draft')}

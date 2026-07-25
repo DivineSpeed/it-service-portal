@@ -1,4 +1,4 @@
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import * as authService from './auth.service.js';
 import { COOKIE_NAME, JWT_COOKIE_MAX_AGE_MS } from '../../lib/constants.js';
 

@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import RoleBadge from '../RoleBadge/RoleBadge';
 import { updateUserRole } from '../../services/usersService';
 import { useApiAction } from '../../hooks/useApiAction';
+import { useForceConfirmAction } from '../../hooks/useForceConfirmAction';
 import { useRoleOptions } from '../../hooks/useRoleOptions';
-import { ROLES } from '../../constants/roles';
-import { ERROR_CODES } from '../../constants/errorCodes';
-import { getApiErrorCode, getApiErrorFields } from '../../utils/errors';
+import { normalizeRoles } from '../../constants/roles';
 
 const { Text } = Typography;
 
@@ -20,6 +19,7 @@ export default function RoleChangeModal({ open, user, onClose, onSuccess }) {
   const { t } = useTranslation('users');
   const [msgApi, contextHolder] = message.useMessage();
   const run = useApiAction(msgApi);
+  const runForceConfirm = useForceConfirmAction(run);
   const [selectedRoles, setSelectedRoles] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -29,46 +29,29 @@ export default function RoleChangeModal({ open, user, onClose, onSuccess }) {
     if (open && user) setSelectedRoles(user.role ?? []);
   }, [open, user]);
 
-  // Echoes the backend's own normalization immediately — Employee never
-  // coexists with Manager/IT Administrator (both already subsume Employee-
-  // level self-service) — so the admin sees the true end-state right away
-  // instead of being surprised after saving.
   function handleRolesChange(roles) {
-    const dropsEmployee = roles.includes(ROLES.MANAGER) || roles.includes(ROLES.IT_ADMINISTRATOR);
-    setSelectedRoles(dropsEmployee ? roles.filter((r) => r !== ROLES.EMPLOYEE) : roles);
+    setSelectedRoles(normalizeRoles(roles));
   }
 
-  async function submitRoleChange(force = false) {
+  // Losing IT_ADMINISTRATOR while requests are still assigned is
+  // confirmable — useForceConfirmAction offers to force it through. Losing
+  // MANAGER with pending approvals isn't (no bypass exists yet), so that
+  // case falls through to the generic, already-localised error toast.
+  async function handleConfirm() {
     if (!selectedRoles.length || !user) return;
     setLoading(true);
-    await run(
-      () => updateUserRole(user.id, selectedRoles, force),
+    await runForceConfirm(
+      (force) => updateUserRole(user.id, selectedRoles, force),
       {
         successMsg: t('success.roleChanged'),
         onSuccess: () => onSuccess(),
-        onError: (err) => {
-          // Losing IT_ADMINISTRATOR while requests are still assigned is
-          // confirmable — offer to force it through. Losing MANAGER with
-          // pending approvals isn't (no bypass exists yet), so that case
-          // falls through to the generic, already-localised error toast.
-          if (getApiErrorCode(err) !== ERROR_CODES.HAS_ASSIGNED_REQUESTS) return false;
-          const { assignedRequestsCount } = getApiErrorFields(err) ?? {};
-          Modal.confirm({
-            title: t('roleModal.activeDutiesTitle'),
-            content: t('roleModal.confirmForceAssigned', { count: assignedRequestsCount }),
-            okText: t('roleModal.confirmForceOk'),
-            cancelText: t('roleModal.cancel'),
-            onOk: () => submitRoleChange(true),
-          });
-          return true;
-        },
+        confirmTitle:      t('roleModal.activeDutiesTitle'),
+        confirmContent:    (count) => t('roleModal.confirmForceAssigned', { count }),
+        confirmOkText:     t('roleModal.confirmForceOk'),
+        confirmCancelText: t('roleModal.cancel'),
       },
     );
     setLoading(false);
-  }
-
-  async function handleConfirm() {
-    await submitRoleChange(false);
   }
 
   function handleClose() {

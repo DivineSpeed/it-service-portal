@@ -19,13 +19,14 @@
  *     to stay a direct Prisma write.
  *
  * Full pipeline, in order (see each script's own header for why):
- *   1. npm run db:reset        — full migrate reset (wipes everything)
- *   2. npm run seed            — this script: reset step + root template bootstrap
+ *   1. npm run db:reset — full migrate reset (wipes everything)
+ *   2. npm run seed     — this script: reset step + root template bootstrap
  *   3. (start the backend server)
- *   4. npm run ldap:sweep      — bootstraps every User row from real LDAP logins
- *   5. npm run seed:signatures — ensures every account has a signature (real API)
- *   6. npm run seed:catalog    — categories/types/assignment rules (real API)
- *   7. npm run seed:demo       — demo request scenarios (real API)
+ *   4. npm run seed:all — runs, in sequence: ldap-login-sweep.js (bootstraps
+ *      every User row from real LDAP logins), seed-signatures.js (ensures
+ *      every account has a signature), seed-catalog.js (categories/types/
+ *      assignment rules), seed-demo-requests.js (demo request scenarios) —
+ *      all real-API-driven, see each script's own header for why
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -60,11 +61,8 @@ async function main() {
   console.log('   ✓  root template ensured');
 
   console.log('\n✅  Seed complete.');
-  console.log('   → Next: start the backend server, then run in order:');
-  console.log('     npm run ldap:sweep  (bootstraps every user from real LDAP logins)');
-  console.log('     npm run seed:signatures');
-  console.log('     npm run seed:catalog');
-  console.log('     npm run seed:demo');
+  console.log('   → Next: start the backend server, then run:');
+  console.log('     npm run seed:all');
 }
 
 main()

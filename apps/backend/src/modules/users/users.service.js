@@ -5,17 +5,19 @@
  * All audit entries are written via writeAuditLog().
  */
 
-import prisma from '../../lib/prisma.js';
-import { UserModel, nonDeletedUserWhere } from '../../models/user.model.js';
-import { RequestModel } from '../../models/request.model.js';
-import { RequestAssignmentRuleModel } from '../../models/request-assignment-rule.model.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
-import { toPrismaPage } from '../../lib/pagination.js';
+import { UserModel } from '../../models/user.model.js';
+import { AuditLogModel } from '../../models/audit-log.model.js';
+import { RequestModel } from '../../models/requests/request.model.js';
+import { RequestAssignmentRuleModel } from '../../models/requests/request-assignment-rule.model.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { assertFound } from '../../lib/api/assertFound.js';
 import { ROLES, userHasRole, normalizeRoles } from '../../lib/roles.js';
-import { cacheGet, cacheSet, cacheDel, TTL } from '../../lib/cache.js';
+import { cacheGet, cacheSet, cacheDel, TTL } from '../../lib/storage/cache.js';
 import { writeAuditLog } from '../../lib/audit.js';
-import { CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES, REQUEST_STATUS } from '../../lib/constants.js';
+import {
+  CACHE_KEYS, AUDIT_ACTIONS, ENTITY_TYPES, REQUEST_STATUS, ASSIGNMENT_EVENT_REASON,
+} from '../../lib/constants.js';
 
 // Not finished (COMPLETED) or rejected (REJECTED) — a request in any of
 // these statuses represents active, in-flight work an assignee is (or will
@@ -39,9 +41,7 @@ async function invalidateUserCaches() {
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
 async function requireUser(id) {
-  const user = await UserModel.findById(id);
-  if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
-  return user;
+  return assertFound(await UserModel.findById(id), 'User not found', ERROR_CODES.USER_NOT_FOUND);
 }
 
 // ─── listUsers ────────────────────────────────────────────────────────────────
@@ -78,6 +78,65 @@ export async function getUserTeam(id) {
   return { subordinates, pendingApprovals };
 }
 
+// ─── Shared duty guards ───────────────────────────────────────────────────────
+// Both changeUserRole (losing a role) and deleteUser (losing every role at
+// once) need the exact same two checks: don't let active work go silently
+// orphaned. Pending approvals stay a hard block (no reassignment flow exists
+// yet — deferred to 8J); assigned requests are a soft block, bypassable via
+// `force`, followed by the same unassign-and-cascade cleanup.
+
+async function guardPendingApprovals(targetId) {
+  const pendingApprovalsCount = await RequestModel.countPendingForApprover({ approverId: targetId });
+  if (pendingApprovalsCount > 0) {
+    const err = createError(409, 'This user currently has pending approvals to reassign first', ERROR_CODES.HAS_PENDING_APPROVALS);
+    err.fields = { pendingApprovalsCount };
+    throw err;
+  }
+}
+
+async function guardAssignedRequests(targetId, force) {
+  const assignedRequestsCount = await RequestModel.countRequests({
+    assigneeId: targetId,
+    status:     { in: ACTIVE_REQUEST_STATUSES },
+  });
+  if (assignedRequestsCount > 0 && !force) {
+    const err = createError(409, 'This user currently has assigned requests', ERROR_CODES.HAS_ASSIGNED_REQUESTS);
+    err.fields = { assignedRequestsCount };
+    throw err;
+  }
+}
+
+/** Unassigns every active request this user still holds, tagging each
+ * timeline entry with `reason` so it reads as a side effect of the action
+ * that caused it, not a deliberate per-request dispatcher reassignment. */
+async function cascadeUnassignRequests(targetId, adminId, reason) {
+  // page/limit required by toPrismaPage — 500 is a generous cap on how many
+  // active requests one person could realistically have assigned at once.
+  const assignedRequests = await RequestModel.findManyRequests({
+    where: { assigneeId: targetId, status: { in: ACTIVE_REQUEST_STATUSES } },
+    page:  1,
+    limit: 500,
+  });
+  for (const request of assignedRequests) {
+    // eslint-disable-next-line no-await-in-loop
+    await RequestModel.addAssignmentEvent(request.id, {
+      assigneeId: null, assignedById: adminId, reason,
+    });
+    // eslint-disable-next-line no-await-in-loop
+    await RequestModel.updateRequest(request.id, { assigneeId: null, assignedAt: null });
+    // eslint-disable-next-line no-await-in-loop
+    await writeAuditLog({
+      action:     AUDIT_ACTIONS.REQUEST_ASSIGNED,
+      entityType: ENTITY_TYPES.REQUEST,
+      entityId:   request.id,
+      detailsKey: 'requestUnassigned',
+      detailsParams: { title: request.title, assigneeName: null },
+      userId:     adminId,
+    });
+  }
+  await RequestAssignmentRuleModel.deleteByAssignee(targetId);
+}
+
 // ─── changeUserRole ───────────────────────────────────────────────────────────
 
 /**
@@ -99,58 +158,17 @@ export async function changeUserRole(adminId, targetId, submittedRoles, { force 
   const losingAdminRole   = userHasRole(target, ROLES.IT_ADMINISTRATOR) && !newRoles.includes(ROLES.IT_ADMINISTRATOR);
 
   if (losingAdminRole) {
-    const assignedRequestsCount = await RequestModel.countRequests({
-      assigneeId: targetId,
-      status:     { in: ACTIVE_REQUEST_STATUSES },
-    });
-    if (assignedRequestsCount > 0 && !force) {
-      const err = createError(409, 'This user currently has assigned requests', ERROR_CODES.HAS_ASSIGNED_REQUESTS);
-      err.fields = { assignedRequestsCount };
-      throw err;
-    }
+    await guardAssignedRequests(targetId, force);
   }
 
   if (losingManagerRole) {
-    const pendingApprovalsCount = await RequestModel.countPendingForApprover({ approverId: targetId });
-    if (pendingApprovalsCount > 0) {
-      const err = createError(409, 'This user currently has pending approvals to reassign first', ERROR_CODES.HAS_PENDING_APPROVALS);
-      err.fields = { pendingApprovalsCount };
-      throw err;
-    }
+    await guardPendingApprovals(targetId);
   }
 
   const updated = await UserModel.updateRole(targetId, newRoles);
 
   if (losingAdminRole) {
-    // page/limit required by toPrismaPage — 500 is a generous cap on how many
-    // active requests one person could realistically have assigned at once.
-    const assignedRequests = await RequestModel.findManyRequests({
-      where: { assigneeId: targetId, status: { in: ACTIVE_REQUEST_STATUSES } },
-      page:  1,
-      limit: 500,
-    });
-    for (const request of assignedRequests) {
-      // eslint-disable-next-line no-await-in-loop
-      // reason: ROLE_CHANGE — this admin didn't consciously unassign *this*
-      // request, they changed someone's role elsewhere and this is a side
-      // effect; the timeline needs to say so, not read like a deliberate
-      // per-request dispatcher action (see AssignmentEventReason).
-      await RequestModel.addAssignmentEvent(request.id, {
-        assigneeId: null, assignedById: adminId, reason: 'ROLE_CHANGE',
-      });
-      // eslint-disable-next-line no-await-in-loop
-      await RequestModel.updateRequest(request.id, { assigneeId: null, assignedAt: null });
-      // eslint-disable-next-line no-await-in-loop
-      await writeAuditLog({
-        action:     AUDIT_ACTIONS.REQUEST_ASSIGNED,
-        entityType: ENTITY_TYPES.REQUEST,
-        entityId:   request.id,
-        detailsKey: 'requestUnassigned',
-        detailsParams: { title: request.title, assigneeName: null },
-        userId:     adminId,
-      });
-    }
-    await RequestAssignmentRuleModel.deleteByAssignee(targetId);
+    await cascadeUnassignRequests(targetId, adminId, ASSIGNMENT_EVENT_REASON.ROLE_CHANGE);
   }
 
   if (losingManagerRole) {
@@ -195,7 +213,14 @@ export async function changeUserStatus(adminId, targetId, isActive) {
 
 // ─── deleteUser ───────────────────────────────────────────────────────────────
 
-export async function deleteUser(adminId, targetId) {
+/**
+ * Soft-deletes a user, guarding active duties the same way changeUserRole
+ * does for a role downgrade — deleting someone drops every role they hold
+ * at once, so both guards apply unconditionally rather than on a diff:
+ * pending approvals (MANAGER) stay a hard block, assigned requests
+ * (IT_ADMINISTRATOR) are a soft block bypassable via `force`, then cascaded.
+ */
+export async function deleteUser(adminId, targetId, { force = false } = {}) {
   if (adminId === targetId) {
     throw createError(400, 'You cannot delete your own account', ERROR_CODES.SELF_DELETION_FORBIDDEN);
   }
@@ -205,7 +230,24 @@ export async function deleteUser(adminId, targetId) {
     throw createError(409, 'User is already deleted', ERROR_CODES.USER_ALREADY_DELETED);
   }
 
+  const isManager = userHasRole(target, ROLES.MANAGER);
+  const isAdmin    = userHasRole(target, ROLES.IT_ADMINISTRATOR);
+
+  if (isManager) {
+    await guardPendingApprovals(targetId);
+  }
+  if (isAdmin) {
+    await guardAssignedRequests(targetId, force);
+  }
+
   const deleted = await UserModel.softDelete(targetId);
+
+  if (isAdmin) {
+    await cascadeUnassignRequests(targetId, adminId, ASSIGNMENT_EVENT_REASON.USER_DELETED);
+  }
+  if (isManager) {
+    await UserModel.clearManagerFor(targetId);
+  }
 
   await writeAuditLog({
     action:     AUDIT_ACTIONS.USER_DELETED,
@@ -249,12 +291,8 @@ export async function getUserAuditLog(userId, { page, limit }) {
   await requireUser(userId);
 
   const [logs, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where:   { userId },
-      orderBy: { timestamp: 'desc' },
-      ...toPrismaPage({ page, limit }),
-    }),
-    prisma.auditLog.count({ where: { userId } }),
+    AuditLogModel.findByUserId(userId, { page, limit }),
+    AuditLogModel.countByUserId(userId),
   ]);
 
   return { logs, total, page, limit };
@@ -266,8 +304,7 @@ export async function reassignManager(adminId, targetId, managerId) {
   const target = await requireUser(targetId);
 
   if (managerId !== null) {
-    const manager = await UserModel.findById(managerId);
-    if (!manager) throw createError(404, 'Manager not found', ERROR_CODES.MANAGER_NOT_FOUND);
+    const manager = assertFound(await UserModel.findById(managerId), 'Manager not found', ERROR_CODES.MANAGER_NOT_FOUND);
 
     // Anyone can be assigned as a manager now — not just existing MANAGER-role
     // users. An Employee-only manager is auto-promoted to MANAGER (one-way,
@@ -340,59 +377,25 @@ export async function restoreUser(adminId, targetId) {
   return restored;
 }
 
-// ─── getDistinctDepartments ───────────────────────────────────────────────────
+// ─── getDistinctDepartments / getDistinctSubsidiaries / getDistinctSites ──────
+// Same shape three times over (cache check → distinct query → cache set),
+// differing only by which flat User field is being listed — one shared
+// helper, three one-line wrappers so each keeps its own cache key/TTL.
 
-export async function getDistinctDepartments() {
-  const cached = await cacheGet(CACHE_KEYS.USER_DEPARTMENTS);
+async function getDistinctUserField(field, cacheKey, ttl) {
+  const cached = await cacheGet(cacheKey);
   if (cached) return cached;
 
-  const rows = await prisma.user.findMany({
-    where:    nonDeletedUserWhere({ department: { not: null } }),
-    select:   { department: true },
-    distinct: ['department'],
-    orderBy:  { department: 'asc' },
-  });
+  const rows = await UserModel.findDistinctValues(field);
+  const values = rows.map((r) => r[field]);
 
-  const departments = rows.map((r) => r.department);
-  await cacheSet(CACHE_KEYS.USER_DEPARTMENTS, departments, TTL.DEPARTMENTS);
-  return departments;
+  await cacheSet(cacheKey, values, ttl);
+  return values;
 }
 
-// ─── getDistinctSubsidiaries ──────────────────────────────────────────────────
-
-export async function getDistinctSubsidiaries() {
-  const cached = await cacheGet(CACHE_KEYS.USER_SUBSIDIARIES);
-  if (cached) return cached;
-
-  const rows = await prisma.user.findMany({
-    where:    nonDeletedUserWhere({ subsidiary: { not: null } }),
-    select:   { subsidiary: true },
-    distinct: ['subsidiary'],
-    orderBy:  { subsidiary: 'asc' },
-  });
-
-  const subsidiaries = rows.map((r) => r.subsidiary);
-  await cacheSet(CACHE_KEYS.USER_SUBSIDIARIES, subsidiaries, TTL.SUBSIDIARIES);
-  return subsidiaries;
-}
-
-// ─── getDistinctSites ─────────────────────────────────────────────────────────
-
-export async function getDistinctSites() {
-  const cached = await cacheGet(CACHE_KEYS.USER_SITES);
-  if (cached) return cached;
-
-  const rows = await prisma.user.findMany({
-    where:    nonDeletedUserWhere({ site: { not: null } }),
-    select:   { site: true },
-    distinct: ['site'],
-    orderBy:  { site: 'asc' },
-  });
-
-  const sites = rows.map((r) => r.site);
-  await cacheSet(CACHE_KEYS.USER_SITES, sites, TTL.SITES);
-  return sites;
-}
+export const getDistinctDepartments  = () => getDistinctUserField('department', CACHE_KEYS.USER_DEPARTMENTS, TTL.DEPARTMENTS);
+export const getDistinctSubsidiaries = () => getDistinctUserField('subsidiary', CACHE_KEYS.USER_SUBSIDIARIES, TTL.SUBSIDIARIES);
+export const getDistinctSites        = () => getDistinctUserField('site', CACHE_KEYS.USER_SITES, TTL.SITES);
 
 // ─── getSubsidiarySites ───────────────────────────────────────────────────────
 
@@ -407,12 +410,7 @@ export async function getSubsidiarySites() {
   const cached = await cacheGet(CACHE_KEYS.USER_SUBSIDIARY_SITES);
   if (cached) return cached;
 
-  const rows = await prisma.user.findMany({
-    where:    nonDeletedUserWhere({ subsidiary: { not: null }, site: { not: null } }),
-    select:   { subsidiary: true, site: true },
-    distinct: ['subsidiary', 'site'],
-    orderBy:  [{ subsidiary: 'asc' }, { site: 'asc' }],
-  });
+  const rows = await UserModel.findDistinctSubsidiarySites();
 
   const bySubsidiary = new Map();
   for (const row of rows) {

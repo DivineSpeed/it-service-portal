@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { paginationSchema } from '../../lib/pagination.js';
+import { dateRangeRefinement } from '../../lib/dateRange.js';
 import { REQUEST_STATUSES } from '../../lib/constants.js';
 import { REQUEST_SORT_FIELDS, APPROVAL_HISTORY_SORT_FIELDS, SORT_ORDERS } from '../../lib/constants.js';
 
@@ -50,7 +51,7 @@ export const listRequestsQuerySchema = paginationSchema.extend({
   sortOrder: z.enum(SORT_ORDERS).optional().default('desc'),
   submittedFrom: z.coerce.date().optional(),
   submittedTo: z.coerce.date().optional(),
-});
+}).refine(...dateRangeRefinement({ fromKey: 'submittedFrom', toKey: 'submittedTo' }));
 
 export const requestIdParamsSchema = z.object({
   id: z.string().min(1).max(64),

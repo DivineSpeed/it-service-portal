@@ -2,7 +2,7 @@
  * Stats Controller — handles GET /api/v1/stats
  */
 
-import { sendSuccess } from '../../lib/respond.js';
+import { sendSuccess } from '../../lib/api/respond.js';
 import { getAdminStats } from './stats.service.js';
 
 /**

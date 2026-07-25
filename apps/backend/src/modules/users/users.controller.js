@@ -3,7 +3,7 @@
  * Thin handlers: parse request, call service, send response.
  */
 
-import { sendSuccess, sendPaginated } from '../../lib/respond.js';
+import { sendSuccess, sendPaginated } from '../../lib/api/respond.js';
 import * as usersService from './users.service.js';
 
 // ─── GET /users ───────────────────────────────────────────────────────────────
@@ -74,7 +74,11 @@ export async function updateStatus(req, res, next) {
 
 export async function deleteUser(req, res, next) {
   try {
-    const user = await usersService.deleteUser(req.user.id, req.params.id);
+    const user = await usersService.deleteUser(
+      req.user.id,
+      req.params.id,
+      { force: req.query.force === true },
+    );
     sendSuccess(res, { user });
   } catch (err) {
     next(err);

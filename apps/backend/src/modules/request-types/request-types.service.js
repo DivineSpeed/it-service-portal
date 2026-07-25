@@ -1,14 +1,14 @@
-import { RequestTypeModel } from '../../models/request-type.model.js';
-import { RequestCategoryModel } from '../../models/request-category.model.js';
+import { RequestTypeModel } from '../../models/requests/request-type.model.js';
+import { RequestCategoryModel } from '../../models/requests/request-category.model.js';
 import { UserModel } from '../../models/user.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
-import { assertFound } from '../../lib/assertFound.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { assertFound } from '../../lib/api/assertFound.js';
 import { isHiddenFromViewer } from '../../lib/authz.js';
-import { validateTemplateDoc } from '../../lib/tiptap-template.js';
-import { resolveSelfMatchedOwners } from '../../lib/approval-chain.js';
+import { validateTemplateDoc } from '../../lib/requests/tiptap-template.js';
+import { resolveSelfMatchedOwners } from '../../lib/requests/approval-chain.js';
 
 async function requireType(id) {
   return assertFound(

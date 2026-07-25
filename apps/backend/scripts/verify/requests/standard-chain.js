@@ -3,7 +3,7 @@
  * + PDF endpoint coverage. Both build on the same standardRequestId.
  */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { INTERNET_FORM, ensureSignature } from './fixtures.js';
 
 export async function runStandardChainTests(h, ctx) {

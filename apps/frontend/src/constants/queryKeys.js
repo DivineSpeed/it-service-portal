@@ -13,6 +13,7 @@ export const queryKeys = {
     subsidiaries: ['users', 'subsidiaries'],
     sites:        ['users', 'sites'],
     subsidiarySites: ['users', 'subsidiary-sites'],
+    itAdmins: ['users', 'it-admins'],
   },
   managers: ['users', 'managers'],
   stats: {
@@ -33,10 +34,14 @@ export const queryKeys = {
     root: ['assignmentRules'],
   },
   rootTemplate: ['rootTemplate'],
+  // No shared `root` — the admin/dispatcher queue and an employee/manager's
+  // own request list used to both key off one, which meant invalidating
+  // either invalidated both (React Query prefix-matches). Each list gets
+  // its own key so a mutation only invalidates what it actually changed.
   requests: {
-    root:   ['requests'],
     detail: (id) => ['requests', id],
-    list:   (params) => ['requests', 'list', params],
+    queue:  ['requests', 'queue'],
+    myRequests: ['requests', 'my-requests'],
     pendingApproval: ['requests', 'pending-approval'],
     approvalHistory: ['requests', 'approval-history'],
   },

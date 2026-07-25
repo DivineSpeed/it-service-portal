@@ -1,6 +1,7 @@
-import { Input, Select, Tooltip, Button } from 'antd';
-import { SearchOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import { Select, Tooltip, Button } from 'antd';
+import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import ToolbarSearchInput from '../../../../components/ToolbarSearchInput/ToolbarSearchInput';
 import { SORT_BY, SORT_ORDER } from '../../../../constants/sortFields';
 
 export default function UsersToolbar({
@@ -23,15 +24,7 @@ export default function UsersToolbar({
 
   return (
     <div className="admin-dashboard__toolbar">
-      <Input
-        id="user-search"
-        prefix={<SearchOutlined className="adt__search-icon" />}
-        placeholder={t('search')}
-        value={search}
-        onChange={(e) => onSearchChange(e.target.value)}
-        allowClear
-        className="admin-dashboard__search"
-      />
+      <ToolbarSearchInput id="user-search" placeholder={t('search')} value={search} onChange={onSearchChange} />
 
       <div className="admin-dashboard__filters">
         <Select

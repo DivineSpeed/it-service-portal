@@ -1,9 +1,11 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { ROLES } from '../constants/roles';
-import { NotFoundPage, ForbiddenPage } from '../pages/ErrorPages';
-import AuthenticatedShell from '../layouts/AuthenticatedShell';
-import { Lazy, RequireAuth, RequireRole, RootRedirect } from './guards';
+import { Lazy, RequireAuth, RequireRole, RequireAdminManager, RootRedirect } from './guards';
 import {
+  LoginPage,
+  NotFoundPage,
+  ForbiddenPage,
+  ComingSoonPage,
   EmployeeLayout,
   ManagerLayout,
   AdminLayout,
@@ -22,27 +24,20 @@ import {
   RootTemplateEditorPage,
 } from './lazyPages';
 
-import LoginPage from '../features/auth/pages/LoginPage';
-import ChatPage from '../chatbot/ChatPage';
-import ComingSoonPage from '../components/ComingSoonPage/ComingSoonPage';
-
 // ─── Router ──────────────────────────────────────────────────────────────────
 
 const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/403', element: <ForbiddenPage /> },
+  { path: '/login', element: <Lazy><LoginPage /></Lazy> },
+  { path: '/403', element: <Lazy><ForbiddenPage /></Lazy> },
 
-  // ─── Tous les écrans connectés partagent le bouton chatbot flottant ───
   {
     element: (
       <RequireAuth>
-        <AuthenticatedShell />
+        <Outlet />
       </RequireAuth>
     ),
     children: [
-  { path: 'chatbot', element: <ChatPage /> },
-
   {
     path: 'employee',
     element: (
@@ -56,10 +51,10 @@ const router = createBrowserRouter([
       { path: 'requests/new', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'requests/new/:categoryId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
-      { path: 'workstation', element: <ComingSoonPage titleKey="nav.myWorkstation" /> },
-      { path: 'access', element: <ComingSoonPage titleKey="nav.myAccess" /> },
-      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
-      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
+      { path: 'workstation', element: <Lazy><ComingSoonPage titleKey="nav.myWorkstation" /></Lazy> },
+      { path: 'access', element: <Lazy><ComingSoonPage titleKey="nav.myAccess" /></Lazy> },
+      { path: 'knowledge', element: <Lazy><ComingSoonPage titleKey="nav.knowledge" /></Lazy> },
+      { path: 'notifications', element: <Lazy><ComingSoonPage titleKey="nav.notifications" /></Lazy> },
     ],
   },
   {
@@ -77,11 +72,11 @@ const router = createBrowserRouter([
       { path: 'requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'approvals', element: <Lazy><PendingApprovalsPage /></Lazy> },
       { path: 'history', element: <Lazy><ApprovalHistoryPage /></Lazy> },
-      { path: 'team', element: <ComingSoonPage titleKey="nav.myTeam" /> },
-      { path: 'workstation', element: <ComingSoonPage titleKey="nav.myWorkstation" /> },
-      { path: 'access', element: <ComingSoonPage titleKey="nav.myAccess" /> },
-      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
-      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
+      { path: 'team', element: <Lazy><ComingSoonPage titleKey="nav.myTeam" /></Lazy> },
+      { path: 'workstation', element: <Lazy><ComingSoonPage titleKey="nav.myWorkstation" /></Lazy> },
+      { path: 'access', element: <Lazy><ComingSoonPage titleKey="nav.myAccess" /></Lazy> },
+      { path: 'knowledge', element: <Lazy><ComingSoonPage titleKey="nav.knowledge" /></Lazy> },
+      { path: 'notifications', element: <Lazy><ComingSoonPage titleKey="nav.notifications" /></Lazy> },
     ],
   },
   {
@@ -97,30 +92,42 @@ const router = createBrowserRouter([
       { path: 'users', element: <Lazy><UsersPage /></Lazy> },
       { path: 'approvals', element: <Lazy><PendingApprovalsPage /></Lazy> },
       { path: 'history', element: <Lazy><ApprovalHistoryPage /></Lazy> },
-      { path: 'team', element: <ComingSoonPage titleKey="nav.myTeam" /> },
+      { path: 'team', element: <Lazy><ComingSoonPage titleKey="nav.myTeam" /></Lazy> },
       { path: 'my-requests', element: <Lazy><MyRequestsPage /></Lazy> },
       { path: 'my-requests/new', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'my-requests/new/:categoryId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'my-requests/new/:categoryId/:typeId', element: <Lazy><NewRequestPage /></Lazy> },
       { path: 'requests', element: <Lazy><RequestsQueuePage /></Lazy> },
-      { path: 'assignment-rules', element: <Lazy><AssignmentRulesPage /></Lazy> },
-      { path: 'request-catalog', element: <Lazy><RequestCatalogCategoriesPage /></Lazy> },
-      { path: 'request-catalog/approval-presets', element: <Lazy><ApprovalPresetsPage /></Lazy> },
-      { path: 'request-catalog/root-template', element: <Lazy><RootTemplateEditorPage /></Lazy> },
-      { path: 'request-catalog/:categoryId', element: <Lazy><RequestCatalogCategoryPage /></Lazy> },
-      { path: 'request-catalog/:categoryId/types/new', element: <Lazy><RequestTypeEditorPage /></Lazy> },
-      { path: 'request-catalog/:categoryId/types/:typeId', element: <Lazy><RequestTypeEditorPage readOnly /></Lazy> },
-      { path: 'request-catalog/:categoryId/types/:typeId/edit', element: <Lazy><RequestTypeEditorPage /></Lazy> },
-      { path: 'workstations', element: <ComingSoonPage titleKey="nav.workstations" /> },
-      { path: 'access', element: <ComingSoonPage titleKey="nav.access" /> },
-      { path: 'knowledge', element: <ComingSoonPage titleKey="nav.knowledge" /> },
-      { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
+      {
+        // Catalog/routing management — AdminManager (dual IT_ADMINISTRATOR +
+        // MANAGER) only, one gate for the whole section instead of every
+        // page re-checking isAdminManager itself.
+        element: (
+          <RequireAdminManager>
+            <Outlet />
+          </RequireAdminManager>
+        ),
+        children: [
+          { path: 'assignment-rules', element: <Lazy><AssignmentRulesPage /></Lazy> },
+          { path: 'request-catalog', element: <Lazy><RequestCatalogCategoriesPage /></Lazy> },
+          { path: 'request-catalog/approval-presets', element: <Lazy><ApprovalPresetsPage /></Lazy> },
+          { path: 'request-catalog/root-template', element: <Lazy><RootTemplateEditorPage /></Lazy> },
+          { path: 'request-catalog/:categoryId', element: <Lazy><RequestCatalogCategoryPage /></Lazy> },
+          { path: 'request-catalog/:categoryId/types/new', element: <Lazy><RequestTypeEditorPage /></Lazy> },
+          { path: 'request-catalog/:categoryId/types/:typeId', element: <Lazy><RequestTypeEditorPage readOnly /></Lazy> },
+          { path: 'request-catalog/:categoryId/types/:typeId/edit', element: <Lazy><RequestTypeEditorPage /></Lazy> },
+        ],
+      },
+      { path: 'workstations', element: <Lazy><ComingSoonPage titleKey="nav.workstations" /></Lazy> },
+      { path: 'access', element: <Lazy><ComingSoonPage titleKey="nav.access" /></Lazy> },
+      { path: 'knowledge', element: <Lazy><ComingSoonPage titleKey="nav.knowledge" /></Lazy> },
+      { path: 'notifications', element: <Lazy><ComingSoonPage titleKey="nav.notifications" /></Lazy> },
     ],
   },
 ],
   },
 
-  { path: '*', element: <NotFoundPage /> },
+  { path: '*', element: <Lazy><NotFoundPage /></Lazy> },
 ]);
 
 export default router;

@@ -2,7 +2,7 @@
  * No existing test exercised start/complete at all before this — a real,
  * pre-existing coverage gap, not just new-feature coverage. */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 
 async function makeApprovedFixture(ctx, title) {
   return prisma.request.create({

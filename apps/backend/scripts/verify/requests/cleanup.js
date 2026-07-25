@@ -3,7 +3,7 @@
  * seed accounts. Always run this last, regardless of pass/fail.
  */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 
 export async function cleanup(ctx) {
   // GD / IT Head Dick / IT Head PGH always have a real signature by seed

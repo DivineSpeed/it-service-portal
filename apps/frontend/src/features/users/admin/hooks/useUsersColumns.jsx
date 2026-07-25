@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Switch, Tag, Tooltip } from 'antd';
 import {
   EditOutlined, LogoutOutlined, DeleteOutlined,
@@ -11,6 +11,7 @@ import ConfirmAction   from '../../../../components/ConfirmAction/ConfirmAction'
 import UserAvatar      from '../../../../components/UserAvatar/UserAvatar';
 import { updateUserStatus, forceLogoutUser, deleteUser } from '../../../../services/usersService';
 import { formatDate, formatAge, maskId } from '../../../../utils/format';
+import { useForceConfirmAction } from '../../../../hooks/useForceConfirmAction';
 
 const youTagStyle   = { fontSize: 10, padding: '0 4px', lineHeight: '16px', margin: 0 };
 const userInfoStyle = { display: 'flex', alignItems: 'center', gap: 4 };
@@ -23,6 +24,24 @@ export function useUsersColumns({
   currentUserId, canChangeRole, run, refreshUsers, onViewUser, onChangeRole,
 }) {
   const { t } = useTranslation('users');
+  const runForceConfirm = useForceConfirmAction(run);
+
+  // Deleting a user with active duties (assigned requests) is confirmable —
+  // offer to force it through, same escape hatch RoleChangeModal uses for a
+  // role downgrade (shared via useForceConfirmAction). Pending approvals
+  // have no bypass (falls through to the generic, already-localised toast).
+  const handleDelete = useCallback((r) => runForceConfirm(
+    (force) => deleteUser(r.id, force),
+    {
+      successMsg: t('success.deleted'),
+      onSuccess: refreshUsers,
+      confirmTitle:      t('roleModal.activeDutiesTitle'),
+      confirmContent:    (count) => t('confirm.deleteForceAssigned', { count }),
+      confirmOkText:     t('confirm.deleteForceOk'),
+      confirmCancelText: t('roleModal.cancel'),
+      danger: true,
+    },
+  ), [runForceConfirm, t, refreshUsers]);
 
   return useMemo(() => [
     {
@@ -111,12 +130,12 @@ export function useUsersColumns({
               tooltip={t('actions.delete')}
               icon={<DeleteOutlined />}
               confirm={t('confirm.delete', { name: r.fullName })}
-              onConfirm={() => run(() => deleteUser(r.id), { successMsg: t('success.deleted'), onSuccess: refreshUsers })}
+              onConfirm={() => handleDelete(r)}
               danger
             />
           </div>
         );
       },
     },
-  ], [t, currentUserId, canChangeRole, run, refreshUsers, onViewUser, onChangeRole]);
+  ], [t, currentUserId, canChangeRole, run, refreshUsers, onViewUser, onChangeRole, handleDelete]);
 }

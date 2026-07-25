@@ -124,6 +124,7 @@
   },
   "errorPage": {
     "back": "Retour",
+    "goHome": "Accueil",
     "notFound": {
       "title": "Page introuvable",
       "message": "La page que vous recherchez n'existe pas."

@@ -1,20 +1,24 @@
 /**
  * Stats Service — cross-module aggregation for the admin dashboard.
  *
- * This is the only place allowed to query across multiple Prisma models
- * for aggregate metrics. Never add domain logic here — only counting/grouping.
+ * This is the only place allowed to combine multiple models' data for
+ * aggregate metrics. Raw Prisma access itself lives in models/stats.model.js
+ * (generic count/groupBy/findMany wrappers) — this file only composes the
+ * `where` clauses (business logic) and shapes the results. Never add domain
+ * logic to the model.
  *
  * As new modules are added (workstations, access), add their aggregation
- * queries here alongside the existing user/request stats.
+ * queries to stats.model.js and compose them here alongside the existing
+ * user/request stats.
  *
- * All results are cached in Redis (TTL defined in lib/cache.js).
+ * All results are cached in Redis (TTL defined in lib/storage/cache.js).
  *
  * User counts use nonDeletedUserWhere() from user.model — same base filter
  * as the admin user list (deletedAt: null).
  */
 
-import prisma          from '../../lib/prisma.js';
-import { cacheGet, cacheSet, TTL } from '../../lib/cache.js';
+import { StatsModel } from '../../models/stats.model.js';
+import { cacheGet, cacheSet, TTL } from '../../lib/storage/cache.js';
 import { CACHE_KEYS, REQUEST_STATUS } from '../../lib/constants.js';
 import { nonDeletedUserWhere } from '../../models/user.model.js';
 import { isAdminManager } from '../../lib/authz.js';
@@ -32,6 +36,7 @@ const AGING_ELIGIBLE_STATUSES = [
 const AGING_WARNING_HOURS  = 48;
 const AGING_CRITICAL_HOURS = 96;
 const TREND_DEFAULT_DAYS   = 30;
+const WEEKLY_STATS_DAYS    = 7; // "added this week" / "submitted this week" window
 const BY_TYPE_MAX_BARS     = 7;
 
 /** Folds a long tail into one "Other" bucket — a real request type has no
@@ -119,7 +124,7 @@ export async function getAdminStats({ submittedFrom, submittedTo } = {}, user) {
   }
 
   const now          = new Date();
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - WEEKLY_STATS_DAYS * 24 * 60 * 60 * 1000);
   const warningCutoff  = new Date(now.getTime() - AGING_WARNING_HOURS * 3600000);
   const criticalCutoff = new Date(now.getTime() - AGING_CRITICAL_HOURS * 3600000);
   const baseWhere    = nonDeletedUserWhere();
@@ -161,84 +166,61 @@ export async function getAdminStats({ submittedFrom, submittedTo } = {}, user) {
     requestTypes,
   ] = await Promise.all([
     // Total non-deleted users
-    prisma.user.count({ where: baseWhere }),
+    StatsModel.countUsers(baseWhere),
 
     // Active users
-    prisma.user.count({ where: { ...baseWhere, isActive: true  } }),
+    StatsModel.countUsers({ ...baseWhere, isActive: true }),
 
     // Inactive (deactivated) users
-    prisma.user.count({ where: { ...baseWhere, isActive: false } }),
+    StatsModel.countUsers({ ...baseWhere, isActive: false }),
 
     // New users registered in the last 7 days
-    prisma.user.count({ where: { ...baseWhere, createdAt: { gte: sevenDaysAgo } } }),
+    StatsModel.countUsers({ ...baseWhere, createdAt: { gte: sevenDaysAgo } }),
 
     // Active users with no line manager assigned
-    prisma.user.count({ where: { ...baseWhere, isActive: true, managerId: null } }),
+    StatsModel.countUsers({ ...baseWhere, isActive: true, managerId: null }),
 
     // Breakdown by role — used for the donut chart. Role[] means a dual-role
     // user (e.g. a Head of IT) counts toward every role they hold, not a
     // separate "combo" bucket — a plain groupBy on the array column would
     // group by exact array value instead, so this tallies in JS below.
-    prisma.user.findMany({ where: baseWhere, select: { role: true } }),
+    StatsModel.findUserRoles(baseWhere),
 
     // Breakdown by department (null department users excluded) — bar chart
-    prisma.user.groupBy({
-      by:      ['department'],
-      where:   { ...baseWhere, department: { not: null } },
-      _count:  { id: true },
-      orderBy: { _count: { id: 'desc' } },
-    }),
+    StatsModel.groupUsersByDepartment({ ...baseWhere, department: { not: null } }),
 
     // Total requests ever submitted (DRAFT excluded — a draft isn't a real request yet)
-    prisma.request.count({ where: { NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere } }),
+    StatsModel.countRequests({ NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere }),
 
     // Breakdown by status — bar chart
-    prisma.request.groupBy({
-      by:     ['status'],
-      where:  { NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere },
-      _count: { id: true },
-    }),
+    StatsModel.groupRequestsByStatus({ NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere }),
 
     // Breakdown by request type — bar chart, mirrors byDepartment's pattern
-    prisma.request.groupBy({
-      by:     ['requestTypeId'],
-      where:  { NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere },
-      _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-    }),
+    StatsModel.groupRequestsByType({ NOT: { status: REQUEST_STATUS.DRAFT }, ...requestDateWhere }),
 
     // Raw submittedAt values for the trend window — bucketed into a
     // zero-filled daily series in JS (see buildDailyTrend) rather than a
     // raw-SQL date_trunc, matching this app's general plain-Prisma-query
     // preference; volumes here are small enough that this is cheap.
-    prisma.request.findMany({
-      where: {
-        NOT: { status: REQUEST_STATUS.DRAFT },
-        submittedAt: { gte: trendFrom, lte: trendTo },
-        ...(scopedToAssignee && { assigneeId: user.id }),
-      },
-      select: { submittedAt: true },
+    StatsModel.findRequestSubmittedDates({
+      NOT: { status: REQUEST_STATUS.DRAFT },
+      submittedAt: { gte: trendFrom, lte: trendTo },
+      ...(scopedToAssignee && { assigneeId: user.id }),
     }),
 
     // Submitted in the last 7 days
-    prisma.request.count({
-      where: { submittedAt: { gte: sevenDaysAgo }, ...(scopedToAssignee && { assigneeId: user.id }) },
-    }),
+    StatsModel.countRequests({ submittedAt: { gte: sevenDaysAgo }, ...(scopedToAssignee && { assigneeId: user.id }) }),
 
     // Non-terminal requests stalled 96h+ since submission
-    prisma.request.count({
-      where: { status: { in: AGING_ELIGIBLE_STATUSES }, submittedAt: { lte: criticalCutoff }, ...requestDateWhere },
-    }),
+    StatsModel.countRequests({ status: { in: AGING_ELIGIBLE_STATUSES }, submittedAt: { lte: criticalCutoff }, ...requestDateWhere }),
 
     // Non-terminal requests stalled 48h-96h — kept disjoint from the
     // critical count above so the two figures sum to a clean total instead
     // of double-counting the same request in both buckets.
-    prisma.request.count({
-      where: {
-        status: { in: AGING_ELIGIBLE_STATUSES },
-        submittedAt: { lte: warningCutoff, gt: criticalCutoff },
-        ...requestDateWhere,
-      },
+    StatsModel.countRequests({
+      status: { in: AGING_ELIGIBLE_STATUSES },
+      submittedAt: { lte: warningCutoff, gt: criticalCutoff },
+      ...requestDateWhere,
     }),
 
     // Still-live requests with no fulfillment owner (no matching assignment
@@ -250,13 +232,11 @@ export async function getAdminStats({ submittedFrom, submittedTo } = {}, user) {
     // matches), so this is skipped entirely for a scoped viewer.
     scopedToAssignee
       ? Promise.resolve(null)
-      : prisma.request.count({
-          where: { status: { in: AGING_ELIGIBLE_STATUSES }, assigneeId: null, ...requestDateWhere },
-        }),
+      : StatsModel.countRequests({ status: { in: AGING_ELIGIBLE_STATUSES }, assigneeId: null, ...requestDateWhere }),
 
     // Name lookup for the byType breakdown — groupBy can't join a relation
     // directly, and this table is small enough to just fetch in full.
-    prisma.requestType.findMany({ select: { id: true, name: true } }),
+    StatsModel.findAllRequestTypeNames(),
   ]);
 
   const typeNameById = Object.fromEntries(requestTypes.map((rt) => [rt.id, rt.name]));

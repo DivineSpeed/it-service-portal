@@ -33,6 +33,8 @@
     "deactivate": "Désactiver {{name}} ? Il/Elle sera déconnecté(e) et perdra l'accès.",
     "forceLogout": "Déconnecter {{name}} ? Sa session active sera immédiatement invalidée.",
     "delete": "Supprimer {{name}} ? Il/Elle sera retiré(e) du portail. Cette action est irréversible.",
+    "deleteForceAssigned": "Cet utilisateur a actuellement {{count}} demande(s) assignée(s). Le/La supprimer quand même ? Ses demandes assignées seront désassignées.",
+    "deleteForceOk": "Supprimer quand même",
     "yes": "Oui, confirmer",
     "cancel": "Annuler"
   },

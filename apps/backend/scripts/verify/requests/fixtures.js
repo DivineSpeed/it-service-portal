@@ -1,7 +1,7 @@
 /**
  * fixtures.js — shared request/form-data payloads for the requests suite.
  * Real pilot content — exact field names/owners confirmed against the live
- * templates (see docs/sprint2-request-management.md 6F7i).
+ * templates.
  */
 
 export const INTERNET_FORM = {

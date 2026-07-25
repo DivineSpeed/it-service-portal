@@ -1,6 +1,6 @@
 /** role-and-status.js — PATCH /users/:id/role and /status. */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 import { createThrowawayUser, deleteThrowawayUser } from '../testAccounts.js';
 
 export async function runRoleAndStatusTests(h, ctx) {

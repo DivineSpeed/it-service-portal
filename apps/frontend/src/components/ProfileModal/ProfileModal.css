@@ -41,12 +41,27 @@
 
 /* ─── Right content pane ─────────────────────────────────────────────────────── */
 
+/* Grid, not flex: every pane below shares this one cell (grid-area: 1 / 1),
+   so the row's height auto-sizes to the tallest pane (profile — the
+   finished tab) regardless of which one is currently visible. This keeps
+   the modal's size constant across tab switches without a hardcoded
+   min-height that could drift out of sync with the profile tab's content. */
 .profile-modal__content {
   flex: 1;
   min-width: 0;
+  display: grid;
+}
+
+.profile-modal__pane {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.profile-modal__pane--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .profile-modal__header {
@@ -117,13 +132,10 @@
 }
 
 .profile-modal__placeholder {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   gap: 6px;
-  flex: 1;
 }
 
 .profile-modal__placeholder-icon {

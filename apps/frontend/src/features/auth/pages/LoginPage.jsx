@@ -9,6 +9,7 @@ import { login as apiLogin } from '../../../services/authService';
 import { zodValidator } from '../../../lib/zodValidator';
 import LanguageToggle from '../../../components/LanguageToggle/LanguageToggle';
 import { resolveHomeRoute } from '../../../constants/roles';
+import { ROUTES } from '../../../constants/routes';
 import { ERROR_CODES, isApiErrorCode } from '../../../utils/errors';
 import pghLogo from '../../../assets/pgh.svg';
 import dickLogo from '../../../assets/dick.png';
@@ -39,7 +40,7 @@ export default function LoginPage() {
     try {
       const { user } = await apiLogin({ cin, password });
       loginStore(user);
-      navigate(resolveHomeRoute(user.role) || '/');
+      navigate(resolveHomeRoute(user.role) || ROUTES.root);
     } catch (err) {
       const status = err.response?.status;
       if      (isApiErrorCode(err, ERROR_CODES.ACCOUNT_INACTIVE))    setError(t('login.errors.accountInactive'));

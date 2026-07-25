@@ -3,7 +3,7 @@
  */
 
 import { ROLES, userHasAllRoles } from './roles.js';
-import { createError } from './errors.js';
+import { createError } from './api/errors.js';
 
 /**
  * Replaces the retired jobTitle-gated "IT Dispatcher" concept — an

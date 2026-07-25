@@ -1,6 +1,6 @@
 # ─── Project-specific ───────────────────────────────────────────────
-docs/talentboost
-docs/Report
+docs/report
+docs/base-docs/open-tasks.md
 
 # ─── Dependencies ────────────────────────────────────────────────────
 node_modules/

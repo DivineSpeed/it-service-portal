@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { UserModel } from '../models/user.model.js';
 import { COOKIE_NAME } from '../lib/constants.js';
-import { ERROR_CODES } from '../lib/error-codes.js';
+import { ERROR_CODES } from '../lib/api/error-codes.js';
 
 /**
  * Sends a consistent 401 JSON body with an optional machine-readable code.

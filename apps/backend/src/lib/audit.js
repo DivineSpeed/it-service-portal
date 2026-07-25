@@ -6,7 +6,7 @@
  * is built (planned: GET /api/v1/audit).
  */
 
-import prisma from './prisma.js';
+import prisma from './storage/prisma.js';
 
 /**
  * @param {{ action: string, entityType: string, entityId: string, details: string, userId: string }} entry

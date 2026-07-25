@@ -10,8 +10,6 @@ import templateAssetsRouter from '../modules/template-assets/template-assets.rou
 import signaturesRouter from '../modules/signatures/signatures.routes.js';
 import rootTemplateRouter from '../modules/root-template/root-template.routes.js';
 
-import assistantRouter from '../../chatbot/assistant.routes.js';
-
 // ─── v1 API Router ────────────────────────────────────────────────────────────
 // All modules register here. app.js never changes.
 // Adding a new module = 2 lines below.
@@ -29,6 +27,5 @@ v1Router.use('/template-assets', templateAssetsRouter);
 v1Router.use('/signatures', signaturesRouter);
 v1Router.use('/root-template', rootTemplateRouter);
 // v1Router.use('/knowledge', kbRouter);       ← Sprint 3
-v1Router.use('/assistant', assistantRouter);
 
 export default v1Router;

@@ -71,7 +71,11 @@ export async function runManagerSelfAndApproveTests(h, ctx) {
     const r1 = await req('POST', `/api/v1/requests/${subRequestId}/approve`, { cookie: ctx.gdCookie, body: {} });
     // ownRequestId is still pending GD's own LINE_MANAGER step — needs two
     // calls (LINE_MANAGER, then GENERAL_DIRECTOR) since GD resolves both.
-    const r2a = await req('POST', `/api/v1/requests/${ownRequestId}/approve`, { cookie: ctx.gdCookie, body: {} });
+    // LINE_MANAGER owns accessHours (required) on this request type, and GD
+    // — not the requester — is the one who has to fill it in here.
+    const r2a = await req('POST', `/api/v1/requests/${ownRequestId}/approve`, {
+      cookie: ctx.gdCookie, body: { formData: { accessHours: 'morning' } },
+    });
     const r2b = await req('POST', `/api/v1/requests/${ownRequestId}/approve`, { cookie: ctx.gdCookie, body: {} });
     const ok = r1.status === 200 && r2a.status === 200 && r2b.status === 200 && r2b.json?.data?.status === 'APPROVED';
     return ok ? { pass: true } : { pass: false, detail: `r1=${r1.status} r2a=${r2a.status} r2b=${r2b.status}` };

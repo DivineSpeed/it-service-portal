@@ -66,11 +66,18 @@ export const UserIdParamsSchema = z.object({
  * department can be a single string or an array (repeated param).
  */
 export const ListUsersQuerySchema = paginationSchema.extend({
-  search:     z.string().trim().optional(),
+  search:     z.string().trim().max(200).optional(),
   role:       z.enum([ROLES.EMPLOYEE, ROLES.MANAGER, ROLES.IT_ADMINISTRATOR]).optional(),
   isActive:   z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   department: z.union([z.string(), z.array(z.string())]).optional(),
   sortBy:     z.enum(USER_SORT_FIELDS).optional().default('fullName'),
   sortOrder:  z.enum(SORT_ORDERS).optional().default('asc'),
   hasManager: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+});
+
+/** DELETE /users/:id — confirms a delete that would strip active duties
+ * (assigned requests) should proceed anyway, same as UpdateRoleSchema's
+ * `force` — see deleteUser's guard. */
+export const DeleteUserQuerySchema = z.object({
+  force: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });

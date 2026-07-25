@@ -11,11 +11,12 @@
  *   IT Head Dick— CIN: 15000002  password: ItDick@123 (dual-role — ctx.dispatcherCookie aliases this)
  *   IT Head PGH — CIN: 15000003  password: ItPgh@123
  *
- * dispatcher.it (CIN 15000004) is no longer logged in here — 8I retired its
- * special jobTitle, it's now an ordinary IT admin with nothing special to test.
+ * amira.benyoussef (CIN 15000004, renamed from dispatcher.it once 8I retired
+ * its special jobTitle) is no longer logged in here — it's now an ordinary
+ * IT admin with nothing special to test.
  */
 
-import prisma from '../../../src/lib/prisma.js';
+import prisma from '../../../src/lib/storage/prisma.js';
 
 export async function bootstrap(h) {
   const { test: _test, req } = h;
@@ -69,7 +70,7 @@ export async function bootstrap(h) {
     if (!ctx.itDickCookie || json?.success !== true) { console.error('  ✗ IT Head Dick login failed — aborting.'); process.exit(1); }
     console.log('  ✓ IT Head (Dick) logged in');
 
-    // 8I retired dispatcher.it's special jobTitle — dual-role holders
+    // 8I retired the old dispatcher.it account's special jobTitle — dual-role holders
     // (IT_ADMINISTRATOR + MANAGER) inherit its routing/catalog-management
     // duties instead. IT Head Dick is one, so this alias keeps every
     // existing `ctx.dispatcherCookie`/`hasDispatcherLogin` test working

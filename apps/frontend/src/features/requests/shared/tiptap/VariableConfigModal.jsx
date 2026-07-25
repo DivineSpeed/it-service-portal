@@ -5,17 +5,18 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Modal, Input, Select, Switch, Button, Space, Alert } from 'antd';
+import { Modal, Input, InputNumber, Select, Switch, Button, Space, Alert } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 
-import { VARIABLE_TYPES, FIELD_OWNERS } from '../../../../constants/requestVariables';
-import { CHAIN_STEP_SEQUENCES } from '../../../../constants/approvalChain';
+import { VARIABLE_TYPES, FIELD_OWNERS } from '../../../../constants/requests/requestVariables';
+import { CHAIN_STEP_SEQUENCES } from '../../../../constants/requests/approvalChain';
 import { prefillOptionsForType } from './prefillOptions';
 
 const EMPTY_FORM = {
   name: '', label: '', type: VARIABLE_TYPES.TEXT, required: false,
   owner: FIELD_OWNERS.REQUESTER, prefill: null, options: [],
+  maxLength: null, min: null, max: null, disallowPast: false, compareField: null,
 };
 
 function labelToName(label) {
@@ -27,7 +28,7 @@ function labelToName(label) {
 }
 
 export default function VariableConfigModal({
-  open, editing, chainPreset, existingNames = [], onSubmit, onCancel, onDelete,
+  open, editing, chainPreset, existingVariables = [], onSubmit, onCancel, onDelete,
 }) {
   const { t } = useTranslation('requests');
   const [form, setForm] = useState(EMPTY_FORM);
@@ -40,6 +41,12 @@ export default function VariableConfigModal({
     setNameTouched(Boolean(editing));
     setError(null);
   }, [open, editing]);
+
+  // Other DATE variables in the doc — the only valid `compareField` targets.
+  // Excludes this variable itself (editing?.name) to prevent a self-reference.
+  const dateFieldOptions = existingVariables
+    .filter((v) => v.type === VARIABLE_TYPES.DATE && v.name !== editing?.name)
+    .map((v) => ({ value: v.name, label: v.label ?? v.name }));
 
   const ownerOptions = [
     { value: FIELD_OWNERS.REQUESTER, label: t('stepTypes.REQUESTER') },
@@ -62,7 +69,15 @@ export default function VariableConfigModal({
 
   function handleTypeChange(type) {
     const stillValid = prefillOptionsForType(type).includes(form.prefill);
-    updateField({ type, prefill: stillValid ? form.prefill : null });
+    updateField({
+      type,
+      prefill: stillValid ? form.prefill : null,
+      // Constraint fields are type-specific — carrying one over to a
+      // newly-selected, unrelated type would silently smuggle in a
+      // meaningless constraint (e.g. a NUMBER's `max` surviving onto a
+      // TEXT field switch).
+      maxLength: null, min: null, max: null, disallowPast: false, compareField: null,
+    });
   }
 
   function handleLabelChange(label) {
@@ -95,12 +110,16 @@ export default function VariableConfigModal({
     if (!label) return setError(t('catalog.template.variableLabelRequired'));
     if (!name) return setError(t('catalog.template.variableNameRequired'));
 
-    const otherNames = existingNames.filter((n) => n !== editing?.name);
+    const otherNames = existingVariables.map((v) => v.name).filter((n) => n !== editing?.name);
     if (otherNames.includes(name)) return setError(t('catalog.template.variableNameDuplicate'));
 
     const cleanOptions = form.options.filter((o) => o.value.trim() && o.label.trim());
     if (form.type === VARIABLE_TYPES.DROPDOWN && cleanOptions.length === 0) {
       return setError(t('catalog.template.variableOptionsRequired'));
+    }
+
+    if (form.type === VARIABLE_TYPES.NUMBER && form.min != null && form.max != null && form.min > form.max) {
+      return setError(t('catalog.template.variableMinGreaterThanMax'));
     }
 
     setError(null);
@@ -112,6 +131,11 @@ export default function VariableConfigModal({
       owner: form.owner,
       prefill: form.prefill || null,
       options: form.type === VARIABLE_TYPES.DROPDOWN ? cleanOptions : null,
+      maxLength: [VARIABLE_TYPES.TEXT, VARIABLE_TYPES.MULTILINE].includes(form.type) ? form.maxLength : null,
+      min: form.type === VARIABLE_TYPES.NUMBER ? form.min : null,
+      max: form.type === VARIABLE_TYPES.NUMBER ? form.max : null,
+      disallowPast: form.type === VARIABLE_TYPES.DATE ? form.disallowPast : false,
+      compareField: form.type === VARIABLE_TYPES.DATE ? form.compareField : null,
     });
   }
 
@@ -169,6 +193,51 @@ export default function VariableConfigModal({
             <Switch checked={form.required} onChange={(required) => updateField({ required })} />
           </div>
         </div>
+
+        {(form.type === VARIABLE_TYPES.TEXT || form.type === VARIABLE_TYPES.MULTILINE) && (
+          <>
+            <label className="req-catalog__label">{t('catalog.template.variableMaxLength')}</label>
+            <InputNumber
+              style={{ width: '100%' }}
+              min={1}
+              value={form.maxLength}
+              onChange={(maxLength) => updateField({ maxLength })}
+            />
+          </>
+        )}
+
+        {form.type === VARIABLE_TYPES.NUMBER && (
+          <div className="req-catalog__row">
+            <div style={{ flex: 1 }}>
+              <label className="req-catalog__label">{t('catalog.template.variableMin')}</label>
+              <InputNumber style={{ width: '100%' }} value={form.min} onChange={(min) => updateField({ min })} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label className="req-catalog__label">{t('catalog.template.variableMax')}</label>
+              <InputNumber style={{ width: '100%' }} value={form.max} onChange={(max) => updateField({ max })} />
+            </div>
+          </div>
+        )}
+
+        {form.type === VARIABLE_TYPES.DATE && (
+          <div className="req-catalog__row">
+            <div style={{ flex: 1 }}>
+              <label className="req-catalog__label">{t('catalog.template.variableCompareField')}</label>
+              <Select
+                style={{ width: '100%' }}
+                allowClear
+                value={form.compareField}
+                onChange={(compareField) => updateField({ compareField: compareField ?? null })}
+                options={dateFieldOptions}
+                placeholder={t('catalog.template.variableCompareFieldNone')}
+              />
+            </div>
+            <div className="req-catalog__active-wrap">
+              <label className="req-catalog__label">{t('catalog.template.variableDisallowPast')}</label>
+              <Switch checked={form.disallowPast} onChange={(disallowPast) => updateField({ disallowPast })} />
+            </div>
+          </div>
+        )}
 
         {form.type === VARIABLE_TYPES.DROPDOWN && (
           <>

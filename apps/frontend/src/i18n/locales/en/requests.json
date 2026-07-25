@@ -51,6 +51,10 @@
     "notYetFilled": "(To be filled by {{role}})",
     "selfApprovalBanner": "You're also the approver for this step ({{role}}) — please fill this in too.",
     "fieldRequired": "{{label}} is required",
+    "fieldOutOfRange": "{{label}} is out of the allowed range",
+    "fieldTooLong": "{{label}} must be at most {{maxLength}} characters",
+    "fieldDisallowPast": "{{label}} cannot be in the past",
+    "fieldMustBeOnOrAfter": "{{label}} must be on or after the linked date",
     "autoSetAtSubmit": "set automatically at submission"
   },
   "approvalTrailer": {
@@ -72,11 +76,14 @@
     "assignee": "Assignee",
     "fulfillmentHint": {
       "pendingApproval": "This request is awaiting approval before fulfillment can begin.",
-      "awaitingAssignment": "Approved — waiting for dispatcher assignment.",
-      "awaitingAssignmentRoute": "Approved — waiting for dispatcher assignment (route: {{routing}}).",
+      "awaitingAssignment": "Approved — waiting to be assigned to an IT administrator.",
+      "awaitingAssignmentRoute": "Approved — waiting to be assigned to an IT administrator (route: {{routing}}).",
+      "awaitingAssignmentGeneric": "Approved — an IT administrator will be assigned to handle it shortly.",
       "assignedToOther": "Assigned to {{name}}. Only the assignee can start fulfillment from the queue.",
+      "assignedToOtherGeneric": "Assigned to {{name}} for fulfillment.",
       "canStart": "You are the assignee — use Start in the queue when ready.",
       "inProgressOther": "In progress with {{name}}. Only the assignee can mark it complete.",
+      "inProgressOtherGeneric": "In progress with {{name}}.",
       "canComplete": "You are the assignee — use Complete in the queue when done.",
       "completed": "This request has been completed.",
       "rejected": "This request was rejected and requires no fulfillment."
@@ -92,7 +99,6 @@
     "statusRejected": "Rejected",
     "statusSkipped": "Skipped",
     "allApprovalsComplete": "All approvals complete",
-    "awaitingAssignment": "Awaiting dispatcher assignment",
     "assignedTo": "Assigned to {{name}}",
     "reassignedTo": "Reassigned to {{name}}",
     "unassigned": "Unassigned",
@@ -207,6 +213,13 @@
       "variableNameRequired": "A field key is required.",
       "variableNameDuplicate": "This field key is already used by another field in this document.",
       "variableOptionsRequired": "A dropdown field needs at least one option.",
+      "variableMaxLength": "Maximum length",
+      "variableMin": "Minimum value",
+      "variableMax": "Maximum value",
+      "variableMinGreaterThanMax": "The minimum value can't be greater than the maximum value.",
+      "variableDisallowPast": "Disallow past dates",
+      "variableCompareField": "Must be on or after",
+      "variableCompareFieldNone": "No constraint",
       "prefillNone": "None",
       "prefillLabels": {
         "fullName": "Full name",
@@ -275,7 +288,13 @@
         "OWNER_NOT_IN_CHAIN": "isn't compatible with the selected approval chain",
         "INVALID_DOCUMENT": "The document isn't valid.",
         "NO_VARIABLES": "The document must contain at least one field.",
-        "TOO_MANY_VARIABLES": "The document has too many fields (max 100)."
+        "TOO_MANY_VARIABLES": "The document has too many fields (max 100).",
+        "INVALID_NUMBER_BOUNDS": "has a non-numeric minimum or maximum value",
+        "MIN_GREATER_THAN_MAX": "has a minimum value greater than its maximum value",
+        "INVALID_MAX_LENGTH": "has an invalid maximum length",
+        "COMPARE_FIELD_SELF_REFERENCE": "can't be compared to itself",
+        "COMPARE_FIELD_NOT_FOUND": "is compared to a field that doesn't exist",
+        "COMPARE_FIELD_NOT_DATE": "is compared to a field that isn't a date"
       }
     }
   },

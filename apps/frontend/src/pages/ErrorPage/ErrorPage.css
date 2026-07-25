@@ -1,0 +1,74 @@
+.error-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-surface-page);
+}
+
+.error-page__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 420px;
+  padding: 48px 40px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.error-page__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  font-size: 30px;
+  margin-bottom: 20px;
+}
+
+/* 404 — a missing page isn't a security concern, so it stays in the app's
+   neutral brand tint rather than reading as an error/warning state. */
+.error-page__card--neutral .error-page__icon {
+  background: var(--color-brand-navy-alpha-10);
+  color: var(--color-brand-navy);
+}
+
+/* 403 — a genuine access block, tinted the same error red used for
+   restrictive/blocking states elsewhere in the app. */
+.error-page__card--danger .error-page__icon {
+  background: var(--color-error-alpha-14);
+  color: var(--color-error);
+}
+
+.error-page__code {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.error-page__title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 8px;
+}
+
+.error-page__message {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0 0 28px;
+  max-width: 320px;
+}
+
+.error-page__actions {
+  display: flex;
+  gap: 10px;
+}

@@ -26,6 +26,15 @@ export async function runListFilterTests(h, ctx) {
     return Array.isArray(json?.data) ? { pass: true } : { pass: false, detail: 'expected data array' };
   });
 
+  await test('List requests rejects an inverted submittedFrom/submittedTo range', async () => {
+    const { status } = await req(
+      'GET',
+      '/api/v1/requests?submittedFrom=2026-06-01&submittedTo=2026-01-01',
+      { cookie: ctx.adminCookie },
+    );
+    return status === 400 ? { pass: true } : { pass: false, detail: `status ${status}` };
+  });
+
   if (ctx.hasDispatcherLogin) {
     await test('Dispatcher list accepts subsidiary filter', async () => {
       const { status } = await req('GET', '/api/v1/requests?subsidiary=HX-1&limit=5', { cookie: ctx.dispatcherCookie });

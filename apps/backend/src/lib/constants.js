@@ -179,3 +179,9 @@ export const REQUEST_PROGRESS_EVENT_OUTCOME = Object.freeze({
   SUCCESS: 'SUCCESS',
   FAILED:  'FAILED',
 });
+
+/** Mirrors the Prisma AssignmentEventReason enum in schema.prisma. */
+export const ASSIGNMENT_EVENT_REASON = Object.freeze({
+  ROLE_CHANGE:  'ROLE_CHANGE',
+  USER_DELETED: 'USER_DELETED',
+});

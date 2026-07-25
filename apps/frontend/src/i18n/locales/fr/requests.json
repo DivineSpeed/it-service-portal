@@ -51,6 +51,10 @@
     "notYetFilled": "(À remplir par : {{role}})",
     "selfApprovalBanner": "Vous êtes aussi l'approbateur de cette étape ({{role}}) — merci de remplir cette section également.",
     "fieldRequired": "{{label}} est requis",
+    "fieldOutOfRange": "{{label}} est en dehors de la plage autorisée",
+    "fieldTooLong": "{{label}} doit contenir au plus {{maxLength}} caractères",
+    "fieldDisallowPast": "{{label}} ne peut pas être une date passée",
+    "fieldMustBeOnOrAfter": "{{label}} doit être postérieure ou égale à la date liée",
     "autoSetAtSubmit": "défini automatiquement à la soumission"
   },
   "approvalTrailer": {
@@ -72,11 +76,14 @@
     "assignee": "Assigné à",
     "fulfillmentHint": {
       "pendingApproval": "Cette demande est en attente d'approbation avant le traitement.",
-      "awaitingAssignment": "Approuvée — en attente d'affectation par le dispatcher.",
-      "awaitingAssignmentRoute": "Approuvée — en attente d'affectation (route : {{routing}}).",
+      "awaitingAssignment": "Approuvée — en attente d'affectation à un administrateur informatique.",
+      "awaitingAssignmentRoute": "Approuvée — en attente d'affectation à un administrateur informatique (route : {{routing}}).",
+      "awaitingAssignmentGeneric": "Approuvée — un administrateur informatique sera bientôt assigné pour la traiter.",
       "assignedToOther": "Assignée à {{name}}. Seul l'assigné peut démarrer le traitement depuis la file.",
+      "assignedToOtherGeneric": "Assignée à {{name}} pour traitement.",
       "canStart": "Vous êtes l'assigné — utilisez Démarrer dans la file quand vous êtes prêt.",
       "inProgressOther": "En cours avec {{name}}. Seul l'assigné peut la marquer comme terminée.",
+      "inProgressOtherGeneric": "En cours de traitement par {{name}}.",
       "canComplete": "Vous êtes l'assigné — utilisez Terminer dans la file une fois terminé.",
       "completed": "Cette demande est terminée.",
       "rejected": "Cette demande a été rejetée — aucun traitement requis."
@@ -92,7 +99,6 @@
     "statusRejected": "Rejetée",
     "statusSkipped": "Ignorée",
     "allApprovalsComplete": "Toutes les approbations terminées",
-    "awaitingAssignment": "En attente d'affectation dispatcher",
     "assignedTo": "Assignée à {{name}}",
     "reassignedTo": "Réassignée à {{name}}",
     "unassigned": "Non assignée",
@@ -207,6 +213,13 @@
       "variableNameRequired": "Une clé de champ est requise.",
       "variableNameDuplicate": "Cette clé de champ est déjà utilisée par un autre champ de ce document.",
       "variableOptionsRequired": "Un champ liste déroulante nécessite au moins une option.",
+      "variableMaxLength": "Longueur maximale",
+      "variableMin": "Valeur minimale",
+      "variableMax": "Valeur maximale",
+      "variableMinGreaterThanMax": "La valeur minimale ne peut pas être supérieure à la valeur maximale.",
+      "variableDisallowPast": "Interdire les dates passées",
+      "variableCompareField": "Doit être postérieure ou égale à",
+      "variableCompareFieldNone": "Aucune contrainte",
       "prefillNone": "Aucun",
       "prefillLabels": {
         "fullName": "Nom complet",
@@ -275,7 +288,13 @@
         "OWNER_NOT_IN_CHAIN": "n'est pas compatible avec la chaîne d'approbation choisie",
         "INVALID_DOCUMENT": "Le document n'est pas valide.",
         "NO_VARIABLES": "Le document doit contenir au moins un champ.",
-        "TOO_MANY_VARIABLES": "Le document contient trop de champs (100 maximum)."
+        "TOO_MANY_VARIABLES": "Le document contient trop de champs (100 maximum).",
+        "INVALID_NUMBER_BOUNDS": "a une valeur minimale ou maximale non numérique",
+        "MIN_GREATER_THAN_MAX": "a une valeur minimale supérieure à sa valeur maximale",
+        "INVALID_MAX_LENGTH": "a une longueur maximale invalide",
+        "COMPARE_FIELD_SELF_REFERENCE": "ne peut pas être comparé à lui-même",
+        "COMPARE_FIELD_NOT_FOUND": "est comparé à un champ qui n'existe pas",
+        "COMPARE_FIELD_NOT_DATE": "est comparé à un champ qui n'est pas une date"
       }
     }
   },

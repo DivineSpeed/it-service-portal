@@ -13,6 +13,10 @@
   align-items: flex-start;
 }
 
+.udd__header .role-badge {
+  margin-left: auto;
+}
+
 .udd__user-name {
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-base);

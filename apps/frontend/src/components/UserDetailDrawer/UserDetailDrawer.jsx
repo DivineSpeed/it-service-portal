@@ -21,6 +21,7 @@ import { usePaginatedQuery } from '../../hooks/usePaginatedQuery';
 import { useManagers }       from '../../hooks/useManagers';
 import { queryKeys }         from '../../constants/queryKeys';
 import { ROLES, hasRole }    from '../../constants/roles';
+import { PROFILE_TEXT_MAX_LENGTH, PROFILE_SHORT_TEXT_MAX_LENGTH } from '../../constants/fieldLimits';
 import { formatDate, formatRelativeTime } from '../../utils/format';
 import { formatAuditDetails } from '../../utils/auditDetails';
 import { getUserAuditLog, reassignManager, updateUserProfile, getUserTeam } from '../../services/usersService';
@@ -196,11 +197,11 @@ function ManagerTab({ user, msgApi, onSuccess }) {
 // login sync, which now leaves these alone once set here rather than
 // silently reverting them to blank on the next login.
 const PROFILE_FIELDS = [
-  { key: 'fullName',   labelKey: 'drawer.profile.fullName',   required: true },
-  { key: 'department', labelKey: 'drawer.profile.department' },
-  { key: 'jobTitle',   labelKey: 'drawer.profile.jobTitle' },
-  { key: 'subsidiary', labelKey: 'drawer.profile.subsidiary' },
-  { key: 'site',       labelKey: 'drawer.profile.site' },
+  { key: 'fullName',   labelKey: 'drawer.profile.fullName',   required: true, maxLength: PROFILE_TEXT_MAX_LENGTH },
+  { key: 'department', labelKey: 'drawer.profile.department', maxLength: PROFILE_TEXT_MAX_LENGTH },
+  { key: 'jobTitle',   labelKey: 'drawer.profile.jobTitle',   maxLength: PROFILE_TEXT_MAX_LENGTH },
+  { key: 'subsidiary', labelKey: 'drawer.profile.subsidiary', maxLength: PROFILE_SHORT_TEXT_MAX_LENGTH },
+  { key: 'site',       labelKey: 'drawer.profile.site',       maxLength: PROFILE_SHORT_TEXT_MAX_LENGTH },
 ];
 
 function ProfileFieldsTab({ user, msgApi, onSuccess }) {
@@ -264,6 +265,7 @@ function ProfileFieldsTab({ user, msgApi, onSuccess }) {
                 value={form[f.key]}
                 onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
                 placeholder={f.required ? undefined : t('drawer.profile.notSet')}
+                maxLength={f.maxLength}
                 allowClear
               />
             </div>
@@ -370,8 +372,8 @@ export default function UserDetailDrawer({ open, user, onClose, onManagerSaved, 
               <div className="udd__user-info">
                 <span className="udd__user-name">{user.fullName}</span>
                 <span className="udd__user-email">{user.email}</span>
-                <RoleBadge role={user.role} />
               </div>
+              <RoleBadge role={user.role} />
             </div>
 
             <Tabs

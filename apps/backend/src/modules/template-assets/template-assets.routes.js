@@ -2,8 +2,8 @@ import { Router } from 'express';
 import multer from 'multer';
 import { authenticate } from '../../middleware/auth.js';
 import { requireAdminManager } from '../../middleware/adminManager.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
 import { MAX_SIZE_BYTES } from './template-assets.service.js';
 import { uploadTemplateAsset, getTemplateAsset, getSystemAsset } from './template-assets.controller.js';
 

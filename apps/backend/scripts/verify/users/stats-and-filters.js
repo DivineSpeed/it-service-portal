@@ -38,6 +38,15 @@ export async function runStatsAndFiltersTests(h, ctx) {
     return { pass: status === 403, detail: `Got ${status}` };
   });
 
+  await test('GET /stats rejects an inverted submittedFrom/submittedTo range', async () => {
+    const { status } = await req(
+      'GET',
+      '/api/v1/stats?submittedFrom=2026-06-01&submittedTo=2026-01-01',
+      { cookie: ctx.adminCookie },
+    );
+    return { pass: status === 400, detail: `Got ${status}` };
+  });
+
   await test('GET /users/departments → 200 + departments array', async () => {
     const { json, status } = await req('GET', '/api/v1/users/departments', { cookie: ctx.adminCookie });
     const depts = json?.data?.departments;

@@ -20,7 +20,8 @@
  * direct, create-only Prisma write in scripts/seed/index.js (unchanged).
  *
  * Requires: backend running on port 3000, and every account already exists
- * (run `npm run ldap:sweep` first on a fresh reset).
+ * (run `npm run seed:all` on a fresh reset, which runs this in sequence
+ * right after the LDAP login sweep that creates those DB rows).
  *
  * Run: node --env-file=.env scripts/seed/seed-catalog.js
  */
@@ -108,7 +109,15 @@ async function main() {
   const usersRes = await call('GET', '/users?limit=100', cookie);
   const idByUsername = Object.fromEntries(usersRes.map((u) => [u.username, u.id]));
 
-  const SITES = ['ST-1', 'ST-2', 'ST-3', 'ST-4', 'ST-5', 'ST-6'];
+  // Real (subsidiary, site) combinations only — transcribed directly from
+  // infra/ldap/seed.ldif, not a generic ST-1..6 assumption. The three
+  // subsidiaries genuinely don't share the same site range (confirmed
+  // against the real seed data, not guessed): HX-1 has no ST-3, HX-3 only
+  // goes up to ST-3 (no ST-4/5/6). A rule for a combination no real user
+  // occupies isn't harmful — it simply never matches — but it's confusing
+  // clutter on the Assignment Rules page, so every rule below corresponds to
+  // a site that's actually real for that subsidiary.
+  //
   // HX-3/ST-3 deliberately has no rule — bilel.nasri (HX-3/ST-3) submits a
   // demo request that lands genuinely unassigned (real resolveAssigneeId()
   // behavior, not a hand-set null). HX-1/ST-5 is carved out of fedi.kammoun's
@@ -120,12 +129,12 @@ async function main() {
   // employees) — demoting karim then only ever unassigns that one dedicated
   // request, not anyone else's unrelated scenario at the same site.
   const RULE_OWNERS = [
-    { subsidiary: 'HX-1', sites: ['ST-1', 'ST-2', 'ST-3'], assigneeUsername: 'admin.it' },
-    { subsidiary: 'HX-1', sites: ['ST-4', 'ST-6'],         assigneeUsername: 'fedi.kammoun' },
-    { subsidiary: 'HX-1', sites: ['ST-5'],                 assigneeUsername: 'karim.sassi' },
-    { subsidiary: 'HX-2', sites: SITES.slice(0, 3),        assigneeUsername: 'rym.belhaj' },
-    { subsidiary: 'HX-2', sites: SITES.slice(3, 6),        assigneeUsername: 'anis.chaouch' },
-    { subsidiary: 'HX-3', sites: SITES.filter((s) => s !== 'ST-3'), assigneeUsername: 'salma.trabelsi' },
+    { subsidiary: 'HX-1', sites: ['ST-1', 'ST-2'],                 assigneeUsername: 'admin.it' },
+    { subsidiary: 'HX-1', sites: ['ST-4', 'ST-6'],                 assigneeUsername: 'fedi.kammoun' },
+    { subsidiary: 'HX-1', sites: ['ST-5'],                         assigneeUsername: 'karim.sassi' },
+    { subsidiary: 'HX-2', sites: ['ST-1', 'ST-2', 'ST-3'],         assigneeUsername: 'rym.belhaj' },
+    { subsidiary: 'HX-2', sites: ['ST-4', 'ST-5', 'ST-6'],         assigneeUsername: 'anis.chaouch' },
+    { subsidiary: 'HX-3', sites: ['ST-1', 'ST-2'],                 assigneeUsername: 'salma.trabelsi' },
   ];
 
   const RULES = RULE_OWNERS

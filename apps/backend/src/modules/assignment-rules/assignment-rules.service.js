@@ -1,7 +1,8 @@
-import { RequestAssignmentRuleModel } from '../../models/request-assignment-rule.model.js';
+import { RequestAssignmentRuleModel } from '../../models/requests/request-assignment-rule.model.js';
 import { UserModel } from '../../models/user.model.js';
-import { createError } from '../../lib/errors.js';
-import { ERROR_CODES } from '../../lib/error-codes.js';
+import { createError } from '../../lib/api/errors.js';
+import { ERROR_CODES } from '../../lib/api/error-codes.js';
+import { assertFound } from '../../lib/api/assertFound.js';
 import { ROLES, userHasRole } from '../../lib/roles.js';
 import { isAdminManager } from '../../lib/authz.js';
 
@@ -11,8 +12,7 @@ import { isAdminManager } from '../../lib/authz.js';
 // assignment: a dual-role holder (Head of IT) routes/assigns work but never
 // personally processes it.
 async function requireAssigneeUser(id) {
-  const user = await UserModel.findById(id);
-  if (!user) throw createError(404, 'User not found', ERROR_CODES.USER_NOT_FOUND);
+  const user = assertFound(await UserModel.findById(id), 'User not found', ERROR_CODES.USER_NOT_FOUND);
   if (!userHasRole(user, ROLES.IT_ADMINISTRATOR) || isAdminManager(user)) {
     throw createError(400, 'Assignee must be a regular IT admin');
   }

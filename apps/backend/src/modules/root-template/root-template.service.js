@@ -1,8 +1,8 @@
-import { RootTemplateModel } from '../../models/root-template.model.js';
+import { RootTemplateModel } from '../../models/requests/root-template.model.js';
 import { writeAuditLog } from '../../lib/audit.js';
 import { AUDIT_ACTIONS, ENTITY_TYPES } from '../../lib/constants.js';
-import { assertFound } from '../../lib/assertFound.js';
-import { validateTemplateDoc } from '../../lib/tiptap-template.js';
+import { assertFound } from '../../lib/api/assertFound.js';
+import { validateTemplateDoc } from '../../lib/requests/tiptap-template.js';
 
 // The root template only ever seeds static, requester-facing content (a
 // letterhead) — there's no real approval chain to resolve owners against,

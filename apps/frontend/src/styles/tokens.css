@@ -55,6 +55,7 @@
   --color-info:           #014c73;   /* brand navy = info color in this system     */
   --color-info-light:     #e8f4fb;
   --color-warning-dark:   #92400e;   /* dark amber — admin role badge text         */
+  --color-assignment:     #6d28d9;   /* violet — routing/dispatcher actions (assign, reassign), distinct from navy/success/warning/error */
 
   /* ─── Alpha Tints (for borders, hovers, glass effects) ───────────────────── */
   --color-brand-navy-alpha-025: rgba(1, 76, 115, 0.025);
@@ -79,6 +80,86 @@
   --color-warning-alpha-10:     rgba(245, 158, 11, 0.10);
   --color-warning-alpha-18:     rgba(245, 158, 11, 0.18);
   --color-warning-alpha-30:     rgba(245, 158, 11, 0.30);
+  --color-assignment-alpha-15:  rgba(109, 40, 217, 0.15);
+
+  /* ─── Chart Palette (categorical bar/pie charts — order is the only thing
+     that matters, not the individual hues) ──────────────────────────────── */
+  --color-chart-1: var(--color-brand-navy);
+  --color-chart-2: #2d7d9a;
+  --color-chart-3: var(--color-brand-slate);
+  --color-chart-4: var(--color-brand-warm);
+  --color-chart-5: #b45309;
+  --color-chart-6: #5a8a4a;
+  --color-chart-7: #7b5ea7;
+
+  /* ─── White (content on a dark/navy-filled surface — checked/indeterminate
+     checkbox marks, LoginPage's brand panel) ───────────────────────────── */
+  --color-white: #ffffff;
+  --color-white-alpha-06: rgba(255, 255, 255, 0.06);
+  --color-white-alpha-08: rgba(255, 255, 255, 0.08);
+  --color-white-alpha-10: rgba(255, 255, 255, 0.10);
+  --color-white-alpha-18: rgba(255, 255, 255, 0.18);
+  --color-white-alpha-45: rgba(255, 255, 255, 0.45);
+  --color-white-alpha-50: rgba(255, 255, 255, 0.50);
+  --color-white-alpha-55: rgba(255, 255, 255, 0.55);
+
+  /* ─── Audit Action Badge Palette (AuditActionBadge.css) — one hue per
+     action category, each with an 8%-alpha background and a border alpha to
+     match its own existing look; no other consumer, named by hue rather
+     than by the specific action so a future badge category can reuse one. */
+  --color-badge-purple:    #722ed1;
+  --color-badge-purple-alpha-08: rgba(114, 46, 209, 0.08);
+  --color-badge-purple-alpha-22: rgba(114, 46, 209, 0.22);
+  --color-badge-teal:      #08979c;
+  --color-badge-teal-alpha-08: rgba(19, 194, 194, 0.08);
+  --color-badge-teal-alpha-25: rgba(19, 194, 194, 0.25);
+  --color-badge-vermilion: #d4380d;
+  --color-badge-vermilion-alpha-08: rgba(250, 84, 28, 0.08);
+  --color-badge-vermilion-alpha-25: rgba(250, 84, 28, 0.25);
+  --color-badge-blue:      #2f54eb;
+  --color-badge-blue-alpha-08: rgba(47, 84, 235, 0.08);
+  --color-badge-blue-alpha-22: rgba(47, 84, 235, 0.22);
+  --color-badge-gold:      #d48806;
+  --color-badge-gold-alpha-08: rgba(212, 136, 6, 0.08);
+  --color-badge-gold-alpha-25: rgba(212, 136, 6, 0.25);
+  --color-badge-lime:      #7cb305;
+  --color-badge-lime-alpha-08: rgba(124, 179, 5, 0.08);
+  --color-badge-lime-alpha-25: rgba(124, 179, 5, 0.25);
+  --color-badge-magenta:   #c41d7f;
+  --color-badge-magenta-alpha-08: rgba(196, 29, 127, 0.08);
+  --color-badge-magenta-alpha-25: rgba(196, 29, 127, 0.25);
+  --color-badge-geekblue:  #0050b3;
+  --color-badge-geekblue-alpha-08: rgba(0, 80, 179, 0.08);
+  --color-badge-geekblue-alpha-25: rgba(0, 80, 179, 0.25);
+  --color-badge-skyblue:   #1890ff;
+  --color-badge-skyblue-alpha-08: rgba(24, 144, 255, 0.08);
+  --color-badge-skyblue-alpha-25: rgba(24, 144, 255, 0.25);
+  --color-badge-violet:    #9254de;
+  --color-badge-violet-alpha-08: rgba(146, 84, 222, 0.08);
+  --color-badge-violet-alpha-25: rgba(146, 84, 222, 0.25);
+  --color-badge-orange:    #d46b08;
+  --color-badge-orange-alpha-08: rgba(212, 107, 8, 0.08);
+  --color-badge-orange-alpha-25: rgba(212, 107, 8, 0.25);
+  --color-badge-darkred:   #a8071a;
+  --color-badge-darkred-alpha-08: rgba(168, 7, 26, 0.08);
+  --color-badge-darkred-alpha-25: rgba(168, 7, 26, 0.25);
+
+  /* ─── Catalog Action Buttons (RequestCatalog.css's card icon-buttons) —
+     a deliberately distinct slate/rose treatment, scoped to that page's
+     cards only (see RequestCatalog.css's own comment on why it doesn't
+     just reuse the shared .adt__icon-btn look). ─────────────────────────── */
+  --color-catalog-icon-bg:            #f8fafc;
+  --color-catalog-icon-border:        #e2e8f0;
+  --color-catalog-icon-text:          #475569;
+  --color-catalog-icon-bg-hover:      #f1f5f9;
+  --color-catalog-icon-border-hover:  #cbd5e1;
+  --color-catalog-icon-text-hover:    #0f172a;
+  --color-catalog-danger-bg:           #fff1f2;
+  --color-catalog-danger-border:       #fecaca;
+  --color-catalog-danger-text:         #e11d48;
+  --color-catalog-danger-bg-hover:     #ffe4e6;
+  --color-catalog-danger-border-hover: #fca5a5;
+  --color-catalog-danger-text-hover:   #be123c;
 
   /* ─── Shadows ─────────────────────────────────────────────────────────────── */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
