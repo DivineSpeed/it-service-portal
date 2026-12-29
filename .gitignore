@@ -1,6 +1,8 @@
 # ─── Project-specific ───────────────────────────────────────────────
 docs/report
-docs/base-docs/open-tasks.md
+docs/base-docs
+docs/validation-prep
+docs/PROJECT-PLAYBOOK-TEMPLATE.md
 
 # ─── Dependencies ────────────────────────────────────────────────────
 node_modules/

@@ -1,34 +1,117 @@
-# DPG Connect
+# DPG-Connect
 
-Internal IT Service Management Platform for DICK - subsidiary of Poulina Group Holding — LDAP auth, user management, and a full request/approval workflow engine (contract templates, multi-step approval chains, PDF archival, dispatcher-managed routing).
+**An IT service portal that replaces paper request forms: employees fill in a form online, each approver signs their part, and the result is archived as a PDF.**
 
-**Stack:** React 19 + Vite + Ant Design (frontend) · Node/Express + Prisma/PostgreSQL (backend) · LDAP (mock AD), Redis, MinIO, RabbitMQ, Docker.
+![React](https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white)
+![Ant Design](https://img.shields.io/badge/Ant_Design-6-0170FE?logo=antdesign&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-5FA04E?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
+![LDAP](https://img.shields.io/badge/Active_Directory-LDAP-0B5D99)
+![Redis](https://img.shields.io/badge/Redis-cache-FF4438?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-## Quick start
+![Administrator dashboard with request statistics](docs/images/dashboard.png)
+
+Built during an internship at Dick, a subsidiary of Poulina Group Holding, for requests such as VPN access, laptops, email accounts and internet access.
+
+## Highlights
+
+- **Form engine:** administrators design request forms in a rich-text editor and choose who fills in each field: the employee, their manager or IT.
+- **Approval chains:** each request type follows its own path, from direct processing by IT to four successive approvals, with a signature at every step.
+- **Live document preview:** the form becomes the final document as it is filled in. The same rendering produces the PDF, so both always match.
+- **Automatic routing:** each request is assigned to the right IT administrator on submission, based on the employee's subsidiary and site.
+- **Company accounts:** employees sign in with their Active Directory account, and the application never stores a password.
+- **Full traceability:** every login, approval and change is written to an audit log.
+- **French and English** interface.
+
+## How a request moves
+
+1. **Submit:** an employee picks a request type, fills in the form and signs it.
+2. **Approve:** each approver completes the fields they own, signs, and approves or rejects.
+3. **Archive:** the approved document is saved as a PDF that no longer changes.
+4. **Process:** the assigned IT administrator carries out the request and records the outcome.
+
+| Chain | Approvers |
+|---|---|
+| None | goes straight to IT |
+| Standard | manager → general director |
+| Standard with IT | manager → general director → head of IT |
+| Extended | manager → general director → head of IT → group head of IT |
+| Executive only | general director |
+
+## Architecture
+
+![Architecture: a React app calls a Node.js API connected to Active Directory, PostgreSQL, Redis and MinIO](docs/images/architecture.svg)
+
+The API is split into layers with one job each: routes, controllers, services and database models. Every permission is checked again on the server, even when the interface already hides the action.
+
+## Screenshots
+
+**Filling in a request, with the final document updating live**
+![VPN request form next to its live document preview](docs/images/request-form.png)
+
+**Designing a form: each tag is a field, with the role that fills it in**
+![Form template editor](docs/images/template-editor.png)
+
+**The IT queue, where late requests are highlighted**
+![Request queue with filters](docs/images/request-queue.png)
+
+<details>
+<summary><b>More: request timeline, user management</b></summary>
+
+**The full history of a request**
+![Timeline of an approved request](docs/images/request-detail.png)
+
+**Managing users, roles and access**
+![User list](docs/images/users.png)
+
+</details>
+
+## Run it
+
+Requires Node.js 20 or later and Docker.
 
 ```bash
-npm install                # root — npm workspaces (apps/frontend, apps/backend)
-npm run infra:up           # Postgres, LDAP, Redis, MinIO, RabbitMQ via Docker
+npm install
+npm run infra:up                 # PostgreSQL, LDAP, Redis, MinIO
+
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env
 
 cd apps/backend
-npm run db:reset           # migrate + root-template bootstrap
-npm run dev                # keep running (separate terminal)
-npm run seed:all           # LDAP sweep + signatures + catalog + demo requests
-
-cd ../frontend
-npm run dev                # http://localhost:5173
+npm run db:reset                 # create the database
+npm run dev                      # API on http://localhost:3000, keep it running
 ```
 
-See [`docs/base-docs/implementation_plan.md`](docs/base-docs/implementation_plan.md) for full setup details, test accounts, and Docker service ports.
+In a second terminal, load the demo data and start the web app:
 
-## Where to go next
+```bash
+cd apps/backend && npm run seed:all
+cd ../frontend && npm run dev    # http://localhost:5173
+```
 
-| Need | Doc |
-|---|---|
-| Project state, tech stack, module status, how to add a module | [`docs/base-docs/implementation_plan.md`](docs/base-docs/implementation_plan.md) |
-| What's still open to build | [`docs/base-docs/open-tasks.md`](docs/base-docs/open-tasks.md) |
-| Coding conventions & principles | [`docs/base-docs/conventions.md`](docs/base-docs/conventions.md) |
-| Request/approval business rules | [`docs/base-docs/request-domain-reference.md`](docs/base-docs/request-domain-reference.md) |
-| What each seeded demo request showcases | [`docs/base-docs/demo-data-reference.md`](docs/base-docs/demo-data-reference.md) |
-| Product vision | [`docs/base-docs/project-description.md`](docs/base-docs/project-description.md) |
-| Docker/infra workflow | [`infra/README.md`](infra/README.md) |
+The company directory is simulated by a local LDAP server with fictional employees:
+
+| Role | ID | Password |
+|---|---|---|
+| Employee | `12345678` | `Employee@123` |
+| Manager | `87654321` | `Manager@123` |
+| IT administrator | `11223344` | `ITAdmin@123` |
+| Head of IT (manages forms and routing) | `15000002` | `ItDick@123` |
+
+## Project structure
+
+```
+├── apps/
+│   ├── backend/      Express API, Prisma schema, demo data and check scripts
+│   └── frontend/     React application
+├── docs/images/      screenshots and architecture diagram
+├── infra/            simulated company directory (LDAP)
+└── docker-compose.yml
+```
+
+The local services, their addresses and logins are described in [infra/README.md](infra/README.md).
+
+## Scope
+
+Sign-in, user management, the request workflow and the dashboard are complete. The menu entries for teams, workstations, access management, the knowledge base and notifications are placeholders for later phases.

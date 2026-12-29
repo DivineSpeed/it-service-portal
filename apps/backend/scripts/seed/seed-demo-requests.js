@@ -7,10 +7,6 @@
  * RequestProgressEvent rows and a visibly worse timeline than anything
  * created through real use.
  *
- * What each scenario is there to demonstrate is documented in
- * docs/base-docs/demo-data-reference.md — keep that file in sync with the
- * scenarios below when either changes.
- *
  * A final, purely cosmetic pass backdates only the timestamp columns
  * (submittedAt, decidedAt, assignedAt, occurredAt, startedAt, completedAt)
  * so the demo set still looks realistically aged (submitted days ago,

@@ -3,8 +3,7 @@
  *
  * All 5 active types below are hand-authored TipTap JSON documents with
  * typed, owner-tagged Variable nodes (see lib/tiptap-template.js), each
- * transcribed verbatim from its real paper form under
- * docs/Requests/Engagements Utilisateurs/. The approval sign-off rows
+ * based on the paper form it replaces. The approval sign-off rows
  * (Favorable/Défavorable + signature) from those paper forms are
  * intentionally NOT reproduced in the body — they're auto-generated from
  * live ApprovalStep records in the live preview + PDF trailer, not authored
